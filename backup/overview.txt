@@ -1,0 +1,61 @@
+====================================================================
+               TỔNG QUAN DỰ ÁN: KUDO BILLIARDS (TOURNAMENT MANAGER)
+====================================================================
+
+1. MỤC ĐÍCH CỦA DỰ ÁN
+Kudo Billiards là một hệ thống ứng dụng web chuyên nghiệp (Web Application) được thiết kế đặc biệt để quản lý, tổ chức và vận hành các giải đấu Bida (Billiards) chuyên nghiệp. Mục tiêu lớn nhất của dự án là số hóa việc quản lý các nhánh đấu (bracket), từ việc bốc thăm, điều phối hạt giống, xếp cặp đấu cho đến việc theo dõi bảng điểm ở thời gian thực. Hệ thống hỗ trợ mô hình thi đấu "Nhánh Thắng - Nhánh Thua" (Double Elimination) phức tạp, giúp các nhà tổ chức giải tiết kiệm thời gian, tối ưu hóa quy trình thủ công và mang lại một giao diện chuẩn truyền hình (broadcast-style) để theo dõi trận đấu cực kì trực quan.
+
+2. CÁC TÍNH NĂNG CHÍNH CỦA ỨNG DỤNG
+- Quản lý Giải đấu: Tạo các giải đấu mới, theo dõi trạng thái từ lúc Đang lên danh sách (Draft), Đang diễn ra (Active) cho đến khi Hoàn thành (Completed).
+- Quản lý Cơ thủ (Players): Thêm mới, xóa và Nhập hàng loạt (Bulk Import) cơ thủ vào các giải đấu đang lên danh sách.
+- Cân bằng quy mô giải tự động: Tự động tính toán khung giải (scale) bao gồm các khung 4, 8, 16, 32... tùy theo số lượng cơ thủ một cách chính xác. Tự động sinh vị trí các lượt trống "BYE" một cách cân bằng theo phương thức xếp hạt giống rắn (Serpentine Seeding).
+- Thuật toán Xử lý Lượt Trống (Dynamic Bye Auto-Resolve): Thuật toán đệ quy sẽ tự động quét toàn cục và cho thắng auto đối với các cơ thủ vô tình đụng độ ví trí BYE ở mọi giai đoạn (kể cả trên Nhánh thắng và Nhánh thua), đảm bảo nhánh luôn chạy trơn tru mượt mà.
+- Biểu diễn Nhánh đấu chuẩn Double Elimination: Hệ thống phân nhánh cực kì chuẩn xác. Sẽ có 3 giai đoạn: Nhánh Thắng (Winners Bracket), Nhánh Thua (Losers Bracket) và Chung kết (Grand Final). Người thua một lần vẫn được rớt xuống Nhánh Thua để lấy lại cơ hội vươn lên Chung kết. Đặc biệt, trận Chung kết áp dụng luật Sudden Death (Sống còn) loại bỏ hoàn toàn Bracket Reset, phân định Vô địch chỉ trong một ván duy nhất.
+- Quản lý Bàn chơi thời gian thực: Danh sách bàn thi đấu được thiết lập tự động, gán bàn vào các cặp đấu và khóa/ngắt bàn tự động khi nhận diện tiến trình đánh. 
+- Tương tác nhập điểm theo thời gian thực: Cập nhật tỉ số và ấn định người thắng qua hộp thoại Modal chuyên nghiệp thay vì nạp lại toàn bộ trang.
+- Bảng phân tích trạng thái thi đấu: Đếm tổng số trận, các trận đã hoàn thành và theo dõi các trận đang LIVE.
+
+3. MÔ TẢ CHI TIẾT VỀ GIAO DIỆN (UI/UX)
+- Ngôn ngữ thiết kế: Hệ thống sử dụng phong cách thiết kế Flat & Dark Mode cao cấp (màu nền chủ đạo là xám đen #2e2e2e và #363636), tạo cảm giác rất hiện đại, đẳng cấp.
+- Bố cục chặt chẽ (Strict / Compact View):
+   + Bracket được trình bày bằng lưới (Grid Layout) và SVG Connectors cứng rắn.
+   + Typography được tinh chỉnh tối đa: Font chữ chắt lọc cố định ở cỡ 11px, thu ngắn khoảng cách chữ (Kerning/letter-spacing giảm ~10%) giúp các khối thông tin nhỏ có thể nuốt trọn được lượng kí tự rất dài, hạn chế tối đa việc ngắt chữ hoặc tràn lề container, đem lại góc nhìn cực phẩm.
+   + Danh sách người chơi cũng tích hợp màn cuộn Max-Height và ép nén padding nội bộ giúp chủ giải tra cứu ngay cả khi lượng cơ thủ vượt mốc 128 người.
+- Tương tác động:
+   + Chấm Đỏ báo hiệu trận "LIVE" nhấp nháy cho việc nhận diện các trận đấu đang chờ kết quả.
+   + Phù hiệu Phân bổ Bàn (Table Pills): Góc viền nhánh đấu nếu hiện đang chiếm bàn sẽ nổi lên nhãn thông báo nền đỏ nằm vắt chéo viền, thông báo trực tiếp "Bàn N đang sử dụng".
+   + Màu Sắc Phân Biệt: Người thắng trận màu xanh lá (#4CAF50), người thua xám đục (opacity 0.6).
+- Modal cập nhật thông minh: Tuỳ vào việc nhánh đó là đang chờ Xếp bàn hay đang Đánh mà thanh quản lý bên dưới màn hình sẽ thay đổi UI tự tương thích. 
+
+4. CÔNG NGHỆ VÀ KIẾN TRÚC ĐÓNG GÓI
+- Frontend && Framework: Ứng dụng đóng gói bằng Next.js (Phiên bản App Router), với TypeScript cho logic và Tailwind / Inline React CSS cho tuỳ biến giao diện động, Lucide-React cho Icon bộ.
+- Backend / Logic Thao tác: Dùng Server Actions của Next.js cho toàn bộ logic tạo giải, xếp đôi và cập nhật kết quả trận, giúp luồng dữ liệu bảo mật và liền mạch.
+- Cơ sở dữ liệu: Sqlite siêu nhẹ tích hợp tại local/lib. Cấu trúc bảng chia rõ theo Tournaments -> Tables -> Players -> Matches.
+
+5. CÔNG THỨC VÀ THUẬT TOÁN ĐIỀU PHỐI NHÁNH ĐẤU (SCALING ALGORITHM)
+Để hệ thống có thể hoạt động hoàn hảo với mọi số lượng cơ thủ bất kỳ (ví dụ: 6, 12, 17, 45 người...), dự án áp dụng tổ hợp các thuật toán như sau:
+
+A. Thuật toán lũy thừa hệ cơ số 2 (Power of 2 Calculation):
+   - Hệ thống đếm lượng người chơi thực tiễn (N) và tìm ra số Lũy thừa của 2 gần nhất lớn hơn hoặc bằng N (gọi là P). Ví dụ: N = 6 => P = 8.
+   - Các biến số của khung cây đấu được suy ra trực tiếp từ P:
+     + Số vòng đấu ở nhánh thắng (WB) = log2(P)
+     + Số cơ thủ ảo (Byes) được tạo ra = P - N
+     + Số vòng đấu ở nhánh thua (LB) = 2 * log2(P) - 2
+
+B. Thuật toán Xếp hạt giống hình Sin (Serpentine Seeding):
+   - Thay vì rải người chơi lần lượt, thuật toán phân bổ các cặp đấu sao cho tổng thứ hạng (Seed) của 2 cơ thủ trong cùng một cặp luôn bằng (P + 1) trong vòng đấu đầu.
+   - Quá trình chẻ nhánh được lặp đệ quy: Khởi điểm bằng cặp [1, 2], ở vòng tiếp theo (p=4) nó tách ra thành [1, 4] và [2, 3], vòng tiếp theo (p=8) thành [1, 8, 4, 5, 2, 7, 3, 6]. 
+   - Các tài khoản BYE (ảo) tự động bị đẩy về cuối danh sách. Khi đó, các cơ thủ có xếp hạng hạt giống MẠNH NHẤT sẽ tự động được bắt cặp với BYE và Auto-win để bước vào vòng trong.
+
+C. Cấu trúc Vắt Chéo Nhánh Thua (Loser Bracket Criss-Cross):
+   - Khi một cơ thủ thua cuộc tại nhánh WB, họ sẽ rớt xuống nhánh LB. Tại các vòng đấu rơi (Drop Rounds), nếu để người thua ở nhánh trên cố định rớt xuống vị trí tương ứng ở dưới, họ có thể ngay lập tức tái ngộ với người vừa đánh bại họ lúc trước.
+   - Thuật toán Criss-Cross giải quyết vấn đề này qua công thức chéo `(count - 1) - pos`. Bằng cách đánh đảo đầu đuôi các vị trí rớt xuống theo chu kỳ xen kẽ từng vòng, nhánh thua trở nên vô định và công bằng với tất cả.
+
+D. Vòng lặp đệ quy xử lý lượt rỗng (Dynamic Bye Resolver Loop):
+   - Máy tính mở một vòng lặp vĩnh viễn quét trên Database toàn cục (kể cả nhánh thắng hay nhánh thua).
+   - Nếu bất kỳ trận đấu nào có "cơ thủ thật" đụng độ "BYE", hệ thống tự điền kết quả thắng cho "cơ thủ thật" và rớt đối thủ "BYE" sang nhánh thua tương ứng.
+   - Quá trình quét lại tiếp tục chạy liên hoàn, cho đến khi tất cả các "BYE" ở 2 nhánh bị loại bỏ triệt để.
+
+E. Cắt bỏ tái khởi động Chung kết (Sudden Death Exclusion):
+   - Phá huỷ tính chất của truyền thống (GF Reset), API backend đã khoá chết bộ đếm round tại nhánh grand_final. Bất kể Winner ID trả ra là vị trí Player 1 hay Player 2, nếu round_type = 'grand_final', Action sẽ triệt tiêu vòng đệ quy sinh trận mới và Set Flag DB Tournaments status = 'completed'. Nó giải phóng trạng thái giải thoát khỏi vòng lặp và trao cúp tức thời.
+====================================================================

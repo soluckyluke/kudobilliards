@@ -4,6 +4,7 @@ import db from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'crypto';
 import { getCurrentUser } from '@/lib/auth';
+import { resolvePendingByes } from '@/lib/byes';
 
 export type Tournament = {
   id: string;
@@ -111,6 +112,15 @@ export async function createTournament(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) return { error: 'Please login first' };
 
+  const dbUser = db.prepare('SELECT subscription_tier FROM users WHERE id = ?').get(user.id) as any;
+  
+  if (dbUser && dbUser.subscription_tier === 'free') {
+      const tCount = db.prepare('SELECT COUNT(*) as count FROM tournaments WHERE owner_id = ?').get(user.id) as any;
+      if (tCount.count >= 1) {
+          return { error: 'Gói Free chỉ được tạo tối đa 1 giải đấu. Vui lòng nâng cấp VIP để tạo giải không giới hạn!' };
+      }
+  }
+
   const name = formData.get('name') as string;
   const tableCountStr = formData.get('table_count') as string;
   const tableCount = parseInt(tableCountStr) || 0;
@@ -131,19 +141,87 @@ export async function createTournament(formData: FormData) {
   return { success: true, id };
 }
 
+export type ClubProfile = {
+  id: string;
+  club_name: string | null;
+  club_slug: string | null;
+  club_address: string | null;
+  subscription_tier: 'free' | 'vip';
+}
+
+export async function getClubProfile(): Promise<ClubProfile | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return db.prepare('SELECT id, club_name, club_slug, club_address, subscription_tier FROM users WHERE id = ?').get(user.id) as ClubProfile;
+}
+
+export async function updateClubProfile(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return { error: 'Please login first' };
+
+  const clubName = formData.get('club_name') as string;
+  const clubSlug = formData.get('club_slug') as string;
+  const clubAddress = formData.get('club_address') as string;
+
+  if (!clubName || !clubSlug) {
+      return { error: 'Tên quán và Đường dẫn (Slug) là bắt buộc!' };
+  }
+
+  // Validate slug format
+  if (!/^[a-z0-9-]+$/.test(clubSlug)) {
+      return { error: 'Đường dẫn (Slug) chỉ được chứa chữ thường không dấu, số và dấu gạch ngang!' };
+  }
+
+  try {
+      db.prepare('UPDATE users SET club_name = ?, club_slug = ?, club_address = ? WHERE id = ?').run(
+          clubName, clubSlug, clubAddress, user.id
+      );
+      revalidatePath('/dashboard/profile');
+      return { success: true };
+  } catch (err: any) {
+      if (err.message.includes('UNIQUE')) {
+          return { error: 'Đường dẫn (Slug) này đã bị Câu lạc bộ khác sử dụng. Vui lòng chọn đường dẫn khác!' };
+      }
+      return { error: 'Đã xảy ra lỗi hệ thống' };
+  }
+}
+
+export async function cheatUpgradeToVip() {
+  const user = await getCurrentUser();
+  if (!user) return { error: 'Please login first' };
+  db.prepare('UPDATE users SET subscription_tier = ? WHERE id = ?').run('vip', user.id);
+  revalidatePath('/dashboard/profile');
+  return { success: true };
+}
+
 export async function addPlayer(tournamentId: string, formData: FormData) {
   await requireOwnership(tournamentId);
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Unauthenticated');
+
   const name = formData.get('name') as string;
   if (!name || name.trim() === '') return { error: 'Vui lòng nhập tên' };
 
+  const lowerName = name.trim().toLowerCase();
+  let profile = db.prepare('SELECT id FROM player_profiles WHERE lower(name) = ? AND club_id = ?').get(lowerName, user.id) as any;
+  let profileId = profile?.id;
+
+  if (!profileId) {
+      profileId = randomUUID();
+      db.prepare('INSERT INTO player_profiles (id, name, club_id) VALUES (?, ?, ?)').run(profileId, name.trim(), user.id);
+  }
+
   const id = randomUUID();
-  db.prepare('INSERT INTO players (id, tournament_id, name) VALUES (?, ?, ?)').run(id, tournamentId, name);
+  db.prepare('INSERT INTO players (id, tournament_id, name, profile_id) VALUES (?, ?, ?, ?)').run(id, tournamentId, name.trim(), profileId);
   revalidatePath(`/tournament/${tournamentId}`);
   return { success: true };
 }
 
 export async function bulkAddPlayers(tournamentId: string, playersText: string) {
   await requireOwnership(tournamentId);
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Unauthenticated');
+
   const rawNames = playersText.split('\n').map(n => n.trim()).filter(n => n.length > 0);
   
   if (rawNames.length === 0) return { error: 'Danh sách rỗng!' };
@@ -161,7 +239,14 @@ export async function bulkAddPlayers(tournamentId: string, playersText: string) 
         if (existingNames.has(lowerName) || seenInBatch.has(lowerName)) {
            duplicates++;
         } else {
-           db.prepare('INSERT INTO players (id, tournament_id, name) VALUES (?, ?, ?)').run(randomUUID(), tournamentId, name);
+           let profile = db.prepare('SELECT id FROM player_profiles WHERE lower(name) = ? AND club_id = ?').get(lowerName, user.id) as any;
+           let profileId = profile?.id;
+           if (!profileId) {
+               profileId = randomUUID();
+               db.prepare('INSERT INTO player_profiles (id, name, club_id) VALUES (?, ?, ?)').run(profileId, name, user.id);
+           }
+
+           db.prepare('INSERT INTO players (id, tournament_id, name, profile_id) VALUES (?, ?, ?, ?)').run(randomUUID(), tournamentId, name, profileId);
            seenInBatch.add(lowerName);
            added++;
         }
@@ -343,61 +428,9 @@ export async function generateBracket(tournamentId: string, preserveSeeds: boole
       }
     }
     
+    
     // Process Byes Dynamically
-    let byesResolved = true;
-    while (byesResolved) {
-      byesResolved = false;
-      const pendingMatches = db.prepare("SELECT * FROM matches WHERE tournament_id = ? AND winner_id IS NULL AND ((player1_id LIKE 'BYE_%' AND player2_id IS NOT NULL) OR (player2_id LIKE 'BYE_%' AND player1_id IS NOT NULL))").all(tournamentId) as Match[];
-
-      for (const match of pendingMatches) {
-          const isP1Bye = match.player1_id?.startsWith('BYE_');
-          const isP2Bye = match.player2_id?.startsWith('BYE_');
-          let winnerId = null;
-          let loserId = null;
-
-          if (isP1Bye && isP2Bye) {
-              winnerId = match.player1_id; 
-              loserId = match.player2_id;
-          } else if (isP1Bye) {
-              winnerId = match.player2_id;
-              loserId = match.player1_id;
-          } else if (isP2Bye) {
-              winnerId = match.player1_id;
-              loserId = match.player2_id;
-          }
-          
-          if (winnerId) {
-             db.prepare('UPDATE matches SET winner_id = ? WHERE id = ?').run(winnerId, match.id);
-             
-             if (match.next_match_id) {
-                 if (match.bracket_type === 'winners') {
-                     if (match.position % 2 === 0) {
-                         db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(winnerId, match.next_match_id);
-                     } else {
-                         db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(winnerId, match.next_match_id);
-                     }
-                 } else {
-                     const nextMatch = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.next_match_id) as Match;
-                     if (!nextMatch.player1_id) {
-                         db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(winnerId, match.next_match_id);
-                     } else {
-                         db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(winnerId, match.next_match_id);
-                     }
-                 }
-             }
-
-             if (match.loser_drop_match_id && loserId) {
-                const dropMatch = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.loser_drop_match_id) as Match;
-                if (!dropMatch.player1_id) {
-                   db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(loserId, match.loser_drop_match_id);
-                } else {
-                   db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(loserId, match.loser_drop_match_id);
-                }
-             }
-             byesResolved = true;
-          }
-      }
-    }
+    resolvePendingByes(tournamentId);
 
     db.prepare("UPDATE tournaments SET status = 'active' WHERE id = ?").run(tournamentId);
   });

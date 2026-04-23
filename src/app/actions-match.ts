@@ -4,6 +4,8 @@ import db from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'crypto';
 import { requireOwnership } from '@/app/actions';
+import { calculateEloUpdate } from '@/lib/elo';
+import { resolvePendingByes } from '@/lib/byes';
 
 export async function startMatch(tournamentId: string, matchId: string, specificTableId?: string) {
   await requireOwnership(tournamentId);
@@ -47,6 +49,26 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
     
     // Determine Loser ID
     const loserId = winnerId === match.player1_id ? match.player2_id : match.player1_id;
+
+    // SaaS Phase 2: Elo Rating System Update
+    if (winnerId && loserId && !loserId.startsWith('BYE_') && !winnerId.startsWith('BYE_')) {
+        const winnerPlayer = db.prepare('SELECT profile_id FROM players WHERE id = ?').get(winnerId) as any;
+        const loserPlayer = db.prepare('SELECT profile_id FROM players WHERE id = ?').get(loserId) as any;
+        
+        if (winnerPlayer?.profile_id && loserPlayer?.profile_id) {
+           const winnerProfile = db.prepare('SELECT elo_rating FROM player_profiles WHERE id = ?').get(winnerPlayer.profile_id) as any;
+           const loserProfile = db.prepare('SELECT elo_rating FROM player_profiles WHERE id = ?').get(loserPlayer.profile_id) as any;
+           
+           if (winnerProfile && loserProfile) {
+               const { winnerGain, loserLoss } = calculateEloUpdate(winnerProfile.elo_rating, loserProfile.elo_rating);
+               
+               db.prepare('UPDATE player_profiles SET elo_rating = elo_rating + ?, matches_played = matches_played + 1, wins = wins + 1 WHERE id = ?').run(winnerGain, winnerPlayer.profile_id);
+               
+               const newLoserElo = Math.max(0, loserProfile.elo_rating + loserLoss);
+               db.prepare('UPDATE player_profiles SET elo_rating = ?, matches_played = matches_played + 1 WHERE id = ?').run(newLoserElo, loserPlayer.profile_id);
+           }
+        }
+    }
 
     // Helper to fill next available slot
     const fillSlot = (targetId: string, playerId: string, specificSlot?: 1 | 2) => {
@@ -94,6 +116,9 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
         // Any winner in the Grand Final immediately wins the tournament
         db.prepare('UPDATE tournaments SET status = ? WHERE id = ?').run('completed', tournamentId);
     }
+    
+    // Resolve any newly formed BYE matches created by dropping losers
+    resolvePendingByes(tournamentId);
   });
   
   transaction();
@@ -202,6 +227,9 @@ export async function editMatchResult(
                 fillSlot(match.loser_drop_match_id, newLoserId);
             }
         }
+        
+        // Ensure any stalled BYEs from cleared matches or new changes are resolved safely
+        resolvePendingByes(tournamentId);
     });
 
     transaction();

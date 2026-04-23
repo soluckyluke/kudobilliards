@@ -132,4 +132,58 @@ try {
   db.prepare('ALTER TABLE matches ADD COLUMN status TEXT DEFAULT "waiting"').run();
 } catch (e) {}
 
+// SaaS Phase 1 Migrations
+try {
+  db.prepare('ALTER TABLE users ADD COLUMN subscription_tier TEXT DEFAULT "free"').run();
+} catch (e) {}
+try {
+  db.prepare('ALTER TABLE users ADD COLUMN subscription_expiry DATETIME').run();
+} catch (e) {}
+try {
+  db.prepare('ALTER TABLE users ADD COLUMN club_name TEXT').run();
+} catch (e) {}
+try {
+  db.prepare('ALTER TABLE users ADD COLUMN club_slug TEXT').run();
+} catch (e) {}
+try {
+  db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_club_slug ON users(club_slug) WHERE club_slug IS NOT NULL').run();
+} catch (e) {}
+try {
+  db.prepare('ALTER TABLE users ADD COLUMN club_address TEXT').run();
+} catch (e) {}
+
+// SaaS Phase 2: Elo Ranking System Migrations
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS player_profiles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    elo_rating INTEGER DEFAULT 1000,
+    matches_played INTEGER DEFAULT 0,
+    wins INTEGER DEFAULT 0,
+    club_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`).run();
+
+try {
+  db.prepare('ALTER TABLE players ADD COLUMN profile_id TEXT REFERENCES player_profiles(id) ON DELETE SET NULL').run();
+} catch (e) {}
+
+// SaaS Phase 1: VIP Request Tracking
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS vip_requests (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    club_name TEXT,
+    club_slug TEXT,
+    email TEXT,
+    amount INTEGER DEFAULT 299000,
+    status TEXT DEFAULT 'pending',
+    telegram_message_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    resolved_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )
+`).run();
+
 export default db;

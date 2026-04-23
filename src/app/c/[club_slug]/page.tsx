@@ -1,0 +1,164 @@
+import db from '@/lib/db';
+import { Tournament } from '@/app/actions';
+import Link from 'next/link';
+import { getRankBadge } from '@/lib/elo';
+
+export default async function ClubProfilePage({ params }: { params: Promise<{ club_slug: string }> }) {
+  const { club_slug } = await params;
+
+  // Find club by slug
+  const club = db.prepare('SELECT id, club_name, club_address FROM users WHERE club_slug = ?').get(club_slug) as any;
+
+  if (!club) {
+    return (
+      <div style={{ padding: '4rem 2rem', textAlign: 'center', minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+         <h1 style={{ fontSize: '3rem', color: '#ff5252', marginBottom: '1rem' }}>404</h1>
+         <h2>Câu lạc bộ không tồn tại!</h2>
+         <p style={{ color: '#888', marginTop: '1rem' }}>Đường dẫn này không thuộc về Câu lạc bộ nào trên hệ thống.</p>
+         <Link href="/" className="btn btn-primary" style={{ marginTop: '2rem' }}>Về Trang Chủ</Link>
+      </div>
+    );
+  }
+
+  // Get tournaments of this club
+  const tournaments = db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC').all(club.id) as Tournament[];
+  
+  const activeCount = tournaments.filter(t => t.status !== 'completed').length;
+  const completedCount = tournaments.filter(t => t.status === 'completed').length;
+
+  return (
+    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+        {/* Banner Quán */}
+        <div style={{ 
+            background: 'linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%)', 
+            border: '1px solid #333', 
+            borderRadius: '12px', 
+            padding: '3rem 2rem', 
+            textAlign: 'center',
+            marginBottom: '3rem',
+            position: 'relative',
+            overflow: 'hidden'
+        }}>
+           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'linear-gradient(90deg, #4caf50, #ffeb3b, #f44336)' }}></div>
+           
+           <div style={{ width: '80px', height: '80px', margin: '0 auto 1.5rem auto', backgroundColor: '#333', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', border: '2px solid #555' }}>
+              🎱
+           </div>
+           
+           <h1 style={{ fontSize: '2.5rem', margin: '0 0 0.5rem 0', fontWeight: 'bold', color: '#fff' }}>
+              {club.club_name}
+           </h1>
+           <p style={{ color: '#aaa', fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              📍 {club.club_address || 'Chưa cập nhật địa chỉ'}
+           </p>
+
+           <div style={{ display: 'flex', gap: '2rem', justifyContent: 'center', marginTop: '2rem' }}>
+              <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#4caf50' }}>{activeCount}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#888', textTransform: 'uppercase' }}>Giải Đang LIVE</div>
+              </div>
+              <div style={{ borderLeft: '1px solid #444' }}></div>
+              <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#fff' }}>{completedCount}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#888', textTransform: 'uppercase' }}>Đã Hoàn Thành</div>
+              </div>
+           </div>
+        </div>
+
+        {/* Bảng Xếp Hạng (Leaderboard) */}
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', borderLeft: '4px solid #FFD700', paddingLeft: '1rem', color: '#FFD700' }}>
+            🏆 Bảng Phong Thần (Top Cơ Thủ)
+        </h2>
+        
+        {(() => {
+           const topPlayers = db.prepare('SELECT * FROM player_profiles WHERE club_id = ? ORDER BY elo_rating DESC LIMIT 50').all(club.id) as any[];
+           
+           if (topPlayers.length === 0) {
+              return (
+                 <div className="glass-panel" style={{ textAlign: 'center', padding: '2rem', marginBottom: '3rem' }}>
+                    <p style={{ color: '#888' }}>Chưa có cơ thủ nào được xếp hạng tại Câu lạc bộ này.</p>
+                 </div>
+              );
+           }
+
+           return (
+              <div className="glass-panel" style={{ marginBottom: '3rem', padding: 0, overflow: 'hidden' }}>
+                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                       <tr style={{ background: 'rgba(255,255,255,0.05)', borderBottom: '1px solid #333' }}>
+                          <th style={{ padding: '1rem', width: '60px', textAlign: 'center' }}>Hạng</th>
+                          <th style={{ padding: '1rem' }}>Cơ Thủ</th>
+                          <th style={{ padding: '1rem' }}>Xếp Hạng (Elo)</th>
+                          <th style={{ padding: '1rem', textAlign: 'center' }}>Trận Thắng</th>
+                       </tr>
+                    </thead>
+                    <tbody>
+                       {topPlayers.map((p, index) => {
+                          const badge = getRankBadge(p.elo_rating);
+                          return (
+                             <tr key={p.id} style={{ borderBottom: '1px solid #333', background: index < 3 ? 'rgba(255, 215, 0, 0.05)' : 'transparent' }}>
+                                <td style={{ padding: '1rem', textAlign: 'center', fontWeight: 'bold', fontSize: index < 3 ? '1.2rem' : '1rem', color: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : index === 2 ? '#CD7F32' : '#888' }}>
+                                   #{index + 1}
+                                </td>
+                                <td style={{ padding: '1rem', fontWeight: 600, color: '#fff' }}>
+                                   {p.name}
+                                   {index === 0 && <span style={{ marginLeft: '0.5rem' }}>👑</span>}
+                                </td>
+                                <td style={{ padding: '1rem' }}>
+                                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: badge.bg, border: `1px solid ${badge.color}40`, padding: '0.3rem 0.8rem', borderRadius: '50px' }}>
+                                      <span style={{ color: badge.color, fontWeight: 'bold' }}>{badge.name}</span>
+                                      <span style={{ color: '#fff', fontSize: '0.9rem' }}>({p.elo_rating})</span>
+                                   </div>
+                                </td>
+                                <td style={{ padding: '1rem', textAlign: 'center', color: '#aaa' }}>
+                                   <strong style={{ color: '#4caf50' }}>{p.wins}</strong> / {p.matches_played}
+                                </td>
+                             </tr>
+                          );
+                       })}
+                    </tbody>
+                 </table>
+              </div>
+           );
+        })()}
+
+        {/* Danh sách giải đấu */}
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', borderLeft: '4px solid #4caf50', paddingLeft: '1rem' }}>Danh sách giải đấu</h2>
+        
+        {tournaments.length === 0 ? (
+            <div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
+               <p style={{ color: '#888', fontSize: '1.1rem' }}>Câu lạc bộ này chưa tổ chức giải đấu nào.</p>
+            </div>
+        ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
+                {tournaments.map(t => (
+                    <div key={t.id} className="glass-panel" style={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        gap: '1rem',
+                        transition: 'transform 0.2s',
+                        cursor: 'pointer',
+                        border: t.status === 'active' ? '1px solid rgba(76, 175, 80, 0.4)' : '1px solid #333'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, wordBreak: 'break-word', color: '#fff', margin: 0 }}>{t.name}</h3>
+                            <span className={`badge badge-${t.status}`}>
+                                {t.status === 'active' ? '🔴 LIVE DRAFT' : t.status.toUpperCase()}
+                            </span>
+                        </div>
+                        <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>
+                            {new Date(t.created_at).toLocaleDateString('vi-VN')}
+                        </p>
+                        
+                        <div style={{ marginTop: '0.5rem' }}>
+                            <Link href={`/tournament/${t.id}`} className={t.status === 'active' ? "btn btn-primary" : "btn btn-secondary"} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '0.8rem 0' }}>
+                                Xem sơ đồ nhánh
+                            </Link>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        )}
+    </div>
+  )
+}

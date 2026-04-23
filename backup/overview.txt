@@ -59,3 +59,17 @@ D. Vòng lặp đệ quy xử lý lượt rỗng (Dynamic Bye Resolver Loop):
 E. Cắt bỏ tái khởi động Chung kết (Sudden Death Exclusion):
    - Phá huỷ tính chất của truyền thống (GF Reset), API backend đã khoá chết bộ đếm round tại nhánh grand_final. Bất kể Winner ID trả ra là vị trí Player 1 hay Player 2, nếu round_type = 'grand_final', Action sẽ triệt tiêu vòng đệ quy sinh trận mới và Set Flag DB Tournaments status = 'completed'. Nó giải phóng trạng thái giải thoát khỏi vòng lặp và trao cúp tức thời.
 ====================================================================
+
+6. ĐỊNH HƯỚNG THƯƠNG MẠI HOÁ VÀ KIẾN TRÚC SAAS (SAAS ROADMAP)
+Để chuyển đổi từ một công cụ nội bộ thành một Nền tảng Kinh Doanh SaaS (bán tài khoản cho các câu lạc bộ Billiards), dự án sẽ được mở rộng theo 2 Phase chiến lược:
+
+PHASE 1: NỀN TẢNG DỊCH VỤ CỐT LÕI (BÁN USER)
+- Hệ thống Quản lý Gói Cước (Subscriptions): Phân quyền chức năng theo gói cước (Gói Free: Giới hạn giải và cơ thủ; Gói VIP: Vô hạn dữ liệu và mở khoá tính năng cao cấp). Cơ sở dữ liệu sẽ cần nâng cấp sang PostgreSQL.
+- Tích hợp Thanh toán Tự động (Payment Gateway): Liên kết VietQR/VNPay/Stripe để tự động kích hoạt và gia hạn tài khoản VIP mà không cần can thiệp thủ công.
+- Trang Hồ Sơ Câu Lạc Bộ (Club Profile URL): Cấp cho mỗi chủ quán mua tài khoản một trang Public riêng dạng `domain.com/c/ten-quan`. Trang này tổng hợp logo, địa chỉ và toàn bộ danh sách giải đấu mà quán đang tổ chức để cơ thủ dễ dàng tra cứu.
+
+PHASE 2: TÍNH NĂNG ĐỘC QUYỀN MÀN HÌNH LỚN & MXH CƠ THỦ (RETENTION)
+- Trình chiếu TV Board (Casting Mode): Thiết kế giao diện Dark Mode toàn màn hình với phông chữ siêu lớn. Chủ quán chiếu từ máy tính lên tivi tại quán, cây nhánh giải đấu tự động mượt mà hiển thị và tự update như truyền hình trực tiếp.
+- Cập Nhật Tỷ Số Trực Tiếp (Live Score): Trọng tài bàn cầm điện thoại chấm điểm (ví dụ: 1-0, 5-4), tỷ số nhảy tức thì trên giao diện TV Board cũng như điện thoại của cơ thủ đang theo dõi từ xa (sử dụng WebSockets/Pusher).
+- Mạng Xã Hội Điểm Hạng (Player Ranking & Handicap): Cơ thủ tự tạo tài khoản cá nhân thay vì chủ quán nhập tên. Hệ thống tự động tính điểm Elo/Handicap sau mỗi trận đấu, tạo bảng xếp hạng (Leaderboard) toàn lãnh thổ, kích thích lòng tự hào và ganh đua tham gia giải của cơ thủ.
+====================================================================

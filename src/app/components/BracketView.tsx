@@ -657,6 +657,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                           style={{ padding: '0.5rem', fontSize: '1rem', border: '1px solid #555', backgroundColor: '#333', color: '#fff', borderRadius: '4px' }}
                           value={score1} 
                           onChange={e => setScore1(parseInt(e.target.value) || 0)} 
+                          onFocus={e => e.target.select()}
                           min="0"
                         />
                         <button 
@@ -678,6 +679,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                           style={{ padding: '0.5rem', fontSize: '1rem', border: '1px solid #555', backgroundColor: '#333', color: '#fff', borderRadius: '4px' }}
                           value={score2} 
                           onChange={e => setScore2(parseInt(e.target.value) || 0)} 
+                          onFocus={e => e.target.select()}
                           min="0"
                         />
                         <button 

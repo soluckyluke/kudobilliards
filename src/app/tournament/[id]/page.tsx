@@ -30,14 +30,24 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
               <span className={`badge badge-${tournament.status}`}>{tournament.status.toUpperCase()}</span>
             </div>
             
-            <Link 
-               href={`/tournament/${tournament.id}/view`}
-               className="btn btn-secondary"
-               target="_blank"
-               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #4CAF50', color: '#4CAF50', backgroundColor: 'rgba(76, 175, 80, 0.1)' }}
-            >
-               <ExternalLink size={16} /> Bản Dành Cho Cơ Thủ (Public)
-            </Link>
+            <div style={{ display: 'flex', gap: '0.8rem' }}>
+                <Link 
+                   href={`/tv/${tournament.id}`}
+                   className="btn"
+                   target="_blank"
+                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #FFD700', color: '#000', backgroundColor: '#FFD700', fontWeight: 'bold' }}
+                >
+                   📺 Phát Lên TV (VIP)
+                </Link>
+                <Link 
+                   href={`/tournament/${tournament.id}/view`}
+                   className="btn btn-secondary"
+                   target="_blank"
+                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #4CAF50', color: '#4CAF50', backgroundColor: 'rgba(76, 175, 80, 0.1)' }}
+                >
+                   <ExternalLink size={16} /> Dành Cho Khán Giả
+                </Link>
+            </div>
         </div>
       </div>
 

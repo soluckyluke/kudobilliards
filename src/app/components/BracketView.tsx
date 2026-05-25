@@ -1,13 +1,14 @@
 'use client';
 
-import { Match, Player, Table, resetAndRegenerateBracket, swapPlayers, MatchAudit, getMatchAudits } from '@/app/actions';
+import { Match, Player, Table, WildcardGroup, resetAndRegenerateBracket, swapPlayers, MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
 import { updateMatch, startMatch, editMatchResult } from '@/app/actions-match';
 import { useState, useMemo, useEffect } from 'react';
-import { Trophy, Shuffle, AlertTriangle, Clock } from 'lucide-react';
+import { Trophy, Shuffle, AlertTriangle, Clock, Edit2, Users, Check, X, Swords } from 'lucide-react';
+import { WildCardModal } from '@/app/components/WildCardModal';
 
 const SLOT_BASE = 56; // Matching image scaling compactness
 
-export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false }: { tournamentId: string, matches: Match[], players: Player[], tables?: Table[], readOnly?: boolean }) {
+export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false, format = 'double_elimination', wcGroups = [], availableLBSlots = 0 }: { tournamentId: string, matches: Match[], players: Player[], tables?: Table[], readOnly?: boolean, format?: 'single_elimination' | 'double_elimination', wcGroups?: WildcardGroup[], availableLBSlots?: number }) {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [score1, setScore1] = useState(0);
@@ -17,6 +18,13 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [auditLogs, setAuditLogs] = useState<MatchAudit[]>([]);
   const [editReason, setEditReason] = useState<string>('');
+  
+  // State for Player Name Editing
+  const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
+  const [editPlayerName, setEditPlayerName] = useState<string>('');
+  const [showPlayerList, setShowPlayerList] = useState(false);
+  const [startMatchError, setStartMatchError] = useState<string | null>(null);
+  const [showWildCardModal, setShowWildCardModal] = useState(false);
 
   useEffect(() => {
      if (selectedMatch && selectedMatch.winner_id) {
@@ -58,6 +66,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   const winnersMatches = matches.filter(m => m.bracket_type === 'winners');
   const losersMatches = matches.filter(m => m.bracket_type === 'losers');
   const gfMatches = matches.filter(m => m.bracket_type === 'grand_final');
+  const wildcardMatches = matches.filter(m => m.bracket_type === 'wildcard');
 
   function groupByRound(list: Match[]) {
      const grouped = list.reduce((acc, match) => {
@@ -94,12 +103,14 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   async function handleStartMatch() {
     if (!selectedMatch) return;
     setIsPending(true);
+    setStartMatchError(null);
     const res = await startMatch(tournamentId, selectedMatch.id, selectedTableId || undefined) as any;
     setIsPending(false);
     if (res.error) {
-       alert(res.error);
+       setStartMatchError(res.error);
     } else {
        setSelectedMatch(null);
+       setStartMatchError(null);
     }
   }
 
@@ -142,6 +153,18 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      setIsPending(false);
      if (res && res.error) {
         alert(res.error);
+     }
+  }
+
+  async function handleSavePlayerName(playerId: string) {
+     if (!editPlayerName.trim()) return;
+     setIsPending(true);
+     const res = await updatePlayerName(tournamentId, playerId, editPlayerName) as any;
+     setIsPending(false);
+     if (res && res.error) {
+        alert(res.error);
+     } else {
+        setEditingPlayerId(null);
      }
   }
 
@@ -352,7 +375,9 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       return (
          <div style={{ marginBottom: '2rem' }}>
-            <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>Sơ đồ nhánh thắng</h2>
+            <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>
+              {format === 'single_elimination' ? 'Sơ đồ nhánh đấu' : 'Sơ đồ nhánh thắng'}
+            </h2>
             {/* Header row for rounds */}
             <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px' }}>
                {roundsList.map(([roundNum]) => (
@@ -513,6 +538,132 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      });
   }, [matches, readOnly]);
 
+  function renderWildCardBracket() {
+    if (wildcardMatches.length === 0) return null;
+
+    // Group WC matches by wildcard_group_id
+    const groups = new Map<string, Match[]>();
+    for (const m of wildcardMatches) {
+      const gid = m.wildcard_group_id || 'default';
+      if (!groups.has(gid)) groups.set(gid, []);
+      groups.get(gid)!.push(m);
+    }
+
+    // Find group label
+    const getGroupLabel = (gid: string) => {
+      const grp = wcGroups.find(g => g.id === gid);
+      return grp?.label || 'Wild Card';
+    };
+
+    // Get the LB round that the first WC of this group feeds into
+    const getEntryLbRound = (groupMatches: Match[]) => {
+      const firstWcMatch = groupMatches[0];
+      if (!firstWcMatch?.next_match_id) return null;
+      const lbMatch = matches.find(m => m.id === firstWcMatch.next_match_id);
+      return lbMatch ? lbMatch.round : null;
+    };
+
+    return (
+      <div style={{ marginBottom: '2rem' }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          paddingLeft: '2rem',
+          marginBottom: '0.75rem',
+        }}>
+          <h2 style={{ margin: 0, color: '#fff', fontSize: '1.1rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <Swords size={18} color="#eab308" /> Nhánh Wild Card
+          </h2>
+          <span style={{
+            background: 'rgba(234,179,8,0.15)',
+            color: '#fbbf24',
+            border: '1px solid rgba(234,179,8,0.35)',
+            borderRadius: '99px',
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            padding: '0.15rem 0.6rem',
+            letterSpacing: '0.5px',
+          }}>1 MẠNG</span>
+        </div>
+
+        {Array.from(groups.entries()).map(([gid, groupMatches]) => {
+          const entryRound = getEntryLbRound(groupMatches);
+          const isByeMatch = (m: Match) => m.player1_id?.startsWith('BYE_') || m.player2_id?.startsWith('BYE_');
+
+          return (
+            <div key={gid} style={{
+              background: 'rgba(234,179,8,0.04)',
+              border: '1px solid rgba(234,179,8,0.2)',
+              borderRadius: '8px',
+              padding: '1.25rem 1.5rem 1.25rem 2rem',
+              marginBottom: '1rem',
+            }}>
+              {/* Group Header */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '1rem',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <span style={{ color: '#fbbf24', fontWeight: 700, fontSize: '0.9rem' }}>
+                    ⚔️ {getGroupLabel(gid)}
+                  </span>
+                  <span style={{ color: '#888', fontSize: '0.8rem' }}>
+                    {groupMatches.filter(m => !isByeMatch(m)).length} trận
+                  </span>
+                </div>
+                {entryRound && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    background: 'rgba(96,165,250,0.1)',
+                    border: '1px solid rgba(96,165,250,0.25)',
+                    borderRadius: '99px',
+                    padding: '0.2rem 0.75rem',
+                    color: '#93c5fd',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                  }}>
+                    Người thắng → Nhánh Thua LB Round {entryRound}
+                  </div>
+                )}
+              </div>
+
+              {/* WC Matches Grid */}
+              <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', paddingBottom: '0.25rem' }}>
+                {groupMatches.map(m => (
+                  <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
+                    {renderMatch(m)}
+                    {/* Arrow label below match */}
+                    {m.winner_id && !m.winner_id.startsWith('BYE_') && (
+                      <div style={{
+                        fontSize: '0.72rem',
+                        color: '#4ade80',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                      }}>
+                        ✅ {players.find(p => p.id === m.winner_id)?.name} → LB
+                      </div>
+                    )}
+                    {!m.winner_id && !isByeMatch(m) && m.player1_id && m.player2_id && (
+                      <div style={{ fontSize: '0.7rem', color: '#888' }}>Chưa có kết quả</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: '3rem', padding: readOnly ? '0.25rem' : '1rem', background: '#2e2e2e', minHeight: readOnly ? 'auto' : '100vh' }}>
       
@@ -543,6 +694,45 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                        <Shuffle size={14} /> Xáo trộn nhánh
                     </button>
                  )}
+                 <button
+                    onClick={() => setShowPlayerList(true)}
+                    className="btn btn-secondary"
+                    style={{ padding: '0.25rem 0.75rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.05)', marginLeft: canShuffle ? '0.5rem' : '1rem' }}
+                 >
+                    <Users size={14} /> Danh sách cơ thủ
+                 </button>
+                 {format === 'double_elimination' && !readOnly && (
+                    <button
+                       id="btn-add-wildcard"
+                       onClick={() => setShowWildCardModal(true)}
+                       disabled={isPending}
+                       className="btn"
+                       style={{
+                         padding: '0.25rem 0.75rem',
+                         fontSize: '0.85rem',
+                         display: 'flex',
+                         alignItems: 'center',
+                         gap: '0.4rem',
+                         background: 'linear-gradient(135deg, rgba(234,179,8,0.2) 0%, rgba(239,68,68,0.15) 100%)',
+                         border: '1px solid rgba(234,179,8,0.5)',
+                         color: '#fbbf24',
+                         fontWeight: 600,
+                         marginLeft: '0.5rem',
+                       }}
+                       title="Thêm cơ thủ Wild Card vào giải đang chạy"
+                    >
+                       <Swords size={14} /> Thêm Wild Card
+                       {availableLBSlots > 0 && (
+                         <span style={{
+                           background: 'rgba(234,179,8,0.3)',
+                           borderRadius: '99px',
+                           fontSize: '0.7rem',
+                           padding: '0 0.4rem',
+                           lineHeight: '1.4',
+                         }}>{availableLBSlots} slot</span>
+                       )}
+                    </button>
+                 )}
               </div>
           </div>
           {tables.length > 0 && (
@@ -559,14 +749,26 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       )}
 
       {renderWinnersBracket()}
-      <div style={{ margin: '2rem 0', borderTop: '2px dashed #444' }}></div>
-      {renderLosersBracket()}
+      {format === 'double_elimination' && (
+        <>
+          <div style={{ margin: '2rem 0', borderTop: '2px dashed #444' }}></div>
+          {renderLosersBracket()}
+        </>
+      )}
+      
+      {/* Wild Card Section */}
+      {wildcardMatches.length > 0 && (
+        <>
+          <div style={{ margin: '2rem 0', borderTop: '2px dashed rgba(234,179,8,0.3)' }}></div>
+          {renderWildCardBracket()}
+        </>
+      )}
       
       {/* Grand Finals Section */}
       {gfMatches.length > 0 && (
          <div style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
             <h2 style={{ marginBottom: '1.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '1.2rem' }}>
-               <Trophy size={18} /> Chung kết tổng
+               <Trophy size={18} /> {format === 'single_elimination' ? 'Trận chung kết' : 'Chung kết tổng'}
             </h2>
             <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', alignItems: 'center', paddingLeft: '2rem', paddingTop: '1.5rem' }}>
                 {gfMatches.map((m, idx) => (
@@ -602,17 +804,88 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
         }}>
           <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', margin: '0 auto', maxWidth: '600px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff' }}>Cập nhật điểm Trận {matchNumbers.get(selectedMatch.id)}</h3>
-              <button className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', background: '#333', color: '#fff', border: '1px solid #555' }} onClick={() => setSelectedMatch(null)}>Đóng</button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: 0 }}>Cập nhật điểm Trận {matchNumbers.get(selectedMatch.id)}</h3>
+                {selectedMatch.table_id && (() => {
+                  const tbl = tables.find(t => t.id === selectedMatch.table_id);
+                  if (!tbl) return null;
+                  const isPlaying = selectedMatch.status === 'playing';
+
+                  // Format HH:mm theo giờ VN
+                  const fmtTime = (iso: string | null) => {
+                    if (!iso) return null;
+                    let validIso = iso;
+                    if (!validIso.includes('T') && validIso.includes(' ')) validIso = validIso.replace(' ', 'T');
+                    if (!validIso.endsWith('Z') && !validIso.includes('+')) validIso += 'Z';
+                    return new Date(validIso).toLocaleTimeString('vi-VN', {
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: false,
+                    });
+                  };
+
+                  const startTime = fmtTime(selectedMatch.started_at);
+                  const endTime   = fmtTime(selectedMatch.ended_at);
+
+                  let timeLabel = '';
+                  if (startTime && endTime)   timeLabel = ` · Từ ${startTime} đến ${endTime}`;
+                  else if (startTime)          timeLabel = ` · Bắt đầu ${startTime}`;
+
+                  return (
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '99px',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      background: isPlaying ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.07)',
+                      color: isPlaying ? '#ef4444' : '#aaa',
+                      border: `1px solid ${isPlaying ? 'rgba(239,68,68,0.4)' : '#444'}`,
+                      letterSpacing: '0.2px',
+                    }}>
+                      <span style={{
+                        width: '6px', height: '6px', borderRadius: '50%',
+                        backgroundColor: isPlaying ? '#ef4444' : '#666',
+                        flexShrink: 0,
+                        ...(isPlaying ? { animation: 'pulse 1.5s infinite', boxShadow: '0 0 4px #ef4444' } : {}),
+                      }} />
+                      {isPlaying ? 'Đang thi đấu tại' : 'Đã thi đấu tại'}: {tbl.name}{timeLabel}
+                    </span>
+                  );
+                })()}
+              </div>
+              <button className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', background: '#333', color: '#fff', border: '1px solid #555' }} onClick={() => { setSelectedMatch(null); setStartMatchError(null); }}>Đóng</button>
             </div>
             
             {selectedMatch.status === 'waiting' ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center', padding: '1rem 0' }}>
                    <p style={{ color: '#aaa', fontSize: '0.95rem' }}>Trận đấu chưa bắt đầu. Vui lòng sắp xếp bàn thi đấu.</p>
+                   {/* Inline error banner — replaces alert() */}
+                   {startMatchError && (
+                     <div style={{
+                       display: 'flex',
+                       alignItems: 'center',
+                       gap: '0.6rem',
+                       width: '100%',
+                       padding: '0.75rem 1rem',
+                       borderRadius: '8px',
+                       background: 'rgba(239,68,68,0.15)',
+                       border: '1px solid rgba(239,68,68,0.5)',
+                       color: '#fca5a5',
+                       fontSize: '0.9rem',
+                       fontWeight: 500,
+                     }}>
+                       <AlertTriangle size={16} style={{ flexShrink: 0, color: '#ef4444' }} />
+                       {startMatchError}
+                     </div>
+                   )}
                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
                       <select 
                          value={selectedTableId} 
-                         onChange={(e) => setSelectedTableId(e.target.value)}
+                         onChange={(e) => { setSelectedTableId(e.target.value); setStartMatchError(null); }}
                          style={{ padding: '0.6rem 1rem', background: '#333', color: '#fff', border: '1px solid #555', borderRadius: '4px', fontSize: '0.9rem', outline: 'none' }}
                          disabled={isPending}
                       >
@@ -651,7 +924,32 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                     )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa' }}>Điểm của <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player1_id).name}</strong></label>
+                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                           Điểm của 
+                           {editingPlayerId === selectedMatch.player1_id ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                 <input 
+                                    autoFocus
+                                    type="text" 
+                                    value={editPlayerName} 
+                                    onChange={e => setEditPlayerName(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(selectedMatch.player1_id!)}
+                                    style={{ padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem', width: '130px' }}
+                                 />
+                                 <button onClick={() => handleSavePlayerName(selectedMatch.player1_id!)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
+                                 <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
+                              </div>
+                           ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                 <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player1_id).name}</strong>
+                                 {!selectedMatch.player1_id?.startsWith('BYE_') && (
+                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player1_id); setEditPlayerName(getPlayer(selectedMatch.player1_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
+                                       <Edit2 size={14} />
+                                    </button>
+                                 )}
+                              </div>
+                           )}
+                        </label>
                         <input 
                           type="number" 
                           style={{ padding: '0.5rem', fontSize: '1rem', border: '1px solid #555', backgroundColor: '#333', color: '#fff', borderRadius: '4px' }}
@@ -673,7 +971,32 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                       <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#666' }}>VS</div>
                       
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa' }}>Điểm của <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player2_id).name}</strong></label>
+                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                           Điểm của 
+                           {editingPlayerId === selectedMatch.player2_id ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                 <input 
+                                    autoFocus
+                                    type="text" 
+                                    value={editPlayerName} 
+                                    onChange={e => setEditPlayerName(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(selectedMatch.player2_id!)}
+                                    style={{ padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem', width: '130px' }}
+                                 />
+                                 <button onClick={() => handleSavePlayerName(selectedMatch.player2_id!)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
+                                 <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
+                              </div>
+                           ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                 <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player2_id).name}</strong>
+                                 {!selectedMatch.player2_id?.startsWith('BYE_') && (
+                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player2_id); setEditPlayerName(getPlayer(selectedMatch.player2_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
+                                       <Edit2 size={14} />
+                                    </button>
+                                 )}
+                              </div>
+                           )}
+                        </label>
                         <input 
                           type="number" 
                           style={{ padding: '0.5rem', fontSize: '1rem', border: '1px solid #555', backgroundColor: '#333', color: '#fff', borderRadius: '4px' }}
@@ -699,8 +1022,15 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '150px', overflowY: 'auto', paddingRight: '0.5rem' }}>
                              {auditLogs.map(log => (
                                 <div key={log.id} style={{ background: '#2a2a2a', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem' }}>
-                                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#888', marginBottom: '0.6rem' }}>
-                                      <span>{new Date(log.created_at).toLocaleString('vi-VN')}</span>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#888', marginBottom: '0.6rem' }}>
+                                      <span>
+                                        {(() => {
+                                          let validDate = log.created_at;
+                                          if (!validDate.includes('T') && validDate.includes(' ')) validDate = validDate.replace(' ', 'T');
+                                          if (!validDate.endsWith('Z') && !validDate.includes('+')) validDate += 'Z';
+                                          return new Date(validDate).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+                                        })()}
+                                      </span>
                                    </div>
                                    <div style={{ color: '#ddd', marginBottom: '0.4rem' }}>Lý do: <strong style={{color:'#fff'}}>{log.reason}</strong></div>
                                    <div style={{ color: '#aaa', marginTop: '0.2rem', fontFamily: 'monospace', fontSize: '0.9rem', background: '#222', padding: '0.5rem', borderRadius: '4px', border: '1px solid #333' }}>
@@ -716,6 +1046,72 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
           </div>
         </div>
       )}
+
+      {/* Player List Modal */}
+      {showPlayerList && (
+         <div style={{
+            position: 'fixed',
+            top: 0, left: 0, right: 0, bottom: 0,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100
+          }}>
+             <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                   <h3 style={{ fontSize: '1.2rem', color: '#fff', fontWeight: 600, margin: 0 }}>Danh sách cơ thủ ({players.filter(p => !p.id.startsWith('BYE_')).length})</h3>
+                   <button onClick={() => setShowPlayerList(false)} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer' }}><X size={20} /></button>
+                </div>
+                
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', overflowY: 'auto', paddingRight: '0.5rem', flex: 1 }}>
+                   {players.filter(p => !p.id.startsWith('BYE_')).map(p => (
+                      <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)' }}>
+                         {editingPlayerId === p.id ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                               <input 
+                                  autoFocus
+                                  type="text" 
+                                  value={editPlayerName} 
+                                  onChange={e => setEditPlayerName(e.target.value)}
+                                  onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(p.id)}
+                                  style={{ flex: 1, padding: '0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem' }}
+                               />
+                               <button onClick={() => handleSavePlayerName(p.id)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={18} /></button>
+                               <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={18} /></button>
+                            </div>
+                         ) : (
+                            <>
+                               <span style={{ fontWeight: 500, fontSize: '0.95rem', color: '#fff' }}>{p.name}</span>
+                               <button 
+                                  onClick={() => { setEditingPlayerId(p.id); setEditPlayerName(p.name); }} 
+                                  style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: '0.2rem' }} 
+                                  title="Sửa tên"
+                               >
+                                  <Edit2 size={16} />
+                               </button>
+                            </>
+                         )}
+                      </div>
+                   ))}
+                </div>
+             </div>
+          </div>
+      )}
+
+      {/* Wild Card Modal */}
+      {showWildCardModal && (
+        <WildCardModal
+          tournamentId={tournamentId}
+          availableLBSlots={availableLBSlots}
+          onClose={() => setShowWildCardModal(false)}
+        />
+      )}
     </div>
   );
+}
+
+// Attach modal outside the div to avoid stacking context issues
+function BracketViewWithModal(props: Parameters<typeof BracketView>[0]) {
+  return <BracketView {...props} />;
 }

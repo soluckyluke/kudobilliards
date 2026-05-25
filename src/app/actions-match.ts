@@ -26,7 +26,7 @@ export async function startMatch(tournamentId: string, matchId: string, specific
     
     // Assign table and start match
     db.prepare('UPDATE tables SET status = ? WHERE id = ?').run('playing', tableId);
-    db.prepare('UPDATE matches SET status = ?, table_id = ? WHERE id = ?').run('playing', tableId, matchId);
+    db.prepare('UPDATE matches SET status = ?, table_id = ?, started_at = CURRENT_TIMESTAMP WHERE id = ?').run('playing', tableId, matchId);
   });
 
   transaction();
@@ -41,7 +41,7 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
     const match = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as any;
     if (!match) return;
 
-    db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ? WHERE id = ?').run(score1, score2, winnerId, 'done', matchId);
+    db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ?, ended_at = CURRENT_TIMESTAMP WHERE id = ?').run(score1, score2, winnerId, 'done', matchId);
     
     if (match.table_id) {
        db.prepare('UPDATE tables SET status = ? WHERE id = ?').run('available', match.table_id);
@@ -93,21 +93,27 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
        const nextMatch = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.next_match_id) as any;
        if (nextMatch) {
            if (nextMatch.bracket_type === 'grand_final') {
-               // GF explicitly places WB champ in P1, LB champ in P2
-               if (match.bracket_type === 'winners') fillSlot(nextMatch.id, winnerId, 1);
-               else fillSlot(nextMatch.id, winnerId, 2);
+               if (match.bracket_type === 'losers') {
+                   // Double Elimination: LB champ always goes to P2
+                   fillSlot(nextMatch.id, winnerId, 2);
+               } else {
+                   // Single or Double Elimination WB: use position parity to fill P1 vs P2
+                   // This ensures two different semi-finalists land in different slots
+                   fillSlot(nextMatch.id, winnerId, match.position % 2 === 0 ? 1 : 2);
+               }
            } else if (nextMatch.bracket_type === 'winners') {
                // In WB, preserve standard bracket visual shape
                fillSlot(nextMatch.id, winnerId, match.position % 2 === 0 ? 1 : 2);
            } else {
-               // In LB, just fill the open slot cleanly
+               // In LB or WC->LB: just fill the open slot cleanly
                fillSlot(nextMatch.id, winnerId);
            }
        }
     } 
 
     // 2. Drop Loser
-    if (match.loser_drop_match_id && loserId && !loserId.startsWith('BYE_')) {
+    // Wild Card matches: loser is eliminated immediately (no drop)
+    if (match.bracket_type !== 'wildcard' && match.loser_drop_match_id && loserId && !loserId.startsWith('BYE_')) {
         fillSlot(match.loser_drop_match_id, loserId);
     }
 
@@ -161,7 +167,7 @@ export async function editMatchResult(
         `).run(auditId, matchId, oldScore1, oldScore2, oldWinnerId, newScore1, newScore2, newWinnerId, reason);
 
         // Update score current match
-        db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ? WHERE id = ?')
+        db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ?, ended_at = CURRENT_TIMESTAMP WHERE id = ?')
           .run(newScore1, newScore2, newWinnerId, 'done', matchId);
 
         if (oldWinnerId !== newWinnerId) {
@@ -217,8 +223,10 @@ export async function editMatchResult(
             if (match.next_match_id) {
                const nextMatch = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.next_match_id) as any;
                if (nextMatch) {
-                   if (nextMatch.bracket_type === 'grand_final') fillSlot(nextMatch.id, newWinnerId, match.bracket_type === 'winners' ? 1 : 2);
-                   else if (nextMatch.bracket_type === 'winners') fillSlot(nextMatch.id, newWinnerId, match.position % 2 === 0 ? 1 : 2);
+                   if (nextMatch.bracket_type === 'grand_final') {
+                       if (match.bracket_type === 'losers') fillSlot(nextMatch.id, newWinnerId, 2);
+                       else fillSlot(nextMatch.id, newWinnerId, match.position % 2 === 0 ? 1 : 2);
+                   } else if (nextMatch.bracket_type === 'winners') fillSlot(nextMatch.id, newWinnerId, match.position % 2 === 0 ? 1 : 2);
                    else fillSlot(nextMatch.id, newWinnerId);
                }
             } 

@@ -55,6 +55,7 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
              players={players} 
              tables={tables}
              readOnly={true} /* Critical prop: disable clicking! */
+             format={tournament.format}
           />
       </div>
 

@@ -1,4 +1,4 @@
-import { getTournament, getPlayers, getMatches, getTables } from '@/app/actions';
+import { getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
@@ -16,6 +16,8 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
   const players = await getPlayers(id);
   const matches = await getMatches(id);
   const tables = await getTables(id);
+  const wcGroups = await getWildCardGroups(id);
+  const availableLBSlots = await getAvailableLBSlots(id);
 
   return (
     <div>
@@ -54,7 +56,15 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
       {tournament.status === 'draft' ? (
         <PlayerManager tournamentId={tournament.id} initialPlayers={players} />
       ) : (
-        <BracketView tournamentId={tournament.id} matches={matches} players={players} tables={tables} />
+        <BracketView 
+          tournamentId={tournament.id} 
+          matches={matches} 
+          players={players} 
+          tables={tables} 
+          format={tournament.format}
+          wcGroups={wcGroups}
+          availableLBSlots={availableLBSlots}
+        />
       )}
     </div>
   );

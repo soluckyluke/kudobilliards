@@ -76,7 +76,7 @@ export default async function Dashboard() {
             <span style={{ color: '#888', fontSize: '0.85rem', marginLeft: '0.75rem' }}>
               {pendingRequest
                 ? '· Yêu cầu VIP đang chờ Admin duyệt...'
-                : '· Giới hạn 1 giải đấu. Nâng cấp VIP để tạo không giới hạn!'}
+                : '· Giới hạn 3 giải đấu. Nâng cấp VIP để tạo không giới hạn!'}
             </span>
           </div>
           {!pendingRequest && (

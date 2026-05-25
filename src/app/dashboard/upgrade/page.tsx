@@ -10,7 +10,7 @@ const VIP_AMOUNT = 299000; // 299,000 VNĐ / tháng
 
 // Danh sách tính năng so sánh Free vs VIP
 const FEATURES = [
-  { label: 'Số giải đấu hoạt động',    free: '1 giải',        vip: 'Không giới hạn' },
+  { label: 'Số giải đấu hoạt động',    free: '3 giải',        vip: 'Không giới hạn' },
   { label: 'Số cơ thủ / giải',         free: '16 người',      vip: 'Không giới hạn' },
   { label: 'Màn hình TV Board',        free: false,            vip: true },
   { label: 'Live Score (WebSocket)',   free: false,            vip: true },

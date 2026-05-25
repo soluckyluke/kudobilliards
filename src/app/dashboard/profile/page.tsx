@@ -55,7 +55,7 @@ export default async function ProfilePage() {
         ) : (
           <div>
             <p style={{ color: '#ccc', lineHeight: 1.6, marginBottom: '1.2rem' }}>
-              Ở gói Free, bạn chỉ có thể tạo tối đa <strong>1 giải đấu</strong> hoạt động cùng lúc.
+              Ở gói Free, bạn chỉ có thể tạo tối đa <strong>3 giải đấu</strong> hoạt động cùng lúc.
               Nâng cấp VIP để tạo không giới hạn và dùng tính năng Màn Hình Lớn (TV Board).
             </p>
 

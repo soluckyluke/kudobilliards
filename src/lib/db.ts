@@ -131,6 +131,15 @@ try {
 try {
   db.prepare('ALTER TABLE matches ADD COLUMN status TEXT DEFAULT "waiting"').run();
 } catch (e) {}
+try {
+  db.prepare('ALTER TABLE matches ADD COLUMN started_at DATETIME').run();
+} catch (e) {}
+try {
+  db.prepare('ALTER TABLE matches ADD COLUMN ended_at DATETIME').run();
+} catch (e) {}
+try {
+  db.prepare("ALTER TABLE tournaments ADD COLUMN format TEXT DEFAULT 'double_elimination'").run();
+} catch (e) {}
 
 // SaaS Phase 1 Migrations
 try {
@@ -185,5 +194,20 @@ db.prepare(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )
 `).run();
+
+// Wild Card Feature: Track Wild Card groups
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS wildcard_groups (
+    id TEXT PRIMARY KEY,
+    tournament_id TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT 'Wild Card',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tournament_id) REFERENCES tournaments (id) ON DELETE CASCADE
+  )
+`).run();
+
+try {
+  db.prepare('ALTER TABLE matches ADD COLUMN wildcard_group_id TEXT REFERENCES wildcard_groups(id) ON DELETE SET NULL').run();
+} catch (e) {}
 
 export default db;

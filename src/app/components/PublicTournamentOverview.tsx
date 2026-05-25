@@ -151,7 +151,7 @@ export function PublicTournamentOverview({ tournament, matches, players, tables 
             <div>
                 <h3 style={{ fontSize: '1.1rem', color: '#fff', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', paddingLeft: '0.5rem' }}><Trophy size={18} color="#4caf50" /> Toàn Cảnh Sơ Đồ</h3>
                 <div style={{ overflowX: 'auto', background: '#242424', padding: '0', borderRadius: '8px', border: '1px solid #333' }}>
-                   <BracketView tournamentId={tournament.id} matches={matches} players={players} tables={tables} readOnly={true} />
+                   <BracketView tournamentId={tournament.id} matches={matches} players={players} tables={tables} readOnly={true} format={tournament.format} />
                 </div>
             </div>
             

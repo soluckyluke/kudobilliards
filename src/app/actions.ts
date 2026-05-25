@@ -11,6 +11,7 @@ export type Tournament = {
   name: string;
   status: 'draft' | 'active' | 'completed';
   table_count: number;
+  format: 'single_elimination' | 'double_elimination';
   created_at: string;
 }
 
@@ -40,10 +41,20 @@ export type Match = {
   score2: number;
   winner_id: string | null;
   next_match_id: string | null;
-  bracket_type: 'winners' | 'losers' | 'grand_final';
+  bracket_type: 'winners' | 'losers' | 'grand_final' | 'wildcard';
   loser_drop_match_id: string | null;
   table_id: string | null;
   status: 'waiting' | 'playing' | 'done';
+  started_at: string | null;
+  ended_at: string | null;
+  wildcard_group_id: string | null;
+}
+
+export type WildcardGroup = {
+  id: string;
+  tournament_id: string;
+  label: string;
+  created_at: string;
 }
 
 export type MatchAudit = {
@@ -116,21 +127,22 @@ export async function createTournament(formData: FormData) {
   
   if (dbUser && dbUser.subscription_tier === 'free') {
       const tCount = db.prepare('SELECT COUNT(*) as count FROM tournaments WHERE owner_id = ?').get(user.id) as any;
-      if (tCount.count >= 1) {
-          return { error: 'Gói Free chỉ được tạo tối đa 1 giải đấu. Vui lòng nâng cấp VIP để tạo giải không giới hạn!' };
+      if (tCount.count >= 3) {
+          return { error: 'Gói Free chỉ được tạo tối đa 3 giải đấu. Vui lòng nâng cấp VIP để tạo giải không giới hạn!' };
       }
   }
 
   const name = formData.get('name') as string;
   const tableCountStr = formData.get('table_count') as string;
   const tableCount = parseInt(tableCountStr) || 0;
+  const format = (formData.get('format') as string) || 'double_elimination';
 
   if (!name || name.trim() === '') return { error: 'Vui lòng nhập tên' };
 
   const id = randomUUID();
   
   const transaction = db.transaction(() => {
-     db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id) VALUES (?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id);
+     db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id, format) VALUES (?, ?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id, format);
      for (let i = 1; i <= tableCount; i++) {
         db.prepare('INSERT INTO tables (id, tournament_id, name, status) VALUES (?, ?, ?, ?)').run(randomUUID(), id, `Bàn ${i}`, 'available');
      }
@@ -275,6 +287,16 @@ export async function removePlayer(tournamentId: string, playerId: string) {
   return { success: true };
 }
 
+export async function updatePlayerName(tournamentId: string, playerId: string, newName: string) {
+  await requireOwnership(tournamentId);
+  const trimmedName = newName.trim();
+  if (!trimmedName) return { error: 'Tên cơ thủ không hợp lệ' };
+  
+  db.prepare('UPDATE players SET name = ? WHERE id = ?').run(trimmedName, playerId);
+  revalidatePath(`/tournament/${tournamentId}`);
+  return { success: true };
+}
+
 function getNextPowerOf2(n: number) {
   let count = 1;
   while (count < n) count *= 2;
@@ -295,6 +317,9 @@ function getStandardSeedOrder(powerOf2: number): number[] {
 }
 
 export async function generateBracket(tournamentId: string, preserveSeeds: boolean = false) {
+  const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(tournamentId) as Tournament;
+  const format = tournament?.format || 'double_elimination';
+
   const players = db.prepare('SELECT * FROM players WHERE tournament_id = ?').all(tournamentId) as Player[];
   // filter out BYE if it already exists
   const realPlayers = players.filter(p => !p.id.startsWith('BYE_'));
@@ -325,6 +350,58 @@ export async function generateBracket(tournamentId: string, preserveSeeds: boole
   const byePlayerId = 'BYE_' + tournamentId;
   db.prepare('INSERT OR IGNORE INTO players (id, tournament_id, name) VALUES (?, ?, ?)').run(byePlayerId, tournamentId, '(Bye)');
 
+  if (format === 'single_elimination') {
+    // ── Single Elimination ──────────────────────────────────────
+    const wbTree: string[][] = [];
+    for (let r = 0; r < totalRounds; r++) {
+      wbTree[r] = [];
+      const matchesInRound = powerOf2 / Math.pow(2, r + 1);
+      for (let p = 0; p < matchesInRound; p++) {
+        wbTree[r].push(randomUUID());
+      }
+    }
+
+    const transaction = db.transaction(() => {
+      // Insert WB (winners-only, no losers bracket, no grand final separate)
+      for (let r = totalRounds - 1; r >= 0; r--) {
+        const matchesInRound = wbTree[r].length;
+        for (let pos = 0; pos < matchesInRound; pos++) {
+          const matchId = wbTree[r][pos];
+          let nextMatchId: string | null = null;
+          if (r < totalRounds - 1) {
+            nextMatchId = wbTree[r + 1][Math.floor(pos / 2)];
+          }
+
+          let p1 = null;
+          let p2 = null;
+          if (r === 0) {
+            const s1 = seedOrder[pos * 2];
+            const s2 = seedOrder[pos * 2 + 1];
+            p1 = s1 <= totalPlayers ? realPlayers[s1 - 1].id : byePlayerId;
+            p2 = s2 <= totalPlayers ? realPlayers[s2 - 1].id : byePlayerId;
+          }
+
+          // Last round of single elim is the grand final — store as 'grand_final'
+          const bracketType = (r === totalRounds - 1) ? 'grand_final' : 'winners';
+
+          db.prepare(`
+            INSERT INTO matches (id, tournament_id, round, position, player1_id, player2_id, winner_id, next_match_id, bracket_type, loser_drop_match_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(matchId, tournamentId, r + 1, pos, p1, p2, null, nextMatchId, bracketType, null);
+        }
+      }
+
+      // Process Byes Dynamically
+      resolvePendingByes(tournamentId);
+      db.prepare("UPDATE tournaments SET status = 'active' WHERE id = ?").run(tournamentId);
+    });
+
+    transaction();
+    revalidatePath(`/tournament/${tournamentId}`);
+    return { success: true };
+  }
+
+  // ── Double Elimination (existing logic) ──────────────────────
   // WB Tree
   const wbTree: string[][] = [];
   for (let r = 0; r < totalRounds; r++) {
@@ -513,4 +590,125 @@ export async function swapPlayers(tournamentId: string, player1Id: string, playe
    
    revalidatePath(`/tournament/${tournamentId}`);
    return { success: true };
+}
+
+// ── Wild Card Feature ────────────────────────────────────────────────────────
+
+export async function getWildCardGroups(tournamentId: string): Promise<WildcardGroup[]> {
+  return db.prepare('SELECT * FROM wildcard_groups WHERE tournament_id = ? ORDER BY created_at ASC').all(tournamentId) as WildcardGroup[];
+}
+
+export async function getAvailableLBSlots(tournamentId: string): Promise<number> {
+  const lbMatches = db.prepare(
+    `SELECT * FROM matches 
+     WHERE tournament_id = ? AND bracket_type = 'losers' AND status = 'waiting'
+     AND (player1_id LIKE 'BYE_%' OR player2_id LIKE 'BYE_%')
+     ORDER BY round ASC`
+  ).all(tournamentId) as Match[];
+
+  let availableCount = 0;
+  for (const lb of lbMatches) {
+    const nullCount = (lb.player1_id?.startsWith('BYE_') ? 1 : 0) + (lb.player2_id?.startsWith('BYE_') ? 1 : 0);
+    const wcMatches = db.prepare(`SELECT COUNT(*) as count FROM matches WHERE tournament_id = ? AND bracket_type = 'wildcard' AND next_match_id = ? AND status != 'done'`).get(tournamentId, lb.id) as any;
+    const available = nullCount - wcMatches.count;
+    if (available > 0) {
+      availableCount += available;
+    }
+  }
+  return availableCount;
+}
+
+export async function addWildCardPlayers(tournamentId: string, playerNames: string[]) {
+  await requireOwnership(tournamentId);
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Unauthenticated');
+
+  const cleanNames = playerNames.map(n => n.trim()).filter(n => n.length > 0);
+  if (cleanNames.length < 2) return { error: 'Cần ít nhất 2 cơ thủ Wild Card.' };
+  if (cleanNames.length > 8) return { error: 'Tối đa 8 cơ thủ mỗi đợt Wild Card.' };
+
+  // Tìm các LB slot còn trống, sắp xếp theo round sớm nhất
+  const lbSlots = db.prepare(
+    `SELECT * FROM matches 
+     WHERE tournament_id = ? AND bracket_type = 'losers' AND status = 'waiting'
+     AND (player1_id LIKE 'BYE_%' OR player2_id LIKE 'BYE_%')
+     ORDER BY round ASC, position ASC`
+  ).all(tournamentId) as Match[];
+
+  const availableLbMatchIds: Match[] = [];
+  for (const lb of lbSlots) {
+    const nullCount = (lb.player1_id?.startsWith('BYE_') ? 1 : 0) + (lb.player2_id?.startsWith('BYE_') ? 1 : 0);
+    const wcMatches = db.prepare(`SELECT COUNT(*) as count FROM matches WHERE tournament_id = ? AND bracket_type = 'wildcard' AND next_match_id = ? AND status != 'done'`).get(tournamentId, lb.id) as any;
+    const available = nullCount - wcMatches.count;
+    for (let i = 0; i < available; i++) {
+        availableLbMatchIds.push(lb);
+    }
+  }
+
+  // Số WC match cần tạo = ceil(số người / 2)
+  const wcMatchCount = Math.ceil(cleanNames.length / 2);
+
+  if (availableLbMatchIds.length < wcMatchCount) {
+    return {
+      error: `Không đủ chỗ trong Nhánh Thua! Cần ${wcMatchCount} slot trống nhưng chỉ còn ${availableLbMatchIds.length}.`
+    };
+  }
+
+  const result = db.transaction(() => {
+    // Tạo Wild Card group
+    const groupId = randomUUID();
+    const groupLabel = `Wild Card Đợt ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+    db.prepare('INSERT INTO wildcard_groups (id, tournament_id, label) VALUES (?, ?, ?)').run(groupId, tournamentId, groupLabel);
+
+    // Tạo players
+    const wcPlayers: { id: string; name: string }[] = [];
+    for (const name of cleanNames) {
+      const lowerName = name.toLowerCase();
+      let profile = db.prepare('SELECT id FROM player_profiles WHERE lower(name) = ? AND club_id = ?').get(lowerName, user.id) as any;
+      let profileId = profile?.id;
+      if (!profileId) {
+        profileId = randomUUID();
+        db.prepare('INSERT INTO player_profiles (id, name, club_id) VALUES (?, ?, ?)').run(profileId, name, user.id);
+      }
+      const playerId = randomUUID();
+      db.prepare('INSERT INTO players (id, tournament_id, name, profile_id) VALUES (?, ?, ?, ?)').run(playerId, tournamentId, name, profileId);
+      wcPlayers.push({ id: playerId, name });
+    }
+
+    // Xáo ngẫu nhiên
+    wcPlayers.sort(() => Math.random() - 0.5);
+
+    // Tạo WC matches và link đến LB slot
+    let slotIndex = 0;
+    for (let i = 0; i < wcMatchCount; i++) {
+      const p1 = wcPlayers[i * 2];
+      const p2 = wcPlayers[i * 2 + 1]; // có thể undefined nếu số lẻ
+
+      const targetLbMatch = availableLbMatchIds[slotIndex];
+      slotIndex++;
+
+      const wcMatchId = randomUUID();
+
+      if (!p2) {
+        // Số lẻ: BYE — player này auto-win vào LB
+        const byeId = 'BYE_' + tournamentId;
+        db.prepare(`
+          INSERT INTO matches (id, tournament_id, round, position, player1_id, player2_id, bracket_type, next_match_id, loser_drop_match_id, wildcard_group_id)
+          VALUES (?, ?, ?, ?, ?, ?, 'wildcard', ?, NULL, ?)
+        `).run(wcMatchId, tournamentId, i + 1, i, p1.id, byeId, targetLbMatch.id, groupId);
+      } else {
+        db.prepare(`
+          INSERT INTO matches (id, tournament_id, round, position, player1_id, player2_id, bracket_type, next_match_id, loser_drop_match_id, wildcard_group_id)
+          VALUES (?, ?, ?, ?, ?, ?, 'wildcard', ?, NULL, ?)
+        `).run(wcMatchId, tournamentId, i + 1, i, p1.id, p2.id, targetLbMatch.id, groupId);
+      }
+    }
+
+    // Resolve BYE nếu có người lẻ
+    resolvePendingByes(tournamentId);
+    return { groupId, wcMatchCount, entryLbRound: availableLbMatchIds[0].round };
+  })();
+
+  revalidatePath(`/tournament/${tournamentId}`);
+  return { success: true, ...result };
 }

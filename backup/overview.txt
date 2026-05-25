@@ -7,7 +7,7 @@ Kudo Billiards là một hệ thống ứng dụng web chuyên nghiệp (Web App
 
 2. CÁC TÍNH NĂNG CHÍNH CỦA ỨNG DỤNG
 - Quản lý Giải đấu: Tạo các giải đấu mới, theo dõi trạng thái từ lúc Đang lên danh sách (Draft), Đang diễn ra (Active) cho đến khi Hoàn thành (Completed).
-- Quản lý Cơ thủ (Players): Thêm mới, xóa và Nhập hàng loạt (Bulk Import) cơ thủ vào các giải đấu đang lên danh sách.
+- Quản lý Cơ thủ (Players): Thêm mới, xóa và Nhập hàng loạt (Bulk Import) cơ thủ vào các giải đấu đang lên danh sách. Hệ thống cũng hỗ trợ Sửa tên cơ thủ linh hoạt ngay cả khi giải đấu đang diễn ra (thông qua chỉnh sửa trực tiếp tại popup cập nhật điểm hoặc qua Danh sách cơ thủ mở rộng), dữ liệu sửa tên được đồng bộ Real-time ngay lập tức trên mọi giao diện (Bảng điều khiển, Trang khán giả, Màn hình TV).
 - Cân bằng quy mô giải tự động: Tự động tính toán khung giải (scale) bao gồm các khung 4, 8, 16, 32... tùy theo số lượng cơ thủ một cách chính xác. Tự động sinh vị trí các lượt trống "BYE" một cách cân bằng theo phương thức xếp hạt giống rắn (Serpentine Seeding).
 - Thuật toán Xử lý Lượt Trống (Dynamic Bye Auto-Resolve): Thuật toán đệ quy sẽ tự động quét toàn cục và cho thắng auto đối với các cơ thủ vô tình đụng độ ví trí BYE ở mọi giai đoạn (kể cả trên Nhánh thắng và Nhánh thua), đảm bảo nhánh luôn chạy trơn tru mượt mà.
 - Biểu diễn Nhánh đấu chuẩn Double Elimination: Hệ thống phân nhánh cực kì chuẩn xác. Sẽ có 3 giai đoạn: Nhánh Thắng (Winners Bracket), Nhánh Thua (Losers Bracket) và Chung kết (Grand Final). Người thua một lần vẫn được rớt xuống Nhánh Thua để lấy lại cơ hội vươn lên Chung kết. Đặc biệt, trận Chung kết áp dụng luật Sudden Death (Sống còn) loại bỏ hoàn toàn Bracket Reset, phân định Vô địch chỉ trong một ván duy nhất.
@@ -25,7 +25,7 @@ Kudo Billiards là một hệ thống ứng dụng web chuyên nghiệp (Web App
    + Chấm Đỏ báo hiệu trận "LIVE" nhấp nháy cho việc nhận diện các trận đấu đang chờ kết quả.
    + Phù hiệu Phân bổ Bàn (Table Pills): Góc viền nhánh đấu nếu hiện đang chiếm bàn sẽ nổi lên nhãn thông báo nền đỏ nằm vắt chéo viền, thông báo trực tiếp "Bàn N đang sử dụng".
    + Màu Sắc Phân Biệt: Người thắng trận màu xanh lá (#4CAF50), người thua xám đục (opacity 0.6).
-- Modal cập nhật thông minh: Tuỳ vào việc nhánh đó là đang chờ Xếp bàn hay đang Đánh mà thanh quản lý bên dưới màn hình sẽ thay đổi UI tự tương thích. 
+- Modal cập nhật thông minh: Tuỳ vào việc nhánh đó là đang chờ Xếp bàn hay đang Đánh mà thanh quản lý bên dưới màn hình sẽ thay đổi UI tự tương thích. Đặc biệt tích hợp sẵn biểu tượng sửa tên cơ thủ (Inline Edit) ngay tại khu vực nhập điểm, cho phép ban tổ chức xử lý lỗi sai tên gọi cực kì tiện lợi.
 
 4. CÔNG NGHỆ VÀ KIẾN TRÚC ĐÓNG GÓI
 - Frontend && Framework: Ứng dụng đóng gói bằng Next.js (Phiên bản App Router), với TypeScript cho logic và Tailwind / Inline React CSS cho tuỳ biến giao diện động, Lucide-React cho Icon bộ.
@@ -60,16 +60,192 @@ E. Cắt bỏ tái khởi động Chung kết (Sudden Death Exclusion):
    - Phá huỷ tính chất của truyền thống (GF Reset), API backend đã khoá chết bộ đếm round tại nhánh grand_final. Bất kể Winner ID trả ra là vị trí Player 1 hay Player 2, nếu round_type = 'grand_final', Action sẽ triệt tiêu vòng đệ quy sinh trận mới và Set Flag DB Tournaments status = 'completed'. Nó giải phóng trạng thái giải thoát khỏi vòng lặp và trao cúp tức thời.
 ====================================================================
 
-6. ĐỊNH HƯỚNG THƯƠNG MẠI HOÁ VÀ KIẾN TRÚC SAAS (SAAS ROADMAP)
-Để chuyển đổi từ một công cụ nội bộ thành một Nền tảng Kinh Doanh SaaS (bán tài khoản cho các câu lạc bộ Billiards), dự án sẽ được mở rộng theo 2 Phase chiến lược:
+7. TẦM NHÌN HỆ SINH THÁI SAAS — KUDOBILLIARDS.COM
+====================================================================
 
-PHASE 1: NỀN TẢNG DỊCH VỤ CỐT LÕI (BÁN USER)
-- Hệ thống Quản lý Gói Cước (Subscriptions): Phân quyền chức năng theo gói cước (Gói Free: Giới hạn giải và cơ thủ; Gói VIP: Vô hạn dữ liệu và mở khoá tính năng cao cấp). Cơ sở dữ liệu sẽ cần nâng cấp sang PostgreSQL.
-- Tích hợp Thanh toán Tự động (Payment Gateway): Liên kết VietQR/VNPay/Stripe để tự động kích hoạt và gia hạn tài khoản VIP mà không cần can thiệp thủ công.
-- Trang Hồ Sơ Câu Lạc Bộ (Club Profile URL): Cấp cho mỗi chủ quán mua tài khoản một trang Public riêng dạng `domain.com/c/ten-quan`. Trang này tổng hợp logo, địa chỉ và toàn bộ danh sách giải đấu mà quán đang tổ chức để cơ thủ dễ dàng tra cứu.
+A. BỐI CẢNH & MỤC TIÊU CHIẾN LƯỢC
 
-PHASE 2: TÍNH NĂNG ĐỘC QUYỀN MÀN HÌNH LỚN & MXH CƠ THỦ (RETENTION)
-- Trình chiếu TV Board (Casting Mode): Thiết kế giao diện Dark Mode toàn màn hình với phông chữ siêu lớn. Chủ quán chiếu từ máy tính lên tivi tại quán, cây nhánh giải đấu tự động mượt mà hiển thị và tự update như truyền hình trực tiếp.
-- Cập Nhật Tỷ Số Trực Tiếp (Live Score): Trọng tài bàn cầm điện thoại chấm điểm (ví dụ: 1-0, 5-4), tỷ số nhảy tức thì trên giao diện TV Board cũng như điện thoại của cơ thủ đang theo dõi từ xa (sử dụng WebSockets/Pusher).
-- Mạng Xã Hội Điểm Hạng (Player Ranking & Handicap): Cơ thủ tự tạo tài khoản cá nhân thay vì chủ quán nhập tên. Hệ thống tự động tính điểm Elo/Handicap sau mỗi trận đấu, tạo bảng xếp hạng (Leaderboard) toàn lãnh thổ, kích thích lòng tự hào và ganh đua tham gia giải của cơ thủ.
+KudoBilliards không chỉ là một phần mềm tổ chức giải đấu. Tầm nhìn dài hạn là xây dựng một
+HỆ SINH THÁI CÔNG NGHỆ TOÀN DIỆN (Full-Stack SaaS Ecosystem) phục vụ riêng cho thị trường
+Câu lạc bộ Billiards Việt Nam — từ các CLB nhỏ ở địa phương cho đến các giải đấu chuyên nghiệp.
+
+Định vị thương hiệu:
+  "Vận hành CLB Billiards thông minh hơn mỗi ngày"
+
+Cổng vào hệ sinh thái:  kudobilliards.com  (Trang chủ marketing — public)
+Ứng dụng tổ chức giải:  kudobilliards.com/login  (App Tournament Manager — đã hoạt động)
+
+--------------------------------------------------------------------
+
+B. KIẾN TRÚC DOMAIN TƯƠNG LAI
+
+  kudobilliards.com                 → Trang chủ giới thiệu hệ sinh thái (Landing Page)
+  kudobilliards.com/login           → Tournament Manager App (hiện tại)
+  kudobilliards.com/dashboard       → Bảng điều khiển chủ quán
+  kudobilliards.com/c/[club-slug]   → Trang công khai của từng CLB
+  kudobilliards.com/upgrade         → Trang nâng cấp VIP & thanh toán
+  (Tương lai) ranking.kudobilliards.com  → Hệ thống xếp hạng cơ thủ quốc gia
+
+--------------------------------------------------------------------
+
+C. CẤU TRÚC TRANG CHỦ MARKETING (đã triển khai tại src/app/page.tsx)
+
+Trang chủ là Single Page gồm 6 section chính, được xây dựng hoàn toàn bằng
+Next.js Server Component + CSS Module riêng (home.module.css), không ảnh hưởng
+đến app nội bộ.
+
+  Section 1 — Hero
+    Màn hình đầu tiên full viewport. Gồm: logo, nav fixed, tagline chính,
+    sub-tagline, 2 nút CTA ("Bắt đầu miễn phí" → /login; "Xem sản phẩm" → #products).
+    Background: animated radial gradient + lưới grid mờ + 5 bóng billiards
+    nổi (float animation) tạo chiều sâu và chuyển động tự nhiên.
+
+  Section 2 — Stats Bar
+    Dải số liệu tạo niềm tin, nằm ngay dưới hero:
+      50+    Câu lạc bộ tin dùng
+      500+   Giải đấu đã tổ chức
+      10,000+ Cơ thủ trên nền tảng
+      99.9%  Uptime hệ thống
+
+  Section 3 — 6 Sản phẩm / Giải pháp (Product Grid)
+    Grid 3 cột (responsive → 2 cột → 1 cột trên mobile).
+    Mỗi card hiển thị: icon màu, badge trạng thái, tên, mô tả, link CTA.
+    Hover animation: card nổi lên + glow + overlay gradient nhẹ.
+
+  Section 4 — Tại sao chọn KudoBilliards?
+    3 cột điểm khác biệt:
+      ⚡ Bắt đầu trong 5 phút — không cần cài đặt, không cần phần cứng
+      💰 Giá phù hợp CLB vừa và nhỏ — free mãi mãi, VIP chỉ 299k/tháng
+      🇻🇳 Làm bởi người Việt — giao diện tiếng Việt, hỗ trợ VietQR
+
+  Section 5 — Bảng giá (Pricing Teaser)
+    2 card so sánh: Gói Miễn phí vs Gói VIP Pro 299k/tháng.
+    Card VIP nổi bật hơn với badge "PHỔ BIẾN NHẤT" và nút gradient vàng-cam.
+
+  Section 6 — CTA cuối + Footer
+    Final CTA kêu gọi đăng ký. Footer gồm logo, các liên kết chính và copyright.
+
+--------------------------------------------------------------------
+
+D. 6 MODULE SẢN PHẨM TRONG HỆ SINH THÁI
+
+  MODULE 1 — 🏆 Tournament Manager            [ĐANG HOẠT ĐỘNG]
+  Tổ chức và vận hành giải đấu Billiards chuyên nghiệp. Bao gồm:
+  - Nhánh đấu Double Elimination tự động
+  - Quản lý bàn thi đấu real-time
+  - TV Board chiếu màn hình lớn
+  - Cập nhật điểm trực tiếp qua modal
+  - Lịch sử chỉnh sửa kết quả (audit log)
+  - Gói Free: 3 giải đấu | Gói VIP: Không giới hạn
+
+  MODULE 2 — 📊 Player Ranking                [SẮP RA MẮT]
+  Hệ thống xếp hạng Elo/Handicap cho cơ thủ trên toàn nền tảng. Bao gồm:
+  - Tự động tính điểm Elo sau mỗi trận đấu
+  - Bảng xếp hạng quốc gia / tỉnh thành
+  - Hồ sơ cá nhân cơ thủ (thống kê thắng/thua, lịch sử giải)
+  - Tích hợp trực tiếp vào Tournament Manager
+
+  MODULE 3 — 📷 Camera Highlight              [SẮP RA MẮT]
+  Hệ thống tự động cắt và chia sẻ highlight trận đấu. Bao gồm:
+  - Tự động phát hiện và cắt clip từng cú đánh đẹp
+  - QR Code cá nhân cho từng cơ thủ để tự tải video
+  - Tích hợp chia sẻ Facebook/YouTube/TikTok trực tiếp
+  - Tương thích camera Hikvision và các dòng phổ thông
+
+  MODULE 4 — 💡 Lighting & Billing            [SẮP RA MẮT]
+  Hệ thống IoT tính tiền bàn tự động theo đèn. Bao gồm:
+  - Bật đèn bàn = bắt đầu tính giờ tự động
+  - Tắt đèn = xuất hoá đơn, thanh toán không chạm tay
+  - Dashboard theo dõi doanh thu theo ca làm việc
+  - Tích hợp với hệ thống thanh toán VietQR/VNPay
+
+  MODULE 5 — 👥 CRM Hội Viên                  [SẮP RA MẮT]
+  Hệ thống quản lý quan hệ khách hàng cho CLB. Bao gồm:
+  - Danh sách hội viên, phân hạng VIP/Gold/Silver
+  - Lịch sử chơi, thói quen và sở thích của từng khách
+  - Chương trình tích điểm, ưu đãi sinh nhật
+  - Thông báo tự động qua Zalo/SMS khi có giải mới
+
+  MODULE 6 — 🕐 Chấm Công Nhân Viên           [SẮP RA MẮT]
+  Hệ thống quản lý nhân sự cho quán. Bao gồm:
+  - Đăng ký ca làm, chấm công tự động qua app
+  - Báo cáo giờ làm việc theo ngày/tuần/tháng
+  - Tính lương theo ca có hỗ trợ phụ cấp linh hoạt
+  - Cảnh báo thiếu nhân viên theo lịch trực
+
+--------------------------------------------------------------------
+
+E. MÔ HÌNH KINH DOANH & GIÁ CẢ
+
+  Gói Miễn Phí (Free — vĩnh viễn):
+    - Tournament Manager: tối đa 3 giải đấu
+    - Quản lý cơ thủ cơ bản
+    - Trang giới thiệu CLB (URL riêng /c/[slug])
+    - Nhánh đấu tự động
+    - KHÔNG có: TV Board, giải không giới hạn
+
+  Gói VIP Pro — 299,000 VNĐ/tháng:
+    - Tất cả tính năng Free
+    - Giải đấu & cơ thủ không giới hạn
+    - TV Board màn hình lớn (Casting Mode)
+    - Live Score WebSocket
+    - Ưu tiên hỗ trợ kỹ thuật 24/7
+    - Truy cập tất cả module mới khi ra mắt
+
+  Cơ chế duyệt VIP:
+    - User chuyển khoản qua QR VietQR động
+    - Hệ thống gửi thông báo Telegram đến Super Admin
+    - Admin duyệt 1-click → User được nâng cấp tức thì
+    - Tất cả request được lưu log trong bảng vip_requests
+
+--------------------------------------------------------------------
+
+F. DESIGN DIRECTION & CÔNG NGHỆ
+
+  Visual Design:
+    - Dark Premium: nền #0b1120, accent cyan #0ea5e9
+    - Gradient text headlines: blue → green → purple
+    - Glassmorphism cards với hover glow
+    - Animated background: floating balls + grid mesh
+    - Font: Inter (Google Fonts)
+    - Responsive: 3 col → 2 col → 1 col (mobile-first)
+
+  Tech Stack (hiện tại):
+    - Framework:   Next.js 16 (App Router + Turbopack)
+    - Language:    TypeScript
+    - Database:    SQLite (better-sqlite3) → nâng lên PostgreSQL (tương lai)
+    - Auth:        JWT cookie-based session
+    - Notifications: Telegram Bot Webhook
+    - Payment:     VietQR (static QR → dynamic QR tương lai)
+    - Hosting:     VPS DirectAdmin + PM2 (beta.thanhhieu.com.vn)
+    - CI/CD:       Manual deploy via SCP/rsync + pm2 restart
+
+====================================================================
+      TRẠNG THÁI: ĐANG PHÁT TRIỂN TÍCH CỰC — Cập nhật 04/2026
+====================================================================
+
+G. LỘ TRÌNH PHÁT TRIỂN — 2 PHASE CHIẾN LƯỢC
+
+Để chuyển đổi từ một công cụ nội bộ thành một Nền tảng Kinh Doanh SaaS
+(bán tài khoản cho các câu lạc bộ Billiards), dự án mở rộng theo 2 giai đoạn:
+
+  PHASE 1 — NỀN TẢNG DỊCH VỤ CỐT LÕI (BÁN USER):
+  - Hệ thống Quản lý Gói Cước (Subscriptions): Phân quyền theo gói cước
+    (Free: Giới hạn giải và cơ thủ; VIP: Vô hạn dữ liệu, mở khoá tính năng cao cấp).
+    Cơ sở dữ liệu sẽ nâng cấp sang PostgreSQL khi mở rộng quy mô.
+  - Tích hợp Thanh toán Tự động (Payment Gateway): Liên kết VietQR/VNPay/Stripe
+    để tự động kích hoạt và gia hạn VIP mà không cần can thiệp thủ công.
+  - Trang Hồ Sơ Câu Lạc Bộ (Club Profile URL): Mỗi chủ quán có trang Public riêng
+    dạng kudobilliards.com/c/ten-quan tổng hợp logo, địa chỉ và giải đấu.
+
+  PHASE 2 — TÍNH NĂNG ĐỘC QUYỀN & MXH CƠ THỦ (RETENTION):
+  - TV Board Casting Mode: Giao diện Dark Mode toàn màn hình, phông chữ siêu lớn.
+    Chủ quán chiếu lên tivi tại quán, nhánh đấu cập nhật như truyền hình trực tiếp.
+  - Live Score WebSocket: Trọng tài chấm điểm trên điện thoại, tỷ số nhảy tức thì
+    trên TV Board và điện thoại cơ thủ đang theo dõi từ xa.
+  - Player Ranking & Social: Cơ thủ tự tạo tài khoản cá nhân. Hệ thống tự tính
+    điểm Elo/Handicap sau mỗi trận, bảng xếp hạng toàn quốc kích thích tham gia.
+
+====================================================================
+                  KẾT THÚC TÀI LIỆU TỔNG QUAN DỰ ÁN
 ====================================================================

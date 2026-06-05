@@ -102,17 +102,12 @@ function hashPassword(password: string) {
     return `${salt}:${hash}`;
 }
 
+// WARNING (PRODUCTION): Đổi password của superadmin@billiards.com ngay sau khi deploy lần đầu.
+// Vào trang /admin → tạo account mới → xóa account mặc định này.
 const defaultAdmin = db.prepare('SELECT * FROM users WHERE email = ?').get('superadmin@billiards.com');
 if (!defaultAdmin) {
     db.prepare('INSERT INTO users (id, email, password, role) VALUES (?, ?, ?, ?)').run(
         'user_admin_1', 'superadmin@billiards.com', hashPassword('admin123'), 'super_admin'
-    );
-}
-
-const defaultOrg = db.prepare('SELECT * FROM users WHERE email = ?').get('atbilliards');
-if (!defaultOrg) {
-    db.prepare('INSERT INTO users (id, email, password, role) VALUES (?, ?, ?, ?)').run(
-        'user_org_1', 'atbilliards', hashPassword('123456'), 'organizer'
     );
 }
 

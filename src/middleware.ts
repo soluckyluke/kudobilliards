@@ -8,6 +8,8 @@ export async function middleware(request: NextRequest) {
     // Bypass public/asset paths
     if (
         path === '/login' ||
+        path === '/' ||
+        path.startsWith('/c/') ||
         (path.startsWith('/tournament/') && path.endsWith('/view')) ||
         path.match(/\.(png|jpg|jpeg|gif|svg|ico)$/)
     ) {

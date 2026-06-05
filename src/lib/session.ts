@@ -1,4 +1,5 @@
-const SECRET_KEY = process.env.SESSION_SECRET || 'super_secret_kudo_billiards_key_fallback_123456';
+const SECRET_KEY = process.env.AUTH_SECRET;
+if (!SECRET_KEY) throw new Error('AUTH_SECRET environment variable is not set');
 
 export async function createToken(payload: any) {
    const header = { alg: 'HS256', typ: 'JWT' };

@@ -198,14 +198,6 @@ export async function updateClubProfile(formData: FormData) {
   }
 }
 
-export async function cheatUpgradeToVip() {
-  const user = await getCurrentUser();
-  if (!user) return { error: 'Please login first' };
-  db.prepare('UPDATE users SET subscription_tier = ? WHERE id = ?').run('vip', user.id);
-  revalidatePath('/dashboard/profile');
-  return { success: true };
-}
-
 export async function addPlayer(tournamentId: string, formData: FormData) {
   await requireOwnership(tournamentId);
   const user = await getCurrentUser();
@@ -297,6 +289,14 @@ export async function updatePlayerName(tournamentId: string, playerId: string, n
   return { success: true };
 }
 
+export async function updatePlayerSeed(tournamentId: string, playerId: string, seed: number | null) {
+  await requireOwnership(tournamentId);
+  if (seed !== null && seed <= 0) seed = null;
+  db.prepare('UPDATE players SET seed = ? WHERE id = ?').run(seed, playerId);
+  revalidatePath(`/tournament/${tournamentId}`);
+  return { success: true };
+}
+
 function getNextPowerOf2(n: number) {
   let count = 1;
   while (count < n) count *= 2;
@@ -327,15 +327,29 @@ export async function generateBracket(tournamentId: string, preserveSeeds: boole
   if (realPlayers.length < 2) return { error: 'Cần ít nhất 2 cơ thủ để bắt đầu.' };
 
   if (!preserveSeeds) {
-      // Random seeding
-      realPlayers.sort(() => Math.random() - 0.5);
+      // Tìm các cơ thủ đã được fix cứng hạt giống (seed > 0)
+      const fixedPlayers = realPlayers.filter(p => p.seed !== null && p.seed > 0 && p.seed <= realPlayers.length);
+      const fixedSeeds = new Set(fixedPlayers.map(p => p.seed));
       
-      // Save seeds so they display in bracket view
-      realPlayers.forEach((p, index) => {
-        const assignedSeed = index + 1;
+      const unseededPlayers = realPlayers.filter(p => !fixedPlayers.includes(p));
+      
+      // Xáo ngẫu nhiên các cơ thủ chưa có seed
+      unseededPlayers.sort(() => Math.random() - 0.5);
+      
+      // Lấy danh sách các seed còn trống
+      const availableSeeds: number[] = [];
+      for (let i = 1; i <= realPlayers.length; i++) {
+         if (!fixedSeeds.has(i)) availableSeeds.push(i);
+      }
+      
+      // Gán các seed còn trống cho cơ thủ ngẫu nhiên
+      unseededPlayers.forEach((p, index) => {
+        const assignedSeed = availableSeeds[index];
         p.seed = assignedSeed;
         db.prepare('UPDATE players SET seed = ? WHERE id = ?').run(assignedSeed, p.id);
       });
+      
+      realPlayers.sort((a,b) => (a.seed || 0) - (b.seed || 0));
   } else {
       // Order by existing seed
       realPlayers.sort((a,b) => (a.seed || 0) - (b.seed || 0));

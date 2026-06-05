@@ -79,9 +79,11 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
             } else if (specificSlot === 2) {
                 db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(playerId, targetId);
             } else {
-                if (!target.player1_id) {
+                const p1Empty = !target.player1_id || target.player1_id.startsWith('BYE_');
+                const p2Empty = !target.player2_id || target.player2_id.startsWith('BYE_');
+                if (p1Empty) {
                     db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(playerId, targetId);
-                } else if (!target.player2_id) {
+                } else if (p2Empty) {
                     db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(playerId, targetId);
                 }
             }
@@ -113,8 +115,16 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
 
     // 2. Drop Loser
     // Wild Card matches: loser is eliminated immediately (no drop)
+    // Use null-only check (not BYE-as-empty) so pre-placed BYE_ in LB slot is not overwritten
     if (match.bracket_type !== 'wildcard' && match.loser_drop_match_id && loserId && !loserId.startsWith('BYE_')) {
-        fillSlot(match.loser_drop_match_id, loserId);
+        const dropTarget = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.loser_drop_match_id) as any;
+        if (dropTarget) {
+            if (!dropTarget.player1_id) {
+                db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(loserId, match.loser_drop_match_id);
+            } else if (!dropTarget.player2_id) {
+                db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(loserId, match.loser_drop_match_id);
+            }
+        }
     }
 
     // 3. Handle Grand Final completion (Sudden Death, No Bracket Reset)
@@ -212,8 +222,10 @@ export async function editMatchResult(
                     if (specificSlot === 1) db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(playerId, targetId);
                     else if (specificSlot === 2) db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(playerId, targetId);
                     else {
-                        if (!target.player1_id) db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(playerId, targetId);
-                        else if (!target.player2_id) db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(playerId, targetId);
+                        const p1Empty = !target.player1_id || target.player1_id.startsWith('BYE_');
+                        const p2Empty = !target.player2_id || target.player2_id.startsWith('BYE_');
+                        if (p1Empty) db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(playerId, targetId);
+                        else if (p2Empty) db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(playerId, targetId);
                     }
                 }
             };
@@ -232,7 +244,14 @@ export async function editMatchResult(
             } 
 
             if (match.loser_drop_match_id && newLoserId && !newLoserId.startsWith('BYE_')) {
-                fillSlot(match.loser_drop_match_id, newLoserId);
+                const dropTarget = db.prepare('SELECT * FROM matches WHERE id = ?').get(match.loser_drop_match_id) as any;
+                if (dropTarget) {
+                    if (!dropTarget.player1_id) {
+                        db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(newLoserId, match.loser_drop_match_id);
+                    } else if (!dropTarget.player2_id) {
+                        db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(newLoserId, match.loser_drop_match_id);
+                    }
+                }
             }
         }
         

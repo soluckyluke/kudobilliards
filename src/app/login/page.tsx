@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { login } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -88,6 +89,10 @@ export default function LoginPage() {
                     </button>
                     <p style={{ textAlign: 'center', color: '#666', marginTop: '1rem', fontSize: '0.8rem' }}>
                         Dành cho Organisers & Admins. Sinh viên/khán giả xem giải <a href="/" onClick={(e) => { e.preventDefault(); alert("Xin hãy xin link trực tiếp của giải đấu bạn quan tâm từ ban tổ chức."); }} style={{ color: '#4CAF50', textDecoration: 'none' }}>nhấn vào đây</a>.
+                    </p>
+                    <p style={{ textAlign: 'center', color: '#666', marginTop: '0.5rem', fontSize: '0.875rem' }}>
+                        Chưa có tài khoản?{' '}
+                        <Link href="/register" style={{ color: '#4CAF50', textDecoration: 'none' }}>Đăng ký ngay</Link>
                     </p>
                 </form>
             </div>

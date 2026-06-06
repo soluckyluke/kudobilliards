@@ -3,8 +3,62 @@
 import db from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'crypto';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, hashPassword, login } from '@/lib/auth';
 import { resolvePendingByes } from '@/lib/byes';
+
+function toSlug(text: string): string {
+  const map: Record<string, string> = {
+    'à':'a','á':'a','ả':'a','ã':'a','ạ':'a',
+    'ă':'a','ắ':'a','ặ':'a','ằ':'a','ẳ':'a','ẵ':'a',
+    'â':'a','ấ':'a','ầ':'a','ẩ':'a','ẫ':'a','ậ':'a',
+    'đ':'d',
+    'è':'e','é':'e','ẻ':'e','ẽ':'e','ẹ':'e',
+    'ê':'e','ế':'e','ề':'e','ể':'e','ễ':'e','ệ':'e',
+    'ì':'i','í':'i','ỉ':'i','ĩ':'i','ị':'i',
+    'ò':'o','ó':'o','ỏ':'o','õ':'o','ọ':'o',
+    'ô':'o','ố':'o','ồ':'o','ổ':'o','ỗ':'o','ộ':'o',
+    'ơ':'o','ớ':'o','ờ':'o','ở':'o','ỡ':'o','ợ':'o',
+    'ù':'u','ú':'u','ủ':'u','ũ':'u','ụ':'u',
+    'ư':'u','ứ':'u','ừ':'u','ử':'u','ữ':'u','ự':'u',
+    'ỳ':'y','ý':'y','ỷ':'y','ỹ':'y','ỵ':'y',
+  };
+  return text
+    .toLowerCase()
+    .split('')
+    .map(c => map[c] ?? c)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export async function registerUser(clubName: string, email: string, password: string) {
+  const trimmedClub = clubName.trim();
+  const trimmedEmail = email.trim().toLowerCase();
+
+  if (!trimmedClub) return { error: 'Vui lòng nhập tên câu lạc bộ.' };
+  if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    return { error: 'Email không hợp lệ.' };
+  }
+  if (password.length < 8) return { error: 'Mật khẩu phải có ít nhất 8 ký tự.' };
+
+  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(trimmedEmail);
+  if (existing) return { error: 'Email này đã được sử dụng.' };
+
+  const baseSlug = toSlug(trimmedClub) || 'club';
+  let slug = baseSlug;
+  let suffix = 1;
+  while (db.prepare('SELECT id FROM users WHERE club_slug = ?').get(slug)) {
+    slug = `${baseSlug}-${suffix++}`;
+  }
+
+  const userId = randomUUID();
+  const hashed = await hashPassword(password);
+  db.prepare(
+    'INSERT INTO users (id, email, password, role, subscription_tier, club_name, club_slug) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(userId, trimmedEmail, hashed, 'organizer', 'free', trimmedClub, slug);
+
+  return await login(trimmedEmail, password);
+}
 
 export type Tournament = {
   id: string;

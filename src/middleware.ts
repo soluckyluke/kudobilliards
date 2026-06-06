@@ -8,6 +8,7 @@ export async function middleware(request: NextRequest) {
     // Bypass public/asset paths
     if (
         path === '/login' ||
+        path === '/register' ||
         path === '/' ||
         path.startsWith('/c/') ||
         (path.startsWith('/tournament/') && path.endsWith('/view')) ||

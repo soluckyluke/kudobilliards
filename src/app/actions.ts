@@ -325,6 +325,9 @@ export async function generateBracket(tournamentId: string, preserveSeeds: boole
   const realPlayers = players.filter(p => !p.id.startsWith('BYE_'));
   
   if (realPlayers.length < 2) return { error: 'Cần ít nhất 2 cơ thủ để bắt đầu.' };
+  if (format === 'double_elimination' && realPlayers.length < 3) {
+    return { error: 'Double Elimination cần ít nhất 3 cơ thủ. Với 2 cơ thủ, hãy chọn Single Elimination.' };
+  }
 
   if (!preserveSeeds) {
       // Tìm các cơ thủ đã được fix cứng hạt giống (seed > 0)
@@ -444,9 +447,7 @@ export async function generateBracket(tournamentId: string, preserveSeeds: boole
   const gfId = randomUUID();
 
   const transaction = db.transaction(() => {
-    let pIdx = 0;
-
-    // 1. Insert GF 
+    // 1. Insert GF
     db.prepare(`
         INSERT INTO matches (id, tournament_id, round, position, bracket_type, next_match_id)
         VALUES (?, ?, ?, ?, ?, ?)
@@ -639,6 +640,7 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
 
   const cleanNames = playerNames.map(n => n.trim()).filter(n => n.length > 0);
   if (cleanNames.length < 2) return { error: 'Cần ít nhất 2 cơ thủ Wild Card.' };
+  if (cleanNames.length % 2 !== 0) return { error: 'Số cơ thủ Wild Card phải là số chẵn. Vui lòng thêm hoặc bớt 1 người.' };
   if (cleanNames.length > 8) return { error: 'Tối đa 8 cơ thủ mỗi đợt Wild Card.' };
 
   // Tìm các LB slot còn trống, sắp xếp theo round sớm nhất
@@ -696,26 +698,17 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
     let slotIndex = 0;
     for (let i = 0; i < wcMatchCount; i++) {
       const p1 = wcPlayers[i * 2];
-      const p2 = wcPlayers[i * 2 + 1]; // có thể undefined nếu số lẻ
+      const p2 = wcPlayers[i * 2 + 1];
 
       const targetLbMatch = availableLbMatchIds[slotIndex];
       slotIndex++;
 
       const wcMatchId = randomUUID();
 
-      if (!p2) {
-        // Số lẻ: BYE — player này auto-win vào LB
-        const byeId = 'BYE_' + tournamentId;
-        db.prepare(`
-          INSERT INTO matches (id, tournament_id, round, position, player1_id, player2_id, bracket_type, next_match_id, loser_drop_match_id, wildcard_group_id)
-          VALUES (?, ?, ?, ?, ?, ?, 'wildcard', ?, NULL, ?)
-        `).run(wcMatchId, tournamentId, i + 1, i, p1.id, byeId, targetLbMatch.id, groupId);
-      } else {
-        db.prepare(`
+      db.prepare(`
           INSERT INTO matches (id, tournament_id, round, position, player1_id, player2_id, bracket_type, next_match_id, loser_drop_match_id, wildcard_group_id)
           VALUES (?, ?, ?, ?, ?, ?, 'wildcard', ?, NULL, ?)
         `).run(wcMatchId, tournamentId, i + 1, i, p1.id, p2.id, targetLbMatch.id, groupId);
-      }
     }
 
     // Resolve BYE nếu có người lẻ

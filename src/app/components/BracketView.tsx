@@ -25,6 +25,13 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   const [showPlayerList, setShowPlayerList] = useState(false);
   const [startMatchError, setStartMatchError] = useState<string | null>(null);
   const [showWildCardModal, setShowWildCardModal] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
      if (selectedMatch && selectedMatch.winner_id) {
@@ -374,12 +381,13 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       const totalRounds = roundsList.length;
 
       return (
-         <div style={{ marginBottom: '2rem' }}>
+         <div id="wb-section" style={{ marginBottom: '2rem' }}>
             <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>
               {format === 'single_elimination' ? 'Sơ đồ nhánh đấu' : 'Sơ đồ nhánh thắng'}
             </h2>
+            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             {/* Header row for rounds */}
-            <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px' }}>
+            <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px', minWidth: 'max-content' }}>
                {roundsList.map(([roundNum]) => (
                   <div key={'header'+roundNum} style={{ width: '232px', textAlign: 'center', padding: '0.75rem 0', color: '#fff', fontSize: '0.9rem' }}>
                       Round {roundNum}
@@ -387,7 +395,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                ))}
             </div>
 
-            <div style={{ display: 'flex', gap: '32px', overflowX: 'auto', paddingBottom: '0.5rem', paddingLeft: '2rem', WebkitOverflowScrolling: 'touch' }}>
+            <div style={{ display: 'flex', gap: '32px', paddingBottom: '0.5rem', paddingLeft: '2rem', minWidth: 'max-content' }}>
                {roundsList.map(([roundNum, roundMatches], roundIndex) => {
                   const slotHeight = SLOT_BASE * Math.pow(2, roundIndex);
                   const lineHeight = slotHeight / 2;
@@ -424,6 +432,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                   );
                })}
             </div>
+            </div>
          </div>
       );
   }
@@ -435,10 +444,11 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       const totalRounds = roundsList.length;
 
       return (
-         <div style={{ marginBottom: '2rem' }}>
+         <div id="lb-section" style={{ marginBottom: '2rem' }}>
              <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>Sơ đồ nhánh thua</h2>
+             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
              {/* Header row for rounds */}
-            <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px' }}>
+            <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px', minWidth: 'max-content' }}>
                {roundsList.map(([roundNum]) => (
                   <div key={'header'+roundNum} style={{ width: '232px', textAlign: 'center', padding: '0.75rem 0', color: '#fff', fontSize: '0.9rem' }}>
                       LB Round {roundNum}
@@ -446,7 +456,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                ))}
             </div>
 
-            <div style={{ display: 'flex', gap: '32px', overflowX: 'auto', paddingBottom: '0.5rem', paddingLeft: '2rem', WebkitOverflowScrolling: 'touch' }}>
+            <div style={{ display: 'flex', gap: '32px', paddingBottom: '0.5rem', paddingLeft: '2rem', minWidth: 'max-content' }}>
                {roundsList.map(([roundNum, roundMatches], roundIndex) => {
                   const power = Math.floor(roundIndex / 2);
                   const slotHeight = SLOT_BASE * Math.pow(2, power);
@@ -507,6 +517,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                      </div>
                   );
                })}
+            </div>
             </div>
          </div>
       );
@@ -666,7 +677,24 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: '3rem', padding: readOnly ? '0.25rem' : '1rem', background: '#2e2e2e', minHeight: readOnly ? 'auto' : '100vh' }}>
-      
+
+      {/* Quick Navigation */}
+      {!readOnly && (
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.5rem 1rem', background: '#1e1e1e', borderBottom: '1px solid #333', flexWrap: 'wrap' }}>
+          <span style={{ color: '#777', fontSize: '0.78rem', marginRight: '0.25rem' }}>Đến:</span>
+          <button onClick={() => document.getElementById('wb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(76,175,80,0.15)', color: '#4caf50', border: '1px solid rgba(76,175,80,0.35)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>WB</button>
+          {format === 'double_elimination' && <button onClick={() => document.getElementById('lb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>LB</button>}
+          {gfMatches.length > 0 && <button onClick={() => document.getElementById('gf-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>GF</button>}
+        </div>
+      )}
+
+      {/* Mobile swipe hint */}
+      {!readOnly && isMobile && (
+        <div style={{ textAlign: 'center', color: '#666', fontSize: '0.78rem', padding: '0.3rem', background: '#1a1a1a', borderBottom: '1px solid #252525' }}>
+          👈 Vuốt ngang để xem đầy đủ nhánh đấu
+        </div>
+      )}
+
       {/* Tournament Match Progress Dashboard */}
       {!readOnly && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#363636', padding: '1rem 2rem', borderRadius: '4px', marginBottom: '2rem' }}>
@@ -766,7 +794,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       
       {/* Grand Finals Section */}
       {gfMatches.length > 0 && (
-         <div style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
+         <div id="gf-section" style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
             <h2 style={{ marginBottom: '1.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '1.2rem' }}>
                <Trophy size={18} /> {format === 'single_elimination' ? 'Trận chung kết' : 'Chung kết tổng'}
             </h2>
@@ -896,7 +924,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                       </select>
                       <button 
                          className="btn btn-primary"
-                         style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '0.6rem 2rem', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', fontSize: '1rem' }}
+                         style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '0.6rem 2rem', borderRadius: '4px', fontWeight: 600, cursor: 'pointer', fontSize: '1rem', minHeight: '44px' }}
                          onClick={handleStartMatch}
                          disabled={isPending}
                       >
@@ -960,7 +988,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                         />
                         <button 
                           className="btn btn-primary" 
-                          style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                          style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', minHeight: '44px' }}
                           onClick={() => handleSaveResult(selectedMatch.player1_id!)}
                           disabled={isPending || selectedMatch.player1_id?.startsWith('BYE_')}
                         >
@@ -1007,7 +1035,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                         />
                         <button 
                           className="btn btn-primary" 
-                          style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                          style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', minHeight: '44px' }}
                           onClick={() => handleSaveResult(selectedMatch.player2_id!)}
                           disabled={isPending || selectedMatch.player2_id?.startsWith('BYE_')}
                         >

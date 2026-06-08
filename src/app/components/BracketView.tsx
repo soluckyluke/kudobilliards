@@ -1138,8 +1138,3 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
     </div>
   );
 }
-
-// Attach modal outside the div to avoid stacking context issues
-function BracketViewWithModal(props: Parameters<typeof BracketView>[0]) {
-  return <BracketView {...props} />;
-}

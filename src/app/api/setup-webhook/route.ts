@@ -9,7 +9,7 @@ import { getCurrentUser } from '@/lib/auth';
 export async function GET(req: NextRequest) {
   // Xác thực: chỉ super_admin
   const user = await getCurrentUser();
-  if (!user || (user as any).role !== 'super_admin') {
+  if (!user || user.role !== 'super_admin') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
 // ------------------------------------------------
 export async function DELETE() {
   const user = await getCurrentUser();
-  if (!user || (user as any).role !== 'super_admin') {
+  if (!user || user.role !== 'super_admin') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

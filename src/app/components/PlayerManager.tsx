@@ -1,6 +1,6 @@
 'use client';
 
-import { Player, addPlayer, bulkAddPlayers, removePlayer, generateBracket } from '@/app/actions';
+import { Player, addPlayer, bulkAddPlayers, removePlayer, generateBracket, updatePlayerSeed } from '@/app/actions';
 import { useState, useRef } from 'react';
 import { UserPlus, Trash2, GitMerge, FileText } from 'lucide-react';
 
@@ -110,17 +110,36 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
         ) : (
           <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', maxHeight: '65vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
             {initialPlayers.map(p => (
-              <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)' }}>
-                <span style={{ fontWeight: 500, fontSize: '0.85rem' }}>{p.name}</span>
-                <button 
-                  onClick={() => handleRemove(p.id)}
-                  disabled={isPending || isGenerating}
-                  className="btn btn-danger"
-                  style={{ padding: '0.3rem 0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                  title="Xóa cơ thủ"
-                >
-                  <Trash2 size={14} />
-                </button>
+              <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 500, fontSize: '0.85rem', flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Hạt giống"
+                    defaultValue={p.seed || ''}
+                    onBlur={async (e) => {
+                      const val = e.target.value ? parseInt(e.target.value) : null;
+                      if (val !== p.seed) {
+                        setIsPending(true);
+                        await updatePlayerSeed(tournamentId, p.id, val);
+                        setIsPending(false);
+                      }
+                    }}
+                    disabled={isPending || isGenerating}
+                    style={{ width: '80px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #444', background: '#1c1c1c', color: '#fff', fontSize: '0.8rem' }}
+                    title="Nhập số để gán vị trí hạt giống cố định"
+                  />
+                  <button 
+                    onClick={() => handleRemove(p.id)}
+                    disabled={isPending || isGenerating}
+                    className="btn btn-danger"
+                    style={{ padding: '0.3rem 0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    title="Xóa cơ thủ"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

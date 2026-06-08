@@ -2,8 +2,41 @@
 
 import crypto from 'crypto';
 import db from '@/lib/db';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createToken, verifyToken } from './session';
+
+// ── Rate limiting ────────────────────────────────────────────────────────────
+const RATE_MAX = 5;
+const RATE_LOCK_MS = 15 * 60 * 1000;   // 15 phút
+const RATE_TTL_MS  = 60 * 60 * 1000;   // dọn dẹp entries cũ hơn 1 giờ
+
+type FailEntry = { count: number; lockedUntil: number | null; lastAttempt: number };
+const failMap = new Map<string, FailEntry>();
+let lastCleanup = Date.now();
+
+function sweepFailMap() {
+    const now = Date.now();
+    if (now - lastCleanup < 5 * 60 * 1000) return;
+    lastCleanup = now;
+    const cutoff = now - RATE_TTL_MS;
+    for (const [ip, e] of failMap) {
+        if (e.lastAttempt < cutoff) failMap.delete(ip);
+    }
+}
+
+async function getClientIP(): Promise<string> {
+    try {
+        const hdrs = await headers();
+        return (
+            hdrs.get('x-forwarded-for')?.split(',')[0].trim() ??
+            hdrs.get('x-real-ip') ??
+            'unknown'
+        );
+    } catch {
+        return 'unknown';
+    }
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function hashPassword(password: string) {
     const salt = crypto.randomBytes(16).toString('hex');
@@ -20,11 +53,31 @@ export async function verifyPassword(password: string, storedHash: string) {
 }
 
 export async function login(email: string, password: string) {
+    sweepFailMap();
+
+    const ip = await getClientIP();
+    const now = Date.now();
+    const entry: FailEntry = failMap.get(ip) ?? { count: 0, lockedUntil: null, lastAttempt: now };
+
+    if (entry.lockedUntil && now < entry.lockedUntil) {
+        const mins = Math.ceil((entry.lockedUntil - now) / 60000);
+        return { error: `Quá nhiều lần thử. Vui lòng đợi ${mins} phút.` };
+    }
+
+    function recordFailure() {
+        entry.count++;
+        entry.lastAttempt = Date.now();
+        if (entry.count >= RATE_MAX) entry.lockedUntil = Date.now() + RATE_LOCK_MS;
+        failMap.set(ip, entry);
+    }
+
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as any;
-    if (!user) return { error: 'Tài khoản không tồn tại' };
+    if (!user) { recordFailure(); return { error: 'Tài khoản không tồn tại' }; }
 
     const isValid = await verifyPassword(password, user.password);
-    if (!isValid) return { error: 'Mật khẩu không chính xác' };
+    if (!isValid) { recordFailure(); return { error: 'Mật khẩu không chính xác' }; }
+
+    failMap.delete(ip);
 
     // Create session token
     const tokenPayload = {
@@ -35,11 +88,12 @@ export async function login(email: string, password: string) {
 
     const token = await createToken(tokenPayload);
 
-    // Using Awaited Cookies for Next.js 15+ properly
     const cookieStore = await cookies();
     cookieStore.set('kudo_auth', token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        // Bỏ bắt buộc secure trên production nếu không có biến môi trường REQUIRE_HTTPS
+        // Điều này cho phép bạn test trực tiếp qua IP (HTTP) mà không bị kẹt ở "Đang đăng nhập..."
+        secure: process.env.NODE_ENV === 'production' && process.env.REQUIRE_HTTPS === 'true',
         sameSite: 'lax',
         path: '/'
     });

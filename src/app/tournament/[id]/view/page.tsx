@@ -1,8 +1,7 @@
-import { getTournament, getPlayers, getMatches, getTables } from '@/app/actions';
+import { getTournament, getPlayers, getMatches, getTables, getTournamentResults } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import { PublicTournamentOverview } from '@/app/components/PublicTournamentOverview';
 
-// Generate dynamic metadata for the tournament
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const tournament = await getTournament(id);
@@ -16,21 +15,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function PublicTournamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const tournament = await getTournament(id);
-  
-  if (!tournament) {
-    notFound();
-  }
+  if (!tournament) notFound();
 
-  const players = await getPlayers(id);
-  const matches = await getMatches(id);
-  const tables = await getTables(id);
+  const [players, matches, tables] = await Promise.all([
+    getPlayers(id), getMatches(id), getTables(id),
+  ]);
+
+  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
 
   return (
-    <PublicTournamentOverview 
-      tournament={tournament} 
-      matches={matches} 
-      players={players} 
-      tables={tables} 
+    <PublicTournamentOverview
+      tournament={tournament}
+      matches={matches}
+      players={players}
+      tables={tables}
+      results={results}
     />
   );
 }

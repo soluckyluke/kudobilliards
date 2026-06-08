@@ -1,6 +1,7 @@
 import db from '@/lib/db';
-import { Tournament, Player, Match, Table, getClubProfile } from '@/app/actions';
+import { Tournament, Player, Match, Table, getClubProfile, getTournamentResults } from '@/app/actions';
 import { BracketView } from '@/app/components/BracketView';
+import { PodiumBanner } from '@/app/components/PodiumBanner';
 import { notFound } from 'next/navigation';
 import { AutoRefresher } from './components/AutoRefresher';
 import { NewsTicker } from './components/NewsTicker';
@@ -27,11 +28,27 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
   const players = db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(id) as Player[];
   const matches = db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(id) as Match[];
   const tables = db.prepare('SELECT * FROM tables WHERE tournament_id = ?').all(id) as Table[];
+  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
+
+  // Full-screen celebration when completed
+  if (results) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at center, #0a1628 0%, #000 70%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif', padding: '4rem 2rem' }}>
+        <AutoRefresher intervalSeconds={30} />
+        <div style={{ width: '100%', maxWidth: '1100px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '2rem', color: '#888', fontSize: '1.4rem', textTransform: 'uppercase', letterSpacing: '0.3em' }}>
+            {profile.club_name || 'Billiards Club'} · {tournament.name}
+          </div>
+          <PodiumBanner results={results} tvMode={true} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: '#000', padding: '2rem', overflowX: 'auto', fontFamily: 'sans-serif' }}>
       <AutoRefresher intervalSeconds={5} />
-      
+
       {/* Header cho Màn hình Tivi */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4rem' }}>
          <div>
@@ -49,12 +66,12 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
       </div>
 
       <div style={{ transform: 'scale(1.2)', transformOrigin: 'top left', paddingBottom: '10rem' }}>
-          <BracketView 
-             tournamentId={id} 
-             matches={matches} 
-             players={players} 
+          <BracketView
+             tournamentId={id}
+             matches={matches}
+             players={players}
              tables={tables}
-             readOnly={true} /* Critical prop: disable clicking! */
+             readOnly={true}
              format={tournament.format}
           />
       </div>

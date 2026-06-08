@@ -1,23 +1,26 @@
-import { getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots } from '@/app/actions';
+import { getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots, getTournamentResults } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { PlayerManager } from '@/app/components/PlayerManager';
 import { BracketView } from '@/app/components/BracketView';
+import { PodiumBanner } from '@/app/components/PodiumBanner';
+import { CompleteTournamentButton } from '@/app/components/CompleteTournamentButton';
 
 export default async function TournamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const tournament = await getTournament(id);
-  
-  if (!tournament) {
-    notFound();
-  }
+  if (!tournament) notFound();
 
-  const players = await getPlayers(id);
-  const matches = await getMatches(id);
-  const tables = await getTables(id);
-  const wcGroups = await getWildCardGroups(id);
-  const availableLBSlots = await getAvailableLBSlots(id);
+  const [players, matches, tables, wcGroups, availableLBSlots] = await Promise.all([
+    getPlayers(id), getMatches(id), getTables(id), getWildCardGroups(id), getAvailableLBSlots(id),
+  ]);
+
+  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
+  const gfMatches = matches.filter(m => m.bracket_type === 'grand_final');
+  const isGFComplete = tournament.status === 'active'
+    && gfMatches.length > 0
+    && gfMatches.every(m => m.winner_id !== null);
 
   return (
     <div>
@@ -31,9 +34,9 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
               <h1 className="title" style={{ marginBottom: 0 }}>{tournament.name}</h1>
               <span className={`badge badge-${tournament.status}`}>{tournament.status.toUpperCase()}</span>
             </div>
-            
-            <div style={{ display: 'flex', gap: '0.8rem' }}>
-                <Link 
+            <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                {isGFComplete && <CompleteTournamentButton tournamentId={tournament.id} />}
+                <Link
                    href={`/tv/${tournament.id}`}
                    className="btn"
                    target="_blank"
@@ -41,7 +44,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                 >
                    📺 Phát Lên TV (VIP)
                 </Link>
-                <Link 
+                <Link
                    href={`/tournament/${tournament.id}/view`}
                    className="btn btn-secondary"
                    target="_blank"
@@ -53,14 +56,16 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
+      {results && <PodiumBanner results={results} />}
+
       {tournament.status === 'draft' ? (
         <PlayerManager tournamentId={tournament.id} initialPlayers={players} />
       ) : (
-        <BracketView 
-          tournamentId={tournament.id} 
-          matches={matches} 
-          players={players} 
-          tables={tables} 
+        <BracketView
+          tournamentId={tournament.id}
+          matches={matches}
+          players={players}
+          tables={tables}
           format={tournament.format}
           wcGroups={wcGroups}
           availableLBSlots={availableLBSlots}

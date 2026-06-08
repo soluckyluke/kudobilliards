@@ -22,6 +22,19 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
 
   // Get tournaments of this club
   const tournaments = db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC').all(club.id) as Tournament[];
+
+  // Get champion names for completed tournaments in one query
+  const championsRaw = db.prepare(`
+    SELECT m.tournament_id, p.name AS champion_name
+    FROM matches m
+    JOIN players p ON p.id = m.winner_id
+    WHERE m.bracket_type = 'grand_final' AND m.winner_id IS NOT NULL
+    ORDER BY m.round DESC
+  `).all() as Array<{ tournament_id: string; champion_name: string }>;
+  const championMap = new Map<string, string>();
+  for (const row of championsRaw) {
+    if (!championMap.has(row.tournament_id)) championMap.set(row.tournament_id, row.champion_name);
+  }
   
   const activeCount = tournaments.filter(t => t.status !== 'completed').length;
   const completedCount = tournaments.filter(t => t.status === 'completed').length;
@@ -149,6 +162,12 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
                         <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>
                             {new Date(t.created_at).toLocaleDateString('vi-VN')}
                         </p>
+                        {t.status === 'completed' && championMap.get(t.id) && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
+                                <span>🏆</span>
+                                <span style={{ color: '#FFD700', fontWeight: 700 }}>{championMap.get(t.id)}</span>
+                            </div>
+                        )}
                         
                         <div style={{ marginTop: '0.5rem' }}>
                             <Link href={`/tournament/${t.id}`} className={t.status === 'active' ? "btn btn-primary" : "btn btn-secondary"} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '0.8rem 0' }}>

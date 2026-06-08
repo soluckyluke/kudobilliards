@@ -1,11 +1,12 @@
 'use client';
 
-import { Tournament, Match, Player, Table } from '@/app/actions';
+import { Tournament, Match, Player, Table, TournamentResults } from '@/app/actions';
 import { BracketView } from './BracketView';
+import { PodiumBanner } from './PodiumBanner';
 import { useState, useMemo } from 'react';
 import { Search, Trophy } from 'lucide-react';
 
-export function PublicTournamentOverview({ tournament, matches, players, tables }: { tournament: Tournament, matches: Match[], players: Player[], tables: Table[] }) {
+export function PublicTournamentOverview({ tournament, matches, players, tables, results = null }: { tournament: Tournament, matches: Match[], players: Player[], tables: Table[], results?: TournamentResults | null }) {
     const [searchQuery, setSearchQuery] = useState('');
 
     const liveMatches = matches.filter(m => m.status === 'playing');
@@ -56,6 +57,9 @@ export function PublicTournamentOverview({ tournament, matches, players, tables 
                     {tournament.status === 'completed' ? 'Đã kết thúc' : tournament.status === 'active' ? 'Đang diễn ra' : 'Sơ bộ'}
                 </span>
             </div>
+
+            {/* Podium */}
+            {results && <PodiumBanner results={results} />}
 
             {/* Live Matches */}
             {liveMatches.length > 0 && (

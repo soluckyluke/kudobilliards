@@ -17,9 +17,10 @@ export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildC
   const [success, setSuccess] = useState<{ wcMatchCount: number; entryLbRound: number } | null>(null);
 
   const playerNames = playersText.split('\n').map(n => n.trim()).filter(n => n.length > 0);
-  const wcMatchCount = Math.ceil(playerNames.length / 2);
+  const wcMatchCount = Math.floor(playerNames.length / 2);
   const hasOdd = playerNames.length % 2 !== 0;
-  const canSubmit = playerNames.length >= 2 && wcMatchCount <= availableLBSlots;
+  const slotsNeeded = wcMatchCount + (hasOdd ? 1 : 0);
+  const canSubmit = playerNames.length >= 2 && slotsNeeded <= availableLBSlots;
 
   async function handleSubmit() {
     if (!canSubmit) return;

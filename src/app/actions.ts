@@ -681,7 +681,7 @@ export async function getAvailableLBSlots(tournamentId: string): Promise<number>
     const wcMatches = db.prepare(`SELECT COUNT(*) as count FROM matches WHERE tournament_id = ? AND bracket_type = 'wildcard' AND next_match_id = ? AND status != 'done'`).get(tournamentId, lb.id) as any;
     const available = nullCount - wcMatches.count;
     if (available > 0) {
-      availableCount += available;
+      availableCount += 1;
     }
   }
   return availableCount;
@@ -694,7 +694,6 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
 
   const cleanNames = playerNames.map(n => n.trim()).filter(n => n.length > 0);
   if (cleanNames.length < 2) return { error: 'Cần ít nhất 2 cơ thủ Wild Card.' };
-  if (cleanNames.length % 2 !== 0) return { error: 'Số cơ thủ Wild Card phải là số chẵn. Vui lòng thêm hoặc bớt 1 người.' };
   if (cleanNames.length > 8) return { error: 'Tối đa 8 cơ thủ mỗi đợt Wild Card.' };
 
   // Tìm các LB slot còn trống, sắp xếp theo round sớm nhất
@@ -710,17 +709,18 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
     const nullCount = (lb.player1_id?.startsWith('BYE_') ? 1 : 0) + (lb.player2_id?.startsWith('BYE_') ? 1 : 0);
     const wcMatches = db.prepare(`SELECT COUNT(*) as count FROM matches WHERE tournament_id = ? AND bracket_type = 'wildcard' AND next_match_id = ? AND status != 'done'`).get(tournamentId, lb.id) as any;
     const available = nullCount - wcMatches.count;
-    for (let i = 0; i < available; i++) {
+    if (available > 0) {
         availableLbMatchIds.push(lb);
     }
   }
 
-  // Số WC match cần tạo = ceil(số người / 2)
-  const wcMatchCount = Math.ceil(cleanNames.length / 2);
+  const wcMatchCount = Math.floor(cleanNames.length / 2);
+  const hasOdd = cleanNames.length % 2 !== 0;
+  const slotsNeeded = wcMatchCount + (hasOdd ? 1 : 0);
 
-  if (availableLbMatchIds.length < wcMatchCount) {
+  if (availableLbMatchIds.length < slotsNeeded) {
     return {
-      error: `Không đủ chỗ trong Nhánh Thua! Cần ${wcMatchCount} slot trống nhưng chỉ còn ${availableLbMatchIds.length}.`
+      error: `Không đủ chỗ trong Nhánh Thua! Cần ${slotsNeeded} slot trống nhưng chỉ còn ${availableLbMatchIds.length}.`
     };
   }
 
@@ -765,7 +765,18 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
         `).run(wcMatchId, tournamentId, i + 1, i, p1.id, p2.id, targetLbMatch.id, groupId);
     }
 
-    // Resolve BYE nếu có người lẻ
+    // Nếu số lẻ: đặt cơ thủ cuối trực tiếp vào LB slot (thay BYE), không tạo WC match
+    if (hasOdd) {
+      const byePlayer = wcPlayers[wcMatchCount * 2];
+      const targetLbMatch = availableLbMatchIds[slotsNeeded - 1];
+      const target = db.prepare('SELECT player1_id, player2_id FROM matches WHERE id = ?').get(targetLbMatch.id) as Match;
+      if (target.player1_id?.startsWith('BYE_')) {
+        db.prepare('UPDATE matches SET player1_id = ? WHERE id = ?').run(byePlayer.id, targetLbMatch.id);
+      } else {
+        db.prepare('UPDATE matches SET player2_id = ? WHERE id = ?').run(byePlayer.id, targetLbMatch.id);
+      }
+    }
+
     resolvePendingByes(tournamentId);
     return { groupId, wcMatchCount, entryLbRound: availableLbMatchIds[0].round };
   })();

@@ -28,10 +28,10 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
   const players = db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(id) as Player[];
   const matches = db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(id) as Match[];
   const tables = db.prepare('SELECT * FROM tables WHERE tournament_id = ?').all(id) as Table[];
-  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
+  const results = await getTournamentResults(id);
 
-  // Full-screen celebration when completed
-  if (results) {
+  // Full-screen celebration when Grand Final is done
+  if (results?.isComplete) {
     return (
       <div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at center, #0a1628 0%, #000 70%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif', padding: '4rem 2rem' }}>
         <AutoRefresher intervalSeconds={30} />
@@ -50,7 +50,7 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
       <AutoRefresher intervalSeconds={5} />
 
       {/* Header cho Màn hình Tivi */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: results ? '2rem' : '4rem' }}>
          <div>
              <h1 style={{ fontSize: '3rem', margin: 0, fontWeight: 900, color: '#fff', textTransform: 'uppercase', letterSpacing: '2px' }}>
                  {tournament.name}
@@ -64,6 +64,9 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
              <p style={{ margin: 0, color: '#666', fontSize: '1.2rem', textTransform: 'uppercase' }}>Tự động làm mới: 5s</p>
          </div>
       </div>
+
+      {/* Partial results banner — shown above bracket once bronze is confirmed */}
+      {results && <PodiumBanner results={results} tvMode={true} />}
 
       <div style={{ transform: 'scale(1.2)', transformOrigin: 'top left', paddingBottom: '10rem' }}>
           <BracketView

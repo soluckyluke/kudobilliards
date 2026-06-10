@@ -16,11 +16,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
     getPlayers(id), getMatches(id), getTables(id), getWildCardGroups(id), getAvailableLBSlots(id),
   ]);
 
-  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
-  const gfMatches = matches.filter(m => m.bracket_type === 'grand_final');
-  const isGFComplete = tournament.status === 'active'
-    && gfMatches.length > 0
-    && gfMatches.every(m => m.winner_id !== null);
+  const results = await getTournamentResults(id);
 
   return (
     <div>
@@ -35,7 +31,9 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
               <span className={`badge badge-${tournament.status}`}>{tournament.status.toUpperCase()}</span>
             </div>
             <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                {isGFComplete && <CompleteTournamentButton tournamentId={tournament.id} />}
+                {results?.isComplete && tournament.status !== 'completed' && (
+                  <CompleteTournamentButton tournamentId={tournament.id} />
+                )}
                 <Link
                    href={`/tv/${tournament.id}`}
                    className="btn"

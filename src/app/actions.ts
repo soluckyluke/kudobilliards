@@ -787,9 +787,10 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
 
 // ── Tournament Results ────────────────────────────────────────────────────────
 export type TournamentResults = {
-    champion:    Player | null;
-    runnerUp:    Player | null;
-    thirdPlace:  [Player | null, Player | null];
+    champion:   Player | null;
+    runnerUp:   Player | null;
+    thirdPlace: Player[];   // 0–2 confirmed players, grows as tournament progresses
+    isComplete: boolean;    // true only once champion+runnerUp are determined
 };
 
 export async function getTournamentResults(tournamentId: string): Promise<TournamentResults | null> {
@@ -798,39 +799,50 @@ export async function getTournamentResults(tournamentId: string): Promise<Tourna
     const t = db.prepare('SELECT format FROM tournaments WHERE id = ?').get(tournamentId) as { format: string } | undefined;
     if (!t) return null;
 
-    const find   = (id: string | null): Player | null => !id || id.startsWith('BYE_') ? null : (rawPlayers.find(p => p.id === id) ?? null);
+    const find    = (id: string | null): Player | null => !id || id.startsWith('BYE_') ? null : (rawPlayers.find(p => p.id === id) ?? null);
     const loserOf = (m: Match): Player | null => find(m.player1_id === m.winner_id ? m.player2_id : m.player1_id);
 
+    let champion: Player | null = null;
+    let runnerUp: Player | null = null;
+    const thirdPlace: Player[] = [];
+
+    // Determine champion & runner-up from Grand Final
     const gfMatches = rawMatches.filter(m => m.bracket_type === 'grand_final').sort((a, b) => a.round - b.round);
-    if (gfMatches.length === 0) return null;
-    const lastGF = gfMatches[gfMatches.length - 1];
-    if (!lastGF.winner_id) return null;
+    const lastGF = gfMatches.length > 0 ? gfMatches[gfMatches.length - 1] : null;
+    const isComplete = !!(lastGF?.winner_id);
+    if (isComplete && lastGF) {
+        champion = find(lastGF.winner_id);
+        runnerUp = loserOf(lastGF);
+    }
 
-    const champion  = find(lastGF.winner_id);
-    const runnerUp  = loserOf(lastGF);
-    const thirdPlace: [Player | null, Player | null] = [null, null];
-
+    // Determine bronze medalists incrementally as matches complete
     if (t.format === 'double_elimination') {
         const lb = rawMatches.filter(m => m.bracket_type === 'losers');
         if (lb.length > 0) {
             const maxRound = Math.max(...lb.map(m => m.round));
-            const lbFinal  = lb.find(m => m.round === maxRound     && m.winner_id !== null);
-            const lbSemi   = lb.find(m => m.round === maxRound - 1 && m.winner_id !== null);
-            if (lbFinal) thirdPlace[0] = loserOf(lbFinal);
-            if (lbSemi)  thirdPlace[1] = loserOf(lbSemi);
+            // LB Semi (2nd-to-last LB round) loser is confirmed first
+            const lbSemi  = lb.find(m => m.round === maxRound - 1 && m.winner_id !== null);
+            const lbFinal = lb.find(m => m.round === maxRound     && m.winner_id !== null);
+            if (lbSemi)  { const p = loserOf(lbSemi);  if (p) thirdPlace.push(p); }
+            if (lbFinal) { const p = loserOf(lbFinal); if (p) thirdPlace.push(p); }
         }
     } else {
         // Single elimination: losers of the last winners-bracket round = semi-finals
         const wb = rawMatches.filter(m => m.bracket_type === 'winners');
         if (wb.length > 0) {
             const maxRound = Math.max(...wb.map(m => m.round));
-            const semis    = wb.filter(m => m.round === maxRound && m.winner_id !== null);
-            thirdPlace[0] = semis[0] ? loserOf(semis[0]) : null;
-            thirdPlace[1] = semis[1] ? loserOf(semis[1]) : null;
+            const semis = wb.filter(m => m.round === maxRound && m.winner_id !== null);
+            for (const semi of semis) {
+                const p = loserOf(semi);
+                if (p) thirdPlace.push(p);
+            }
         }
     }
 
-    return { champion, runnerUp, thirdPlace };
+    // Return null only when there is nothing worth displaying yet
+    if (!isComplete && thirdPlace.length === 0) return null;
+
+    return { champion, runnerUp, thirdPlace, isComplete };
 }
 
 export async function completeTournament(tournamentId: string) {

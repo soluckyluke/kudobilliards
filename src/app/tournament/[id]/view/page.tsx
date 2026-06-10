@@ -21,7 +21,7 @@ export default async function PublicTournamentPage({ params }: { params: Promise
     getPlayers(id), getMatches(id), getTables(id),
   ]);
 
-  const results = tournament.status === 'completed' ? await getTournamentResults(id) : null;
+  const results = await getTournamentResults(id);
 
   return (
     <PublicTournamentOverview

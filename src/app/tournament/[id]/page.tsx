@@ -21,7 +21,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
   return (
     <div>
       <div style={{ marginBottom: '2rem' }}>
-        <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-secondary)', marginBottom: '1rem', fontWeight: 500 }}>
+        <Link href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-secondary)', marginBottom: '1rem', fontWeight: 500 }}>
           <ChevronLeft size={18} />
           Quay lại Bảng điều khiển
         </Link>

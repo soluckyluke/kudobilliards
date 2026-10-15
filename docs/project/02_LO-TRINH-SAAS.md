@@ -1,0 +1,50 @@
+# 02 · LỘ TRÌNH SẢN PHẨM SaaS – KudoBilliards / BiCup
+
+> BẢN GỐC · Cập nhật 2026-10-15. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng.
+
+## 1. Định vị
+- Khách trả tiền: chủ CLB / BTC giải billiards tại Việt Nam. Người dùng phụ: khán giả, cơ thủ.
+- Giá trị lõi: tạo giải → xếp nhánh tự động → chạy trận → công bố kết quả, không kẻ tay.
+- Gói: Free (tối đa 3 giải, không TV board) · VIP 299.000đ/tháng. Thu tiền: VietQR → Telegram → duyệt tay.
+
+## 2. Thứ tự ưu tiên
+An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính năng mới.
+
+## 3. Chỉ số SaaS
+| Chỉ số | Cách đo | 15/10 | Mục tiêu |
+|---|---|---|---|
+| Tài khoản CLB | users role organizer | 4 users tổng | chờ anh chốt |
+| Giải tạo mới / tuần | tournaments.created_at | 8 → 10 (13–15/10) | chờ anh chốt |
+| Trận được chấm | matches có winner | 399 → 454 | chờ anh chốt |
+| Tỉ lệ Free → VIP | vip_requests duyệt / users | 0 | chờ anh chốt |
+| Doanh thu tháng | số VIP × 299.000đ | 0 | chờ anh chốt |
+| CLB quay lại (≥ 2 giải) | group by owner_id | chưa đo | chờ anh chốt |
+
+## 4. Lộ trình kỹ thuật
+### P0 – An toàn production
+| Mã | Việc | TT | Tiêu chí đạt |
+|---|---|---|---|
+| P0-1 | Đổi/xóa super admin mặc định | ⬜ | Không còn tài khoản/mật khẩu mặc định |
+| P0-2 | Đăng ký lại Telegram webhook (domain HTTPS mới) | ⬜ | Gửi VIP thử → admin nhận tin + duyệt được |
+| P0-3 | Header HSTS | ⬜ | Có Strict-Transport-Security |
+| P0-4 | HTTPS + domain riêng | ✅ 15/10 | bicup.kudo.net.vn 200 |
+| P0-5 | Backup production tự chứa | ✅ 15/10 | checksum pass |
+| P0-6 | Backup tự động hằng ngày + bản sao ngoài VPS | ⬜ | Bản ≤ 24h ở 2 nơi |
+
+### P1 – Ổn định codebase
+| Mã | Việc | TT | Tiêu chí đạt |
+|---|---|---|---|
+| P1-1 | Commit toàn bộ code (+ .gitignore) | ⬜ | git status sạch, tag release-2026-10-13 |
+| P1-2 | Tách bộ xử lý nhánh khỏi actions.ts | ⬜ | Module riêng, actions chỉ gọi vào |
+| P1-3 | Unit test bracket 16/24/32/48, BYE, Wild Card, hybrid | 🟡 | Đang có test tích hợp scripts/test-postgres.js |
+| P1-4 | Dọn lint + file debug gốc | ⬜ | npm run lint pass |
+| P1-5 | Quy trình deploy chuẩn | 🟡 | Skill kudo-deploy chạy pass lần đầu |
+
+### P2 – Tài khoản người dùng thật
+P2-1 Đổi mật khẩu ⬜ · P2-2 Quên mật khẩu ⬜ · P2-3 Rate limit lưu DB ⬜ · P2-4 Audit log admin ⬜ · P2-5 Siết CSP ⬜
+
+### P3 – Mở rộng SaaS
+P3-1 PostgreSQL ✅ · P3-2 Trang CLB /c/[slug] ✅ · P3-3 Thanh toán tự đối soát ⬜ · P3-4 Hạn VIP + gia hạn + nhắc ⬜ · P3-5 Trang thống kê chỉ số SaaS cho admin ⬜ · P3-6 Tỉ số tức thì ⬜ · P3-7 Xếp hạng cơ thủ xuyên giải 🟡 (Elo cơ bản)
+
+## 5. Hệ sinh thái 6 module
+Tổ chức giải ✅ · Xếp hạng cơ thủ 🟡 · Tính tiền giờ bàn ⬜ (đã khảo sát KiotViet) · CRM hội viên ⬜ · Camera highlight ⬜ · Chấm công ⬜

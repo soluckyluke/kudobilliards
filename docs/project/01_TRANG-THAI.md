@@ -1,0 +1,57 @@
+# 01 · TRẠNG THÁI HIỆN TẠI (handoff) – KudoBilliards / BiCup
+
+> Cập nhật: 2026-10-15 · BẢN GỐC (Claude Code + Cowork cùng đọc/ghi file này). Ghi đè khi kết thúc phiên.
+
+## 1. Tóm tắt 30 giây
+- Sản phẩm: web app tổ chức giải billiards cho CLB/BTC, hướng SaaS (Free 3 giải / VIP 299.000đ/tháng).
+- Online: https://bicup.kudo.net.vn – đang có người dùng thật.
+- Local ↔ online: ĐỒNG BỘ (79/79 file giống từng byte, kiểm tra SSH 15/10).
+- Việc kế tiếp đề xuất: P0 an toàn production → P1 lưu code vào git + test bracket (02_LO-TRINH-SAAS).
+
+## 2. Bản đồ hệ thống
+| Mục | Giá trị |
+|---|---|
+| Code local | /Users/soluckyluke/Appsbox/Antigravityprojects/kudobilliards |
+| Khóa SSH của Claude | /Users/soluckyluke/Appsbox/claude-ssh/kudo_bicup_ed25519 (+ known_hosts cùng thư mục) |
+| VPS | 103.237.144.234 · AlmaLinux 9.7 · DirectAdmin :2222 |
+| User chạy app | kudo (SSH bật, /bin/bash) – Claude chỉ dùng user này |
+| App online | /home/kudo/apps/bicup · PM2 `bicup` · cổng 3005 · Node 24.15.0 (/home/kudo/.local/node-v24.15.0/bin) |
+| Database prod | PostgreSQL 13.23, db kudobilliards, user kudo_app, 127.0.0.1:5432 |
+| Database local | PostgreSQL 16, cổng 5436, db kudobilliards_local (thư mục .local/postgres) – KHÔNG nối prod |
+| Backup prod | bash scripts/backup-kudo-project.sh (user kudo) → /home/kudo/backups/bicup/<UTC> |
+
+## 3. Số liệu production (15/10/2026, scripts/database-status.js)
+users 4 · tournaments 10 · player_profiles 312 · players 216 · tables 88 · matches 454 · match_audits 6 · vip_requests 0.
+Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
+
+## 4. Đã xong gần đây
+- 05–10/06: Claude Code (Sonnet 4.6) – 17 commit: bảo mật, bracket, landing, đăng ký, VIP panel, podium.
+- 08–10/2026: hardening bảo mật, Next 16.3.3, PostgreSQL (CHƯA commit).
+- 12–13/10: SQLite → PostgreSQL, test tích hợp 16/24/32 người, phát hành c6d142b8….
+- 15/10: app sang user kudo + domain bicup.kudo.net.vn; SSH cho Claude; cấu hình Project + Claude Code (.claude/settings.json, .claude/skills, docs/project).
+
+## 5. Đang dở dang
+- Không có.
+
+## 6. Việc tiếp theo (chờ anh An duyệt)
+1. P0-1 Đổi/xóa super admin mặc định trên production.
+2. P0-2 Đăng ký lại Telegram webhook cho domain mới.
+3. P0-3 Header HSTS.
+4. P1-1 Commit toàn bộ code vào git (commit cuối 10/06/2026, ~60 file chưa commit).
+
+## 7. Rủi ro đã biết
+- 4 tháng code chưa commit.
+- Landing ghi 50+ CLB / 500+ giải / 10.000+ cơ thủ ≠ thật (4 tài khoản, 10 giải).
+- Thư mục local 2,73 GB (.next 1,1 GB, node_modules 501 MB, backup/ 500 MB có dữ liệu cá nhân, kudobilliards.zip 493 MB).
+- hdsd.md, deploy.sh, backup/*.txt còn hướng dẫn cũ – không dùng.
+- Rate limit in-memory; chưa có đổi/quên mật khẩu; CSP còn unsafe-inline/unsafe-eval.
+- Không chạy Claude Code và Cowork cùng sửa code một lúc (dễ ghi đè nhau).
+
+## 8. Cần anh quyết
+- Duyệt thứ tự P0 → P1 ở mục 6.
+- Chốt mục tiêu chỉ số SaaS (02 mục 3).
+- Số liệu landing: sửa theo số thật hay ẩn?
+
+## 9. Tín hiệu hướng mới
+- KiotViet_Khao-sat/: 93 ảnh khảo sát → module "Tính tiền giờ bàn / quản lý quán".
+- "Claude outputs/": 6 skill quy trình cho dự án KUDO quản lý quán (docs/00–05 + app/) – chưa tồn tại.

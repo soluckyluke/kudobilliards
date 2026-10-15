@@ -32,7 +32,15 @@ yarn-error.log*
 
 # backup
 backup/
+.local/
+.playwright-cli/
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Claude / tài liệu tạm (không commit)
+/.claude/settings.local.json
+/Claude outputs/
+/KiotViet_Khao-sat/
+/output/

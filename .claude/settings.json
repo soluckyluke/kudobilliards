@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev *)",
+      "Bash(npm run build *)",
+      "Bash(npm run build)",
+      "Bash(npm run lint *)",
+      "Bash(npx tsc *)",
+      "Bash(node scripts/source-fingerprint.js *)",
+      "Bash(node scripts/source-fingerprint.js)",
+      "Bash(node scripts/check-postgres-awaits.js *)",
+      "Bash(node scripts/check-postgres-awaits.js)",
+      "Bash(node scripts/database-status.js)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(ssh -i /Users/soluckyluke/Appsbox/claude-ssh/kudo_bicup_ed25519 *)"
+    ],
+    "ask": [
+      "Bash(rsync *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(npm install *)",
+      "Bash(npm ci *)"
+    ],
+    "deny": [
+      "Read(./.env.local)",
+      "Read(./.env)",
+      "Read(./backup/**)",
+      "Read(./data/**)",
+      "Read(./.local/**)",
+      "Read(./kudobilliards.zip)",
+      "Bash(./deploy.sh *)",
+      "Bash(./deploy.sh)",
+      "Bash(bash deploy.sh *)",
+      "Bash(node scripts/prepare-vps-release.js *)",
+      "Bash(node scripts/migrate-sqlite-to-postgres.js *)",
+      "Bash(ssh * root@*)",
+      "Bash(scp * root@*)",
+      "Bash(git push --force *)",
+      "Bash(git reset --hard *)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}

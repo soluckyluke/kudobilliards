@@ -2,51 +2,62 @@ import db from '@/lib/db';
 import { Tournament } from '@/app/actions';
 import Link from 'next/link';
 import { getRankBadge } from '@/lib/elo';
-
-export default async function ClubProfilePage({ params }: { params: Promise<{ club_slug: string }> }) {
-  const { club_slug } = await params;
-
-  // Find club by slug
-  const club = db.prepare('SELECT id, club_name, club_address FROM users WHERE club_slug = ?').get(club_slug) as any;
-
-  if (!club) {
-    return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center', minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
+type ClubRow = {
+    id: string;
+    club_name: string | null;
+    club_address: string | null;
+};
+type LeaderboardPlayerRow = {
+    id: string;
+    name: string;
+    elo_rating: number;
+    matches_played: number;
+    wins: number;
+};
+export default async function ClubProfilePage({ params }: {
+    params: Promise<{
+        club_slug: string;
+    }>;
+}) {
+    const { club_slug } = await params;
+    // Find club by slug
+    const club = (await (await db.prepare('SELECT id, club_name, club_address FROM users WHERE club_slug = ?').get(club_slug))) as ClubRow | undefined;
+    if (!club) {
+        return (<div style={{ padding: '4rem 2rem', textAlign: 'center', minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
          <h1 style={{ fontSize: '3rem', color: '#ff5252', marginBottom: '1rem' }}>404</h1>
          <h2>Câu lạc bộ không tồn tại!</h2>
          <p style={{ color: '#888', marginTop: '1rem' }}>Đường dẫn này không thuộc về Câu lạc bộ nào trên hệ thống.</p>
          <Link href="/" className="btn btn-primary" style={{ marginTop: '2rem' }}>Về Trang Chủ</Link>
-      </div>
-    );
-  }
-
-  // Get tournaments of this club
-  const tournaments = db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC').all(club.id) as Tournament[];
-
-  // Get champion names for completed tournaments in one query
-  const championsRaw = db.prepare(`
+      </div>);
+    }
+    // Get tournaments of this club
+    const tournaments = (await (await db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC').all(club.id))) as Tournament[];
+    // Get champion names for completed tournaments in one query
+    const championsRaw = (await (await db.prepare(`
     SELECT m.tournament_id, p.name AS champion_name
     FROM matches m
     JOIN players p ON p.id = m.winner_id
     WHERE m.bracket_type = 'grand_final' AND m.winner_id IS NOT NULL
     ORDER BY m.round DESC
-  `).all() as Array<{ tournament_id: string; champion_name: string }>;
-  const championMap = new Map<string, string>();
-  for (const row of championsRaw) {
-    if (!championMap.has(row.tournament_id)) championMap.set(row.tournament_id, row.champion_name);
-  }
-  
-  const activeCount = tournaments.filter(t => t.status !== 'completed').length;
-  const completedCount = tournaments.filter(t => t.status === 'completed').length;
-
-  return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+  `).all())) as Array<{
+        tournament_id: string;
+        champion_name: string;
+    }>;
+    const championMap = new Map<string, string>();
+    for (const row of championsRaw) {
+        if (!championMap.has(row.tournament_id))
+            championMap.set(row.tournament_id, row.champion_name);
+    }
+    const activeCount = tournaments.filter(t => t.status !== 'completed').length;
+    const completedCount = tournaments.filter(t => t.status === 'completed').length;
+    return (<div style={{ maxWidth: '900px', margin: '0 auto' }}>
         {/* Banner Quán */}
-        <div style={{ 
-            background: 'linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%)', 
-            border: '1px solid #333', 
-            borderRadius: '12px', 
-            padding: '3rem 2rem', 
+        <div style={{
+            background: 'linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%)',
+            border: '1px solid #333',
+            borderRadius: '12px',
+            padding: '3rem 2rem',
             textAlign: 'center',
             marginBottom: '3rem',
             position: 'relative',
@@ -83,19 +94,14 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
             🏆 Bảng Phong Thần (Top Cơ Thủ)
         </h2>
         
-        {(() => {
-           const topPlayers = db.prepare('SELECT * FROM player_profiles WHERE club_id = ? ORDER BY elo_rating DESC LIMIT 50').all(club.id) as any[];
-           
-           if (topPlayers.length === 0) {
-              return (
-                 <div className="glass-panel" style={{ textAlign: 'center', padding: '2rem', marginBottom: '3rem' }}>
+        {(async () => {
+            const topPlayers = (await (await db.prepare('SELECT * FROM player_profiles WHERE club_id = ? ORDER BY elo_rating DESC LIMIT 50').all(club.id))) as LeaderboardPlayerRow[];
+            if (topPlayers.length === 0) {
+                return (<div className="glass-panel" style={{ textAlign: 'center', padding: '2rem', marginBottom: '3rem' }}>
                     <p style={{ color: '#888' }}>Chưa có cơ thủ nào được xếp hạng tại Câu lạc bộ này.</p>
-                 </div>
-              );
-           }
-
-           return (
-              <div className="glass-panel" style={{ marginBottom: '3rem', padding: 0, overflow: 'hidden' }}>
+                 </div>);
+            }
+            return (<div className="glass-panel" style={{ marginBottom: '3rem', padding: 0, overflow: 'hidden' }}>
                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                     <thead>
                        <tr style={{ background: 'rgba(255,255,255,0.05)', borderBottom: '1px solid #333' }}>
@@ -107,9 +113,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
                     </thead>
                     <tbody>
                        {topPlayers.map((p, index) => {
-                          const badge = getRankBadge(p.elo_rating);
-                          return (
-                             <tr key={p.id} style={{ borderBottom: '1px solid #333', background: index < 3 ? 'rgba(255, 215, 0, 0.05)' : 'transparent' }}>
+                    const badge = getRankBadge(p.elo_rating);
+                    return (<tr key={p.id} style={{ borderBottom: '1px solid #333', background: index < 3 ? 'rgba(255, 215, 0, 0.05)' : 'transparent' }}>
                                 <td style={{ padding: '1rem', textAlign: 'center', fontWeight: 'bold', fontSize: index < 3 ? '1.2rem' : '1rem', color: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : index === 2 ? '#CD7F32' : '#888' }}>
                                    #{index + 1}
                                 </td>
@@ -126,33 +131,35 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
                                 <td style={{ padding: '1rem', textAlign: 'center', color: '#aaa' }}>
                                    <strong style={{ color: '#4caf50' }}>{p.wins}</strong> / {p.matches_played}
                                 </td>
-                             </tr>
-                          );
-                       })}
+                             </tr>);
+                })}
                     </tbody>
                  </table>
-              </div>
-           );
+              </div>);
         })()}
 
         {/* Danh sách giải đấu */}
         <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', borderLeft: '4px solid #4caf50', paddingLeft: '1rem' }}>Danh sách giải đấu</h2>
         
-        {tournaments.length === 0 ? (
-            <div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
+        {tournaments.length === 0 ? (<div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
                <p style={{ color: '#888', fontSize: '1.1rem' }}>Câu lạc bộ này chưa tổ chức giải đấu nào.</p>
-            </div>
-        ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
-                {tournaments.map(t => (
-                    <div key={t.id} className="glass-panel" style={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        gap: '1rem',
-                        transition: 'transform 0.2s',
-                        cursor: 'pointer',
-                        border: t.status === 'active' ? '1px solid rgba(76, 175, 80, 0.4)' : '1px solid #333'
-                    }}>
+            </div>) : (<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
+                {tournaments.map(t => (<div key={t.id} className="glass-panel" style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem',
+                    transition: 'transform 0.2s',
+                    cursor: 'pointer',
+                    border: t.status === 'active' ? '1px solid rgba(76, 175, 80, 0.4)' : '1px solid #333'
+                }}>
+                        <div aria-hidden="true" style={{
+                    aspectRatio: '16 / 9',
+                    borderRadius: '8px',
+                    backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.46)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    border: '1px solid rgba(148,163,184,0.16)',
+                }}/>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                             <h3 style={{ fontSize: '1.25rem', fontWeight: 600, wordBreak: 'break-word', color: '#fff', margin: 0 }}>{t.name}</h3>
                             <span className={`badge badge-${t.status}`}>
@@ -162,22 +169,17 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ cl
                         <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>
                             {new Date(t.created_at).toLocaleDateString('vi-VN')}
                         </p>
-                        {t.status === 'completed' && championMap.get(t.id) && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
+                        {t.status === 'completed' && championMap.get(t.id) && (<div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
                                 <span>🏆</span>
                                 <span style={{ color: '#FFD700', fontWeight: 700 }}>{championMap.get(t.id)}</span>
-                            </div>
-                        )}
+                            </div>)}
                         
                         <div style={{ marginTop: '0.5rem' }}>
                             <Link href={`/tournament/${t.id}`} className={t.status === 'active' ? "btn btn-primary" : "btn btn-secondary"} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '0.8rem 0' }}>
                                 Xem sơ đồ nhánh
                             </Link>
                         </div>
-                    </div>
-                ))}
-            </div>
-        )}
-    </div>
-  )
+                    </div>))}
+            </div>)}
+    </div>);
 }

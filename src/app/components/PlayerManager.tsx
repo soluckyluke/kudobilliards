@@ -4,6 +4,8 @@ import { Player, addPlayer, bulkAddPlayers, removePlayer, generateBracket, updat
 import { useState, useRef } from 'react';
 import { UserPlus, Trash2, GitMerge, FileText } from 'lucide-react';
 
+const PLAYER_RANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K'];
+
 export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: string, initialPlayers: Player[] }) {
   const [isPending, setIsPending] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -13,8 +15,12 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
 
   async function handleAddPlayer(formData: FormData) {
     setIsPending(true);
-    await addPlayer(tournamentId, formData);
-    formRef.current?.reset();
+    const res = await addPlayer(tournamentId, formData);
+    if (res?.error) {
+      alert(res.error);
+    } else {
+      formRef.current?.reset();
+    }
     setIsPending(false);
   }
 
@@ -27,10 +33,10 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
   async function handleBulkSubmit() {
      if (!bulkText.trim()) return;
      setIsPending(true);
-     const res = await bulkAddPlayers(tournamentId, bulkText) as any;
+     const res = await bulkAddPlayers(tournamentId, bulkText);
      setIsPending(false);
      
-     if (res.error) {
+     if (!('success' in res)) {
         alert(res.error);
      } else {
         let msg = `Đã thêm ${res.added} cơ thủ thành công!`;
@@ -50,7 +56,23 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
       alert(res.error);
       setIsGenerating(false);
     }
-  }
+   }
+
+   async function handleSeedBlur(player: Player, input: HTMLInputElement) {
+     const currentLockedSeed = player.seed_locked ? player.seed : null;
+     const value = input.value ? parseInt(input.value) : null;
+
+     if (value === currentLockedSeed) return;
+
+     setIsPending(true);
+     const res = await updatePlayerSeed(tournamentId, player.id, value);
+     setIsPending(false);
+
+     if (res?.error) {
+       alert(res.error);
+       input.value = currentLockedSeed ? String(currentLockedSeed) : '';
+     }
+   }
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem', alignItems: 'start' }}>
@@ -68,6 +90,33 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
               required 
               disabled={isPending || isGenerating}
             />
+          </div>
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="playerPhone" className="input-label">Số điện thoại</label>
+            <input
+              type="tel"
+              id="playerPhone"
+              name="phone"
+              className="input-field"
+              placeholder="Có thể bỏ trống"
+              disabled={isPending || isGenerating}
+            />
+          </div>
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="playerRank" className="input-label">Hạng cơ thủ</label>
+            <select
+              id="playerRank"
+              name="rank"
+              className="input-field"
+              required
+              defaultValue=""
+              disabled={isPending || isGenerating}
+            >
+              <option value="" disabled>Chọn hạng...</option>
+              {PLAYER_RANKS.map(rank => (
+                <option key={rank} value={rank}>{rank}</option>
+              ))}
+            </select>
           </div>
           <button type="submit" className="btn btn-primary" disabled={isPending || isGenerating}>
             <UserPlus size={18} />
@@ -111,24 +160,31 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
           <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', maxHeight: '65vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
             {initialPlayers.map(p => (
               <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)', gap: '0.5rem' }}>
-                <span style={{ fontWeight: 500, fontSize: '0.85rem', flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#9ca3af', fontSize: '0.72rem', marginTop: '0.12rem', flexWrap: 'wrap' }}>
+                    <span>Hạng: <strong style={{ color: '#f8fafc' }}>{p.rank || 'N/A'}</strong></span>
+                    {p.phone && <span>SĐT: {p.phone}</span>}
+                  </div>
+                </div>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <input
                     type="number"
                     min="1"
                     placeholder="Hạt giống"
-                    defaultValue={p.seed || ''}
-                    onBlur={async (e) => {
-                      const val = e.target.value ? parseInt(e.target.value) : null;
-                      if (val !== p.seed) {
-                        setIsPending(true);
-                        await updatePlayerSeed(tournamentId, p.id, val);
-                        setIsPending(false);
-                      }
-                    }}
+                    defaultValue={p.seed_locked ? p.seed || '' : ''}
+                    onBlur={(e) => handleSeedBlur(p, e.currentTarget)}
                     disabled={isPending || isGenerating}
-                    style={{ width: '80px', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid #444', background: '#1c1c1c', color: '#fff', fontSize: '0.8rem' }}
-                    title="Nhập số để gán vị trí hạt giống cố định"
+                    style={{
+                      width: '80px',
+                      padding: '0.25rem 0.5rem',
+                      borderRadius: '4px',
+                      border: p.seed_locked ? '1px solid #4ade80' : '1px solid #444',
+                      background: '#1c1c1c',
+                      color: '#fff',
+                      fontSize: '0.8rem'
+                    }}
+                    title="Nhập số để khóa hạt giống; để trống nếu muốn hệ thống tự xáo trộn."
                   />
                   <button 
                     onClick={() => handleRemove(p.id)}
@@ -159,14 +215,21 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
         }}>
            <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e' }}>
               <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem', color: '#fff', fontWeight: 600 }}>Thêm nhanh danh sách</h3>
-              <p style={{ color: '#aaa', fontSize: '0.9rem', marginBottom: '1rem' }}>Mỗi dòng chứa một tên cơ thủ. Hệ thống sẽ tự động lọc người bị trùng tên.</p>
+              <p style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '0.75rem', lineHeight: 1.5 }}>
+                Mỗi dòng theo định dạng <strong style={{ color: '#fff' }}>Tên,Số điện thoại,Hạng</strong>. Số điện thoại có thể bỏ trống, hạng bắt buộc thuộc A, B, C, D, E, F, G, H, I, K.
+              </p>
+              <div style={{ background: '#1c1c1c', border: '1px solid #444', borderRadius: '6px', padding: '0.65rem', color: '#9ca3af', fontSize: '0.78rem', marginBottom: '0.85rem', lineHeight: 1.55 }}>
+                Nguyễn Văn A,0901234567,H<br />
+                Trần Văn B,0912345678,I<br />
+                Lê Văn C,,H
+              </div>
               
               <textarea 
                  value={bulkText}
                  onChange={e => setBulkText(e.target.value)}
                  className="input-field"
                  style={{ minHeight: '200px', marginBottom: '1.5rem', resize: 'vertical', background: '#1c1c1c' }}
-                 placeholder="Ví dụ:&#10;Cơ thủ 1&#10;Cơ thủ 2&#10;Cơ thủ 3"
+                 placeholder={'Nguyễn Văn A,0901234567,H\nTrần Văn B,0912345678,I\nLê Văn C,,H'}
                  disabled={isPending}
               />
               

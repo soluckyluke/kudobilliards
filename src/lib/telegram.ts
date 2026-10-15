@@ -6,6 +6,14 @@
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID   = process.env.TELEGRAM_CHAT_ID;
 
+function escapeTelegramHtml(value: string | null | undefined) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // ------------------------------------------------
 // Hàm nội bộ: Gửi tin nhắn tới Telegram API
 // Trả về message_id để có thể edit sau
@@ -65,16 +73,22 @@ export async function sendVIPRequestDetailed(data: VIPRequestDetailed): Promise<
 
   const amountFormatted = amount.toLocaleString('vi-VN') + ' VNĐ';
 
+  const safeClubName = escapeTelegramHtml(clubName || 'Chưa cập nhật');
+  const safeClubSlug = escapeTelegramHtml(clubSlug ? `/c/${clubSlug}` : 'Chưa có');
+  const safeEmail = escapeTelegramHtml(email);
+  const safeUserId = escapeTelegramHtml(userId);
+  const safeRequestId = escapeTelegramHtml(requestId);
+
   const message = `
 🔔 <b>YÊU CẦU NÂNG CẤP VIP MỚI!</b>
 
-👤 <b>Tên quán:</b> ${clubName || 'Chưa cập nhật'}
-🔗 <b>Đường dẫn:</b> ${clubSlug ? `/c/${clubSlug}` : 'Chưa có'}
-📧 <b>Email:</b> <code>${email}</code>
-🆔 <b>User ID:</b> <code>${userId}</code>
+👤 <b>Tên quán:</b> ${safeClubName}
+🔗 <b>Đường dẫn:</b> ${safeClubSlug}
+📧 <b>Email:</b> <code>${safeEmail}</code>
+🆔 <b>User ID:</b> <code>${safeUserId}</code>
 💰 <b>Số tiền:</b> ${amountFormatted}
 🕐 <b>Thời gian:</b> ${now}
-📋 <b>Request ID:</b> <code>${requestId}</code>
+📋 <b>Request ID:</b> <code>${safeRequestId}</code>
 
 <i>⚠️ Kiểm tra tài khoản ngân hàng trước khi duyệt!</i>
 `;
@@ -90,58 +104,6 @@ export async function sendVIPRequestDetailed(data: VIPRequestDetailed): Promise<
       ],
     },
   });
-}
-
-// ------------------------------------------------
-// Hàm cũ: Gửi yêu cầu VIP đơn giản (backward compat)
-// ------------------------------------------------
-export async function sendVipRequestToTelegram(
-  clubName: string,
-  clubSlug: string,
-  userId: string
-) {
-  const message = `
-🔔 <b>CÓ YÊU CẦU NÂNG CẤP VIP!</b>
-👤 Tên quán: <b>${clubName || 'Chưa cập nhật'}</b>
-🔗 Đường dẫn: /c/${clubSlug}
-🆔 User ID: <code>${userId}</code>
-💰 Gói: VIP Pro
-
-<i>Kiểm tra tài khoản ngân hàng. Nếu đã nhận được tiền, bấm Duyệt bên dưới!</i>
-`;
-
-  return sendTelegramMessage({
-    text: message,
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: '✅ Kích hoạt VIP', callback_data: `APPROVE_VIP_${userId}` }],
-        [{ text: '❌ Hủy / Bỏ qua',  callback_data: `REJECT_VIP_${userId}` }],
-      ],
-    },
-  });
-}
-
-// ------------------------------------------------
-// Backward compat wrapper
-// ------------------------------------------------
-interface VIPRequestData {
-  userId: string;
-  clubName: string;
-  plan: 'vip';
-}
-
-export async function sendTelegramVIPRequest(data: VIPRequestData): Promise<boolean> {
-  const { userId, clubName } = data;
-  const msgId = await sendTelegramMessage({
-    text: `🔔 <b>YÊU CẦU NÂNG CẤP VIP</b>\n👤 Quán: <b>${clubName}</b>\n🆔 ID: <code>${userId}</code>`,
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: '✅ DUYỆT', callback_data: `approve_${userId}` }],
-        [{ text: '❌ HỦY',   callback_data: `reject_${userId}` }],
-      ],
-    },
-  });
-  return msgId !== null;
 }
 
 // ------------------------------------------------

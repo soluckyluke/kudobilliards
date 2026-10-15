@@ -4,34 +4,44 @@ import { useState } from 'react';
 import { addWildCardPlayers } from '@/app/actions';
 import { X, AlertTriangle, Swords, ChevronRight, Info } from 'lucide-react';
 
+type WildCardResult = {
+  error?: string;
+  wcMatchCount?: number;
+  entryLbRound?: number;
+};
+
 interface WildCardModalProps {
   tournamentId: string;
   availableLBSlots: number;
+  format: 'single_elimination' | 'double_elimination' | 'double_to_single_top4' | 'double_to_single_top16';
   onClose: () => void;
 }
 
-export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildCardModalProps) {
+export function WildCardModal({ tournamentId, availableLBSlots, format, onClose }: WildCardModalProps) {
   const [playersText, setPlayersText] = useState('');
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ wcMatchCount: number; entryLbRound: number } | null>(null);
 
+  const hybridKnockoutSize = format === 'double_to_single_top4' ? 8 : format === 'double_to_single_top16' ? 16 : null;
+  const isHybrid = hybridKnockoutSize !== null;
+  const hybridLabel = hybridKnockoutSize ? `Top ${hybridKnockoutSize}` : 'vòng sau';
   const playerNames = playersText.split('\n').map(n => n.trim()).filter(n => n.length > 0);
   const wcMatchCount = Math.floor(playerNames.length / 2);
   const hasOdd = playerNames.length % 2 !== 0;
   const slotsNeeded = wcMatchCount + (hasOdd ? 1 : 0);
-  const canSubmit = playerNames.length >= 2 && slotsNeeded <= availableLBSlots;
+  const canSubmit = playerNames.length >= 2 && slotsNeeded <= availableLBSlots && (!isHybrid || !hasOdd);
 
   async function handleSubmit() {
     if (!canSubmit) return;
     setIsPending(true);
     setError(null);
-    const res = await addWildCardPlayers(tournamentId, playerNames) as any;
+    const res = await addWildCardPlayers(tournamentId, playerNames) as WildCardResult;
     setIsPending(false);
     if (res?.error) {
       setError(res.error);
     } else {
-      setSuccess({ wcMatchCount: res.wcMatchCount, entryLbRound: res.entryLbRound });
+      setSuccess({ wcMatchCount: res.wcMatchCount ?? 0, entryLbRound: res.entryLbRound ?? 0 });
     }
   }
 
@@ -91,7 +101,11 @@ export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildC
                 Đã tạo {success.wcMatchCount} trận Wild Card!
               </h3>
               <p style={{ color: '#aaa', fontSize: '0.9rem', margin: 0 }}>
-                Người chiến thắng sẽ vào <strong style={{ color: '#fff' }}>Nhánh Thua — LB Round {success.entryLbRound}</strong> để tiếp tục thi đấu.
+                {isHybrid ? (
+                  <>Người chiến thắng sẽ vào <strong style={{ color: '#fff' }}>Play-in tranh vé {hybridLabel}</strong> để tiếp tục thi đấu.</>
+                ) : (
+                  <>Người chiến thắng sẽ vào <strong style={{ color: '#fff' }}>Nhánh Thua — LB Round {success.entryLbRound}</strong> để tiếp tục thi đấu.</>
+                )}
               </p>
               <div style={{
                 background: 'rgba(234,179,8,0.1)',
@@ -101,7 +115,7 @@ export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildC
                 color: '#fbbf24',
                 fontSize: '0.85rem',
               }}>
-                💡 Tìm các trận Wild Card ở phần "Nhánh Wild Card" phía dưới màn hình.
+                💡 Tìm các trận Wild Card ở phần Nhánh Wild Card phía dưới màn hình.
               </div>
               <button
                 onClick={onClose}
@@ -134,8 +148,17 @@ export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildC
               }}>
                 <Info size={15} color="#eab308" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div style={{ color: '#d4b96a', fontSize: '0.82rem', lineHeight: 1.5 }}>
-                  Cơ thủ Wild Card chỉ có <strong>1 mạng</strong> — thi đấu loại trực tiếp. Người thắng sẽ vào <strong>Nhánh Thua</strong> ở round sớm nhất còn trống.
-                  Hiện có <strong style={{ color: '#fbbf24' }}>{availableLBSlots} slot trống</strong> trong Nhánh Thua.
+                  {isHybrid ? (
+                    <>
+                      Cơ thủ Wild Card chỉ có <strong>1 mạng</strong>. Mỗi 2 cơ thủ tạo 1 suất; người thắng sẽ đánh <strong>Play-in tranh vé {hybridLabel}</strong>.
+                      Hiện còn <strong style={{ color: '#fbbf24' }}>{availableLBSlots} suất Wild Card</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Cơ thủ Wild Card chỉ có <strong>1 mạng</strong> — thi đấu loại trực tiếp. Người thắng sẽ vào <strong>Nhánh Thua</strong> ở round sớm nhất còn trống.
+                      Hiện có <strong style={{ color: '#fbbf24' }}>{availableLBSlots} slot trống</strong> trong Nhánh Thua.
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -191,18 +214,23 @@ export function WildCardModal({ tournamentId, availableLBSlots, onClose }: WildC
                       <strong style={{ color: '#60a5fa' }}>{wcMatchCount}</strong>
                     </div>
                     <div style={{ color: '#fff', fontSize: '0.88rem' }}>
-                      <span style={{ color: '#aaa' }}>Slot cần dùng: </span>
-                      <strong style={{ color: wcMatchCount > availableLBSlots ? '#ef4444' : '#4ade80' }}>{wcMatchCount}/{availableLBSlots}</strong>
+                      <span style={{ color: '#aaa' }}>{isHybrid ? 'Suất cần dùng: ' : 'Slot cần dùng: '}</span>
+                      <strong style={{ color: slotsNeeded > availableLBSlots ? '#ef4444' : '#4ade80' }}>{slotsNeeded}/{availableLBSlots}</strong>
                     </div>
                   </div>
-                  {hasOdd && (
+                  {hasOdd && !isHybrid && (
                     <div style={{ color: '#fbbf24', fontSize: '0.8rem', marginTop: '0.25rem' }}>
                       ⚡ Số lẻ — 1 người sẽ được BYE (auto thắng vào Nhánh Thua luôn)
                     </div>
                   )}
-                  {wcMatchCount > availableLBSlots && (
+                  {hasOdd && isHybrid && (
                     <div style={{ color: '#f87171', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <AlertTriangle size={12} /> Không đủ slot — giảm số cơ thủ hoặc chờ thêm trận LB hoàn thành.
+                      <AlertTriangle size={12} /> Chế độ {hybridLabel} cần số cơ thủ Wild Card chẵn.
+                    </div>
+                  )}
+                  {slotsNeeded > availableLBSlots && (
+                    <div style={{ color: '#f87171', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <AlertTriangle size={12} /> Không đủ {isHybrid ? 'suất Wild Card' : 'slot'} — giảm số cơ thủ{isHybrid ? '.' : ' hoặc chờ thêm trận LB hoàn thành.'}
                     </div>
                   )}
                 </div>

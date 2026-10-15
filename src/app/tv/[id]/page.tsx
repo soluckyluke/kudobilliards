@@ -5,49 +5,43 @@ import { PodiumBanner } from '@/app/components/PodiumBanner';
 import { notFound } from 'next/navigation';
 import { AutoRefresher } from './components/AutoRefresher';
 import { NewsTicker } from './components/NewsTicker';
-
-export default async function TvBoardPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-
-  // Protect VIP route
-  const profile = await getClubProfile();
-  if (!profile || profile.subscription_tier !== 'vip') {
-     return (
-        <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', textAlign: 'center', padding: '2rem' }}>
+export default async function TvBoardPage({ params }: {
+    params: Promise<{
+        id: string;
+    }>;
+}) {
+    const { id } = await params;
+    // Protect VIP route
+    const profile = await getClubProfile();
+    if (!profile || profile.subscription_tier !== 'vip') {
+        return (<div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', textAlign: 'center', padding: '2rem' }}>
            <div>
               <h1 style={{ fontSize: '3rem', color: '#ff5252', marginBottom: '1rem' }}>VÙNG ĐẤT VIP</h1>
               <p style={{ fontSize: '1.2rem', color: '#aaa', maxWidth: '600px', margin: '0 auto', lineHeight: 1.6 }}>Tính năng Trình chiếu Tivi Màn Hình Lớn chỉ dành riêng cho các Câu lạc bộ sử dụng Gói Cước VIP. Vui lòng nâng cấp tài khoản của bạn để trải nghiệm tính năng Đột phá này.</p>
            </div>
-        </div>
-     );
-  }
-
-  const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id) as Tournament;
-  if (!tournament) notFound();
-
-  const players = db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(id) as Player[];
-  const matches = db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(id) as Match[];
-  const tables = db.prepare('SELECT * FROM tables WHERE tournament_id = ?').all(id) as Table[];
-  const results = await getTournamentResults(id);
-
-  // Full-screen celebration when Grand Final is done
-  if (results?.isComplete) {
-    return (
-      <div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at center, #0a1628 0%, #000 70%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif', padding: '4rem 2rem' }}>
-        <AutoRefresher intervalSeconds={30} />
+        </div>);
+    }
+    const tournament = (await (await db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id))) as Tournament;
+    if (!tournament)
+        notFound();
+    const players = (await (await db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(id))) as Player[];
+    const matches = (await (await db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(id))) as Match[];
+    const tables = (await (await db.prepare('SELECT * FROM tables WHERE tournament_id = ?').all(id))) as Table[];
+    const results = await getTournamentResults(id);
+    // Full-screen celebration when Grand Final is done
+    if (results?.isComplete) {
+        return (<div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at center, #0a1628 0%, #000 70%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif', padding: '4rem 2rem' }}>
+        <AutoRefresher intervalSeconds={30}/>
         <div style={{ width: '100%', maxWidth: '1100px' }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem', color: '#888', fontSize: '1.4rem', textTransform: 'uppercase', letterSpacing: '0.3em' }}>
             {profile.club_name || 'Billiards Club'} · {tournament.name}
           </div>
-          <PodiumBanner results={results} tvMode={true} />
+          <PodiumBanner results={results} tvMode={true}/>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ minHeight: '100vh', background: '#000', padding: '2rem', overflowX: 'auto', fontFamily: 'sans-serif' }}>
-      <AutoRefresher intervalSeconds={5} />
+      </div>);
+    }
+    return (<div style={{ minHeight: '100vh', background: '#000', padding: '2rem', overflowX: 'auto', fontFamily: 'sans-serif' }}>
+      <AutoRefresher intervalSeconds={5}/>
 
       {/* Header cho Màn hình Tivi */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: results ? '2rem' : '4rem' }}>
@@ -66,20 +60,12 @@ export default async function TvBoardPage({ params }: { params: Promise<{ id: st
       </div>
 
       {/* Partial results banner — shown above bracket once bronze is confirmed */}
-      {results && <PodiumBanner results={results} tvMode={true} />}
+      {results && <PodiumBanner results={results} tvMode={true}/>}
 
       <div style={{ transform: 'scale(1.2)', transformOrigin: 'top left', paddingBottom: '10rem' }}>
-          <BracketView
-             tournamentId={id}
-             matches={matches}
-             players={players}
-             tables={tables}
-             readOnly={true}
-             format={tournament.format}
-          />
+          <BracketView tournamentId={id} matches={matches} players={players} tables={tables} readOnly={true} format={tournament.format}/>
       </div>
 
-      <NewsTicker matches={matches} players={players} tables={tables} />
-    </div>
-  );
+      <NewsTicker matches={matches} players={players} tables={tables}/>
+    </div>);
 }

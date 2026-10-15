@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { login } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { KudoBrandLogo } from '@/app/components/KudoBrandLogo';
 
 const S = {
     page: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#121212', color: '#fff', fontFamily: 'sans-serif', padding: '1rem' } as React.CSSProperties,
     card: { background: '#1e1e1e', padding: '2rem', borderRadius: '12px', width: '100%', maxWidth: '380px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' } as React.CSSProperties,
+    backHome: { display: 'inline-flex', marginBottom: '1rem', color: '#aaa', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 500 } as React.CSSProperties,
     header: { textAlign: 'center', marginBottom: '1.5rem' } as React.CSSProperties,
-    h1: { fontSize: '1.6rem', fontWeight: 800, margin: '0 0 0.25rem', color: '#4CAF50' } as React.CSSProperties,
     sub: { color: '#777', margin: 0, fontSize: '0.82rem' } as React.CSSProperties,
     error: { background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '0.6rem 0.75rem', borderRadius: '6px', marginBottom: '1rem', textAlign: 'center', border: '1px solid rgba(239,68,68,0.25)', fontSize: '0.85rem' } as React.CSSProperties,
     form: { display: 'flex', flexDirection: 'column', gap: '0.85rem' } as React.CSSProperties,
@@ -48,8 +49,12 @@ export default function LoginPage() {
     return (
         <div style={S.page}>
             <div style={S.card}>
+                <Link href="/" style={S.backHome}>← Về trang chủ</Link>
+
                 <div style={S.header}>
-                    <h1 style={S.h1}>Kudo Billiards</h1>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.35rem' }}>
+                        <KudoBrandLogo iconSize={22} fontSize="1.45rem" />
+                    </div>
                     <p style={S.sub}>Tournament Manager System</p>
                 </div>
 
@@ -74,8 +79,8 @@ export default function LoginPage() {
                         <Link href="/register" style={S.link}>Đăng ký ngay</Link>
                     </p>
                     <p style={S.note}>
-                        Khán giả xem giải{' '}
-                        <a href="/" onClick={e => { e.preventDefault(); alert('Xin hãy xin link trực tiếp của giải đấu từ ban tổ chức.'); }} style={S.link}>nhấn vào đây</a>.
+                        Muốn quay lại?{' '}
+                        <Link href="/" style={S.link}>Về trang chủ</Link>
                     </p>
                 </form>
             </div>

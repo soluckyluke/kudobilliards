@@ -1,6 +1,6 @@
 'use client';
 
-import { Match, Player, Table, WildcardGroup, resetAndRegenerateBracket, swapPlayers, MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
+import { type Match, type Player, type Table, type WildcardGroup, type TournamentFormat, type MatchPhase, resetAndRegenerateBracket, swapPlayers, type MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
 import { updateMatch, startMatch, editMatchResult } from '@/app/actions-match';
 import { useState, useMemo, useEffect } from 'react';
 import { Trophy, Shuffle, AlertTriangle, Clock, Edit2, Users, Check, X, Swords } from 'lucide-react';
@@ -8,7 +8,7 @@ import { WildCardModal } from '@/app/components/WildCardModal';
 
 const SLOT_BASE = 56; // Matching image scaling compactness
 
-export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false, format = 'double_elimination', wcGroups = [], availableLBSlots = 0 }: { tournamentId: string, matches: Match[], players: Player[], tables?: Table[], readOnly?: boolean, format?: 'single_elimination' | 'double_elimination', wcGroups?: WildcardGroup[], availableLBSlots?: number }) {
+export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false, format = 'double_elimination', wcGroups = [], availableLBSlots = 0 }: { tournamentId: string, matches: Match[], players: Player[], tables?: Table[], readOnly?: boolean, format?: TournamentFormat, wcGroups?: WildcardGroup[], availableLBSlots?: number }) {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [score1, setScore1] = useState(0);
@@ -26,6 +26,9 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   const [startMatchError, setStartMatchError] = useState<string | null>(null);
   const [showWildCardModal, setShowWildCardModal] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [selectedHybridPhase, setSelectedHybridPhase] = useState<MatchPhase>(() =>
+    matches.some(m => (m.phase || 'main') === 'knockout') ? 'knockout' : 'qualification'
+  );
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
@@ -42,38 +45,74 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      setEditReason('');
   }, [selectedMatch]);
 
+  const hybridKnockoutSize = format === 'double_to_single_top4' ? 8 : format === 'double_to_single_top16' ? 16 : null;
+  const isHybridFormat = hybridKnockoutSize !== null;
+  const hybridLabel = hybridKnockoutSize ? `Top ${hybridKnockoutSize}` : '';
+  const hasHybridQualification = isHybridFormat && matches.some(m => (m.phase || 'main') === 'qualification');
+  const hasHybridKnockout = isHybridFormat && matches.some(m => (m.phase || 'main') === 'knockout');
+  const canSwitchHybridStages = hasHybridQualification && hasHybridKnockout;
+  const visiblePhase: MatchPhase = isHybridFormat
+    ? (canSwitchHybridStages ? selectedHybridPhase : (hasHybridKnockout ? 'knockout' : 'qualification'))
+    : 'main';
+
+  useEffect(() => {
+     if (!isHybridFormat) return;
+     if (!hasHybridQualification && hasHybridKnockout && selectedHybridPhase !== 'knockout') {
+        setSelectedHybridPhase('knockout');
+     } else if (hasHybridQualification && !hasHybridKnockout && selectedHybridPhase !== 'qualification') {
+        setSelectedHybridPhase('qualification');
+     }
+  }, [isHybridFormat, hasHybridQualification, hasHybridKnockout, selectedHybridPhase]);
+
+  const visibleMatches = useMemo(() => {
+     if (!isHybridFormat) return matches;
+     return matches.filter(m => (m.phase || 'main') === visiblePhase);
+  }, [matches, isHybridFormat, visiblePhase]);
+  const isHybridKnockout = isHybridFormat && visiblePhase === 'knockout';
+  const isDoubleLike = format === 'double_elimination' || (isHybridFormat && !isHybridKnockout);
+  const isSingleLike = format === 'single_elimination' || isHybridKnockout;
+
   // Generate Match Numbers dynamically (sequentially by Bracket -> Round -> Position)
   const matchNumbers = useMemo(() => {
      const map = new Map<string, number>();
      let counter = 1;
 
      // Label winners bracket first
-     const wbMatches = matches.filter(m => m.bracket_type === 'winners').sort((a, b) => a.round === b.round ? a.position - b.position : a.round - b.round);
+     const wbMatches = visibleMatches.filter(m => m.bracket_type === 'winners').sort((a, b) => a.round === b.round ? a.position - b.position : a.round - b.round);
      wbMatches.forEach(m => {
         const isBye = m.player1_id?.startsWith('BYE_') || m.player2_id?.startsWith('BYE_');
         if (!isBye) map.set(m.id, counter++);
      });
 
      // Label losers bracket
-     const lbMatches = matches.filter(m => m.bracket_type === 'losers').sort((a, b) => a.round === b.round ? a.position - b.position : a.round - b.round);
+     const lbMatches = visibleMatches.filter(m => m.bracket_type === 'losers').sort((a, b) => a.round === b.round ? a.position - b.position : a.round - b.round);
      lbMatches.forEach(m => {
         const isBye = m.player1_id?.startsWith('BYE_') || m.player2_id?.startsWith('BYE_');
         if (!isBye) map.set(m.id, counter++);
      });
 
      // Label grand final
-     const gfMatches = matches.filter(m => m.bracket_type === 'grand_final').sort((a, b) => a.round - b.round);
+     const gfMatches = visibleMatches.filter(m => m.bracket_type === 'grand_final').sort((a, b) => a.round - b.round);
      gfMatches.forEach(m => {
         map.set(m.id, counter++);
      });
 
      return map;
-  }, [matches]);
+  }, [visibleMatches]);
 
-  const winnersMatches = matches.filter(m => m.bracket_type === 'winners');
-  const losersMatches = matches.filter(m => m.bracket_type === 'losers');
-  const gfMatches = matches.filter(m => m.bracket_type === 'grand_final');
-  const wildcardMatches = matches.filter(m => m.bracket_type === 'wildcard');
+  const winnersMatches = visibleMatches.filter(m => m.bracket_type === 'winners');
+  const losersMatches = visibleMatches.filter(m => m.bracket_type === 'losers');
+  const gfMatches = visibleMatches.filter(m => m.bracket_type === 'grand_final');
+  const wildcardMatches = format === 'double_elimination'
+    ? matches.filter(m => m.bracket_type === 'wildcard')
+    : isHybridFormat && visiblePhase === 'qualification'
+      ? matches.filter(m => m.bracket_type === 'wildcard' && (m.phase || 'main') === 'qualification')
+      : [];
+  const canAddWildCard = !readOnly && (
+    format === 'double_elimination' ||
+    (isHybridFormat && !isHybridKnockout && availableLBSlots > 0)
+  );
+  const wildCardSlotLabel = isHybridFormat ? 'suất' : 'slot';
 
   function groupByRound(list: Match[]) {
      const grouped = list.reduce((acc, match) => {
@@ -89,11 +128,11 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
   // Helper to get player with a fallback seed if it was an older tournament without seeds
   function getPlayer(id: string | null, positionHint: number = 0) {
-      if (!id) return { name: '', seed: '' };
-      if (id.startsWith('BYE_')) return { name: '(Bye)', seed: '' };
+      if (!id) return { name: '', seed: '', rank: null };
+      if (id.startsWith('BYE_')) return { name: '(Bye)', seed: '', rank: null };
       const p = players.find(p => p.id === id);
-      if (!p) return { name: '...', seed: '' };
-      return { name: p.name, seed: p.seed ? p.seed.toString() : positionHint.toString() };
+      if (!p) return { name: '...', seed: '', rank: null };
+      return { name: p.name, seed: p.seed ? p.seed.toString() : positionHint.toString(), rank: p.rank };
   }
 
   function handleMatchClick(match: Match) {
@@ -175,12 +214,37 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      }
   }
 
+  function renderInlineRank(rank: string | null, compact = false) {
+     if (!rank) return null;
+     return (
+        <span style={{
+           display: 'inline-flex',
+           alignItems: 'center',
+           justifyContent: 'center',
+           minWidth: compact ? '24px' : '30px',
+           height: compact ? '18px' : '22px',
+           padding: compact ? '0 0.35rem' : '0 0.45rem',
+           borderRadius: '999px',
+           background: 'rgba(14,165,233,0.16)',
+           border: '1px solid rgba(56,189,248,0.34)',
+           color: '#7dd3fc',
+           fontSize: compact ? '0.68rem' : '0.75rem',
+           fontWeight: 850,
+           lineHeight: 1,
+           flexShrink: 0,
+        }}>
+           {rank}
+        </span>
+     );
+  }
+
   // Component rendering a specific player's row inside the match box
-  function renderPlayerRow(playerId: string | null, playerStr: string, seed: string, score: number, showScore: boolean, isWinner: boolean, isLoser: boolean, isTop: boolean) {
+  function renderPlayerRow(playerId: string | null, playerStr: string, seed: string, rank: string | null, score: number, showScore: boolean, isWinner: boolean, isLoser: boolean, isTop: boolean) {
       const isBye = playerId?.startsWith('BYE_');
       const isDraggable = canShuffle && playerId && !isBye && !isPending;
       const isDraggingThis = draggingId === playerId;
       const isDragOver = dragOverId === playerId;
+      const shouldShowRank = Boolean(rank && !isBye);
 
       return (
          <div 
@@ -239,9 +303,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
             </div>
             <div style={{
                flex: 1,
-               padding: '0 8px',
+               padding: '0 6px 0 8px',
                display: 'flex',
                alignItems: 'center',
+               gap: '4px',
                color: '#fff',
                fontSize: '11px',
                fontWeight: 500,
@@ -250,7 +315,29 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                whiteSpace: 'nowrap',
                textOverflow: 'ellipsis'
             }}>
-               {playerStr}
+               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {playerStr}
+               </span>
+               {shouldShowRank && (
+                  <span style={{
+                     display: 'inline-flex',
+                     alignItems: 'center',
+                     justifyContent: 'center',
+                     minWidth: '20px',
+                     height: '16px',
+                     padding: '0 4px',
+                     borderRadius: '4px',
+                     background: isWinner ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.24)',
+                     border: '1px solid rgba(255,255,255,0.18)',
+                     color: '#e0f2fe',
+                     fontSize: '9px',
+                     fontWeight: 800,
+                     lineHeight: 1,
+                     flexShrink: 0,
+                  }}>
+                     {rank}
+                  </span>
+               )}
             </div>
             <div style={{
                width: '24px',
@@ -279,7 +366,13 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       const p1Loser = hasWinner && !p1Winner;
       const p2Loser = hasWinner && !p2Winner;
       
-      const isLive = isSelectable && !hasWinner && !isByeMatch && !readOnly;
+      const isPlaying = isSelectable && !hasWinner && m.status === 'playing';
+      const isReadyWaiting = isSelectable && !hasWinner && m.status === 'waiting';
+      const matchBorder = isPlaying
+        ? '1px solid #ef4444'
+        : isReadyWaiting
+          ? '1px solid #38bdf8'
+          : '1px solid transparent';
       const matchNum = matchNumbers.get(m.id);
       
       // Fallback pseudo-seed based on match position if seed is absent (for older brackets)
@@ -307,11 +400,11 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                 flexDirection: 'column',
                 height: '46px', /* Strict height */
                 justifyContent: 'stretch',
-                border: isLive ? '1px solid #ef4444' : '1px solid transparent'
+                border: matchBorder
               }}
             >
-              {renderPlayerRow(m.player1_id, p1.name, p1.seed, m.score1, hasPlayed, p1Winner, p1Loser, true)}
-              {renderPlayerRow(m.player2_id, p2.name, p2.seed, m.score2, hasPlayed, p2Winner, p2Loser, false)}
+              {renderPlayerRow(m.player1_id, p1.name, p1.seed, p1.rank, m.score1, hasPlayed, p1Winner, p1Loser, true)}
+              {renderPlayerRow(m.player2_id, p2.name, p2.seed, p2.rank, m.score2, hasPlayed, p2Winner, p2Loser, false)}
             </div>
             
             {/* Match Number Label (overridding the connection line directly to the left) */}
@@ -354,8 +447,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                </div>
             )}
             
-            {/* Ongoing Match Live Red Dot */}
-            {isLive && (
+            {/* Status Dot */}
+            {(isPlaying || isReadyWaiting) && (
                <div style={{
                    position: 'absolute',
                    top: '50%',
@@ -364,9 +457,9 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                    width: '6px',
                    height: '6px',
                    borderRadius: '50%',
-                   backgroundColor: '#ef4444',
-                   boxShadow: '0 0 6px #ef4444',
-                   animation: 'pulse 1.5s infinite',
+                   backgroundColor: isPlaying ? '#ef4444' : '#38bdf8',
+                   boxShadow: isPlaying ? '0 0 6px #ef4444' : '0 0 5px rgba(56,189,248,0.7)',
+                   animation: isPlaying ? 'pulse 1.5s infinite' : 'none',
                    zIndex: 10
                }} />
             )}
@@ -379,11 +472,18 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       if (roundsList.length === 0) return null;
       
       const totalRounds = roundsList.length;
+      const title = isHybridKnockout
+        ? `${hybridLabel} loại trực tiếp`
+        : isHybridFormat
+          ? 'Vòng loại nhánh thắng'
+          : format === 'single_elimination'
+            ? 'Sơ đồ nhánh đấu'
+            : 'Sơ đồ nhánh thắng';
 
       return (
          <div id="wb-section" style={{ marginBottom: '2rem' }}>
             <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>
-              {format === 'single_elimination' ? 'Sơ đồ nhánh đấu' : 'Sơ đồ nhánh thắng'}
+              {title}
             </h2>
             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             {/* Header row for rounds */}
@@ -445,7 +545,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       return (
          <div id="lb-section" style={{ marginBottom: '2rem' }}>
-             <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>Sơ đồ nhánh thua</h2>
+             <h2 style={{ paddingLeft: '2rem', marginBottom: '0.5rem', color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>{isHybridFormat ? 'Vòng loại nhánh thua' : 'Sơ đồ nhánh thua'}</h2>
              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
              {/* Header row for rounds */}
             <div style={{ display: 'flex', paddingLeft: '2rem', marginBottom: '1rem', background: '#363636', borderRadius: '4px', minWidth: 'max-content' }}>
@@ -525,7 +625,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
   const matchStats = useMemo(() => {
      let total = 0, completed = 0, liveCount = 0;
-     for (const m of matches) {
+     for (const m of visibleMatches) {
         const isBye = m.player1_id?.startsWith('BYE_') || m.player2_id?.startsWith('BYE_');
         if (isBye) continue; // Byes don't count towards physical matches to follow
         
@@ -534,7 +634,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
         else if (m.player1_id && m.player2_id && !m.winner_id) liveCount++;
      }
      return { total, completed, liveCount };
-  }, [matches]);
+  }, [visibleMatches]);
 
   const canShuffle = useMemo(() => {
      if (readOnly) return false;
@@ -563,6 +663,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
     // Find group label
     const getGroupLabel = (gid: string) => {
       const grp = wcGroups.find(g => g.id === gid);
+      if (!grp && isHybridFormat && gid === 'default') return `Play-in tranh vé ${hybridLabel}`;
       return grp?.label || 'Wild Card';
     };
 
@@ -643,6 +744,22 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                     Người thắng → Nhánh Thua LB Round {entryRound}
                   </div>
                 )}
+                {!entryRound && isHybridFormat && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    background: 'rgba(96,165,250,0.1)',
+                    border: '1px solid rgba(96,165,250,0.25)',
+                    borderRadius: '99px',
+                    padding: '0.2rem 0.75rem',
+                    color: '#93c5fd',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                  }}>
+                    {groupMatches.some(m => m.round === 2) ? `Người thắng → ${hybridLabel}` : 'Người thắng → Play-in'}
+                  </div>
+                )}
               </div>
 
               {/* WC Matches Grid */}
@@ -659,7 +776,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                         alignItems: 'center',
                         gap: '0.25rem',
                       }}>
-                        ✅ {players.find(p => p.id === m.winner_id)?.name} → LB
+                        ✅ {players.find(p => p.id === m.winner_id)?.name} → {isHybridFormat ? (m.round === 2 ? hybridLabel : 'Play-in') : 'LB'}
                       </div>
                     )}
                     {!m.winner_id && !isByeMatch(m) && m.player1_id && m.player2_id && (
@@ -678,12 +795,89 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   return (
     <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: '3rem', padding: readOnly ? '0.25rem' : '1rem', background: '#2e2e2e', minHeight: readOnly ? 'auto' : '100vh' }}>
 
+      {canSwitchHybridStages && (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.75rem',
+          padding: readOnly ? '0.75rem' : '1rem 1.25rem',
+          marginBottom: readOnly ? '1rem' : '1.25rem',
+          background: 'linear-gradient(135deg, rgba(15,23,42,0.96), rgba(17,24,39,0.92))',
+          border: '1px solid rgba(148,163,184,0.18)',
+          borderRadius: '8px',
+          boxShadow: '0 10px 24px rgba(0,0,0,0.18)',
+        }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+          }}>
+            <div>
+              <div style={{ color: '#fff', fontSize: readOnly ? '0.98rem' : '1.08rem', fontWeight: 800 }}>
+                Sơ đồ theo chặng
+              </div>
+              <div style={{ color: '#94a3b8', fontSize: readOnly ? '0.76rem' : '0.84rem', marginTop: '0.2rem' }}>
+                Xem lại vòng loại hoặc chuyển sang sơ đồ {hybridLabel} hiện tại.
+              </div>
+            </div>
+            <div style={{
+              display: 'inline-flex',
+              gap: '0.35rem',
+              padding: '0.3rem',
+              background: 'rgba(15,23,42,0.9)',
+              border: '1px solid rgba(148,163,184,0.18)',
+              borderRadius: '999px',
+              flexWrap: 'wrap',
+            }}>
+              {([
+                { phase: 'qualification' as MatchPhase, title: 'Chặng 1', label: 'Vòng loại' },
+                { phase: 'knockout' as MatchPhase, title: 'Chặng 2', label: hybridLabel },
+              ]).map(stage => {
+                const selected = visiblePhase === stage.phase;
+                return (
+                  <button
+                    key={stage.phase}
+                    type="button"
+                    onClick={() => setSelectedHybridPhase(stage.phase)}
+                    style={{
+                      minHeight: readOnly ? '36px' : '42px',
+                      padding: readOnly ? '0.35rem 0.75rem' : '0.45rem 1rem',
+                      borderRadius: '999px',
+                      border: selected ? '1px solid rgba(34,211,238,0.75)' : '1px solid transparent',
+                      background: selected ? 'linear-gradient(135deg, rgba(14,165,233,0.95), rgba(20,184,166,0.92))' : 'transparent',
+                      color: selected ? '#fff' : '#cbd5e1',
+                      cursor: 'pointer',
+                      fontWeight: 800,
+                      fontSize: readOnly ? '0.78rem' : '0.86rem',
+                      boxShadow: selected ? '0 8px 18px rgba(14,165,233,0.22)' : 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                    }}
+                  >
+                    <span>{stage.title}</span>
+                    <span style={{
+                      color: selected ? 'rgba(255,255,255,0.86)' : '#94a3b8',
+                      fontWeight: 700,
+                    }}>
+                      {stage.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Quick Navigation */}
       {!readOnly && (
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.5rem 1rem', background: '#1e1e1e', borderBottom: '1px solid #333', flexWrap: 'wrap' }}>
           <span style={{ color: '#777', fontSize: '0.78rem', marginRight: '0.25rem' }}>Đến:</span>
-          <button onClick={() => document.getElementById('wb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(76,175,80,0.15)', color: '#4caf50', border: '1px solid rgba(76,175,80,0.35)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>WB</button>
-          {format === 'double_elimination' && <button onClick={() => document.getElementById('lb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>LB</button>}
+          <button onClick={() => document.getElementById('wb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(76,175,80,0.15)', color: '#4caf50', border: '1px solid rgba(76,175,80,0.35)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>{isHybridKnockout ? hybridLabel : 'WB'}</button>
+          {isDoubleLike && <button onClick={() => document.getElementById('lb-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>LB</button>}
           {gfMatches.length > 0 && <button onClick={() => document.getElementById('gf-section')?.scrollIntoView({ behavior: 'smooth' })} style={{ padding: '0.35rem 0.85rem', minHeight: '44px', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '4px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>GF</button>}
         </div>
       )}
@@ -729,7 +923,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                  >
                     <Users size={14} /> Danh sách cơ thủ
                  </button>
-                 {format === 'double_elimination' && !readOnly && (
+                 {canAddWildCard && (
                     <button
                        id="btn-add-wildcard"
                        onClick={() => setShowWildCardModal(true)}
@@ -757,7 +951,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                            fontSize: '0.7rem',
                            padding: '0 0.4rem',
                            lineHeight: '1.4',
-                         }}>{availableLBSlots} slot</span>
+                         }}>{availableLBSlots} {wildCardSlotLabel}</span>
                        )}
                     </button>
                  )}
@@ -777,7 +971,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       )}
 
       {renderWinnersBracket()}
-      {format === 'double_elimination' && (
+      {isDoubleLike && (
         <>
           <div style={{ margin: '2rem 0', borderTop: '2px dashed #444' }}></div>
           {renderLosersBracket()}
@@ -796,7 +990,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       {gfMatches.length > 0 && (
          <div id="gf-section" style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
             <h2 style={{ marginBottom: '1.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '1.2rem' }}>
-               <Trophy size={18} /> {format === 'single_elimination' ? 'Trận chung kết' : 'Chung kết tổng'}
+               <Trophy size={18} /> {isSingleLike ? 'Trận chung kết' : 'Chung kết tổng'}
             </h2>
             <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', alignItems: 'center', paddingLeft: '2rem', paddingTop: '1.5rem' }}>
                 {gfMatches.map((m, idx) => (
@@ -811,7 +1005,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                         <div style={{ textAlign: 'center', background: '#4CAF50', padding: '0.75rem 1.5rem', borderRadius: '4px', boxShadow: '0 4px 6px rgba(0,0,0,0.3)' }}>
                             <Trophy size={28} color="#fff" style={{ margin: '0 auto 0.25rem' }} />
                             <h3 style={{ fontSize: '1.1rem', marginBottom: '0.1rem', color: '#fff' }}>VÔ ĐỊCH</h3>
-                            <p style={{ fontSize: '1.2rem', fontWeight: 700, color: '#fff' }}>{getPlayer(gfMatches[gfMatches.length - 1].winner_id).name}</p>
+                            <p style={{ fontSize: '1.2rem', fontWeight: 700, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                              {getPlayer(gfMatches[gfMatches.length - 1].winner_id).name}
+                              {renderInlineRank(getPlayer(gfMatches[gfMatches.length - 1].winner_id).rank, true)}
+                            </p>
                         </div>
                     </div>
                 )}
@@ -969,7 +1166,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                               </div>
                            ) : (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                 <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player1_id).name}</strong>
+                                 <strong style={{color:'#fff', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'}}>
+                                    {getPlayer(selectedMatch.player1_id).name}
+                                    {renderInlineRank(getPlayer(selectedMatch.player1_id).rank, true)}
+                                 </strong>
                                  {!selectedMatch.player1_id?.startsWith('BYE_') && (
                                     <button onClick={() => { setEditingPlayerId(selectedMatch.player1_id); setEditPlayerName(getPlayer(selectedMatch.player1_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
                                        <Edit2 size={14} />
@@ -1016,7 +1216,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                               </div>
                            ) : (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                 <strong style={{color:'#fff'}}>{getPlayer(selectedMatch.player2_id).name}</strong>
+                                 <strong style={{color:'#fff', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'}}>
+                                    {getPlayer(selectedMatch.player2_id).name}
+                                    {renderInlineRank(getPlayer(selectedMatch.player2_id).rank, true)}
+                                 </strong>
                                  {!selectedMatch.player2_id?.startsWith('BYE_') && (
                                     <button onClick={() => { setEditingPlayerId(selectedMatch.player2_id); setEditPlayerName(getPlayer(selectedMatch.player2_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
                                        <Edit2 size={14} />
@@ -1110,7 +1313,26 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                             </div>
                          ) : (
                             <>
-                               <span style={{ fontWeight: 500, fontSize: '0.95rem', color: '#fff' }}>{p.name}</span>
+                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                                  <span style={{ fontWeight: 500, fontSize: '0.95rem', color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                                  <span style={{
+                                     display: 'inline-flex',
+                                     alignItems: 'center',
+                                     justifyContent: 'center',
+                                     minWidth: '34px',
+                                     height: '24px',
+                                     padding: '0 0.45rem',
+                                     borderRadius: '999px',
+                                     background: p.rank ? 'rgba(14,165,233,0.16)' : 'rgba(148,163,184,0.12)',
+                                     border: `1px solid ${p.rank ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.18)'}`,
+                                     color: p.rank ? '#7dd3fc' : '#94a3b8',
+                                     fontSize: '0.74rem',
+                                     fontWeight: 800,
+                                     flexShrink: 0,
+                                  }}>
+                                     {p.rank || 'N/A'}
+                                  </span>
+                               </div>
                                <button 
                                   onClick={() => { setEditingPlayerId(p.id); setEditPlayerName(p.name); }} 
                                   style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: '0.2rem' }} 
@@ -1129,9 +1351,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       {/* Wild Card Modal */}
       {showWildCardModal && (
-        <WildCardModal
+          <WildCardModal
           tournamentId={tournamentId}
           availableLBSlots={availableLBSlots}
+          format={format}
           onClose={() => setShowWildCardModal(false)}
         />
       )}

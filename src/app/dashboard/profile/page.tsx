@@ -13,7 +13,7 @@ export default async function ProfilePage() {
   const isVip = profile?.subscription_tier === 'vip';
 
   // Check xem có pending request không
-  const pendingRequest = db
+  const pendingRequest = await db
     .prepare("SELECT id, created_at FROM vip_requests WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1")
     .get(user.id) as any;
 

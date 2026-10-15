@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "scratch.ts", "test-generate.ts", "check_wildcard.ts", "scripts/**/*.js"]
 }

@@ -110,6 +110,31 @@ button {
   font-family: inherit;
 }
 
+.app-shell-nav {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.app-shell-nav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-shell-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-shell-main {
+  min-height: calc(100vh - 79px);
+}
+
 /* Utilities */
 .glass-panel {
   background: var(--glass-bg);

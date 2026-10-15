@@ -25,7 +25,7 @@ export default async function UpgradePage() {
   if (!user) redirect('/login');
 
   // Lấy thông tin user đầy đủ
-  const dbUser = db
+  const dbUser = await db
     .prepare('SELECT id, email, club_name, club_slug, subscription_tier FROM users WHERE id = ?')
     .get(user.id) as any;
 
@@ -35,7 +35,7 @@ export default async function UpgradePage() {
   }
 
   // Check xem có pending request không
-  const pendingRequest = db
+  const pendingRequest = await db
     .prepare("SELECT id, created_at FROM vip_requests WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1")
     .get(user.id) as any;
 

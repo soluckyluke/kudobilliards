@@ -6,20 +6,23 @@ import { getCurrentUser, logout } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import db from '@/lib/db';
 
+const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
+type SubscriptionRow = { subscription_tier: 'free' | 'vip' | string | null };
+
 export default async function Dashboard() {
   const tournaments = await getTournaments();
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
   // Lấy thông tin subscription của user
-  const dbUser = db
+  const dbUser = await db
     .prepare('SELECT subscription_tier FROM users WHERE id = ?')
-    .get(user.id) as any;
+    .get(user.id) as SubscriptionRow | undefined;
   const isFree = dbUser?.subscription_tier !== 'vip';
 
   // Check pending VIP request
   const pendingRequest = isFree
-    ? db
+    ? await db
         .prepare("SELECT id FROM vip_requests WHERE user_id = ? AND status = 'pending' LIMIT 1")
         .get(user.id)
     : null;
@@ -100,19 +103,52 @@ export default async function Dashboard() {
         </div>
       )}
 
-      {/* Tournament Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
-        <div className="glass-panel">
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', fontWeight: 600 }}>Tạo giải đấu</h2>
+      <section style={{ marginBottom: '2rem' }}>
+        <div style={{ margin: '0 auto 1rem', maxWidth: '760px', textAlign: 'center' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: 0 }}>Tạo giải đấu</h2>
+          <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
+            Khởi tạo thông tin cơ bản, thể lệ thi đấu và ảnh đại diện cho giải.
+          </p>
+        </div>
+        <div className="glass-panel" style={{ maxWidth: '760px', margin: '0 auto' }}>
           <CreateTournamentForm />
         </div>
+      </section>
 
+      <section>
+        <div style={{ marginBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: 0 }}>Danh sách giải đấu</h2>
+          <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
+            Theo dõi, chỉnh sửa cài đặt và mở sơ đồ các giải đã tạo.
+          </p>
+        </div>
+
+        {tournaments.length === 0 ? (
+          <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
+            <p style={{ color: 'var(--text-muted)' }}>Không tìm thấy giải đấu. Hãy tạo một giải để bắt đầu.</p>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
         {tournaments.map(t => (
           <div key={t.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div
+              aria-hidden="true"
+              style={{
+                aspectRatio: '16 / 9',
+                borderRadius: '8px',
+                backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.42)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                border: '1px solid rgba(148,163,184,0.16)',
+              }}
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word' }}>{t.name}</h3>
               <span className={`badge badge-${t.status}`}>{t.status.toUpperCase()}</span>
             </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '-0.45rem 0 0' }}>
+              Tạo ngày {new Date(t.created_at).toLocaleDateString('vi-VN')}
+            </p>
 
             <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--glass-border)', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
               <Link href={`/tournament/${t.id}`} className="btn btn-secondary" style={{ width: '100%' }}>
@@ -124,13 +160,9 @@ export default async function Dashboard() {
             </div>
           </div>
         ))}
-
-        {tournaments.length === 0 && (
-          <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px', gridColumn: '1 / -1' }}>
-            <p style={{ color: 'var(--text-muted)' }}>Không tìm thấy giải đấu. Hãy tạo một giải để bắt đầu.</p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

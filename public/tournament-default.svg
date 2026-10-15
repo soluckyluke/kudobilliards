@@ -1,0 +1,38 @@
+<svg width="1200" height="675" viewBox="0 0 1200 675" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="675" fill="#07111F"/>
+  <rect width="1200" height="675" fill="url(#grid)" opacity="0.24"/>
+  <circle cx="260" cy="160" r="90" fill="url(#blueBall)" opacity="0.45"/>
+  <circle cx="930" cy="150" r="74" fill="url(#greenBall)" opacity="0.36"/>
+  <circle cx="990" cy="510" r="118" fill="url(#goldBall)" opacity="0.32"/>
+  <circle cx="176" cy="518" r="64" fill="url(#cyanBall)" opacity="0.28"/>
+  <rect x="146" y="184" width="908" height="308" rx="28" fill="#0D2039" stroke="#1D9BF0" stroke-opacity="0.32" stroke-width="2"/>
+  <circle cx="292" cy="338" r="58" stroke="#5BA7FF" stroke-width="18"/>
+  <circle cx="292" cy="338" r="8" fill="#5BA7FF"/>
+  <path d="M396 289H450C477 289 494 303 494 325C494 338 488 348 478 354C493 360 501 372 501 388C501 413 482 428 452 428H396V289ZM445 345C459 345 467 339 467 328C467 317 459 311 445 311H424V345H445ZM449 406C465 406 473 399 473 387C473 375 464 368 448 368H424V406H449Z" fill="#E5F3FF"/>
+  <path d="M530 289H559V428H530V289Z" fill="#E5F3FF"/>
+  <path d="M593 323H621V428H593V323ZM592 287H622V313H592V287Z" fill="#E5F3FF"/>
+  <path d="M653 323H681V337C689 326 702 320 717 320C741 320 757 337 757 364V428H729V368C729 352 721 344 707 344C691 344 681 355 681 372V428H653V323Z" fill="#E5F3FF"/>
+  <path d="M786 376C786 344 809 320 842 320C876 320 899 344 899 376C899 408 876 431 842 431C809 431 786 408 786 376ZM871 376C871 357 859 345 842 345C825 345 814 357 814 376C814 394 825 407 842 407C859 407 871 394 871 376Z" fill="#E5F3FF"/>
+  <text x="600" y="530" text-anchor="middle" fill="#7DD3FC" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="800">KudoBilliards Tournament</text>
+  <defs>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#5BA7FF" stroke-opacity="0.25" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="blueBall" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(228 130) rotate(45) scale(126)">
+      <stop stop-color="#7DD3FC"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </radialGradient>
+    <radialGradient id="greenBall" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(898 126) rotate(45) scale(104)">
+      <stop stop-color="#6EE7B7"/>
+      <stop offset="1" stop-color="#064E3B"/>
+    </radialGradient>
+    <radialGradient id="goldBall" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(945 465) rotate(45) scale(166)">
+      <stop stop-color="#FDE68A"/>
+      <stop offset="1" stop-color="#92400E"/>
+    </radialGradient>
+    <radialGradient id="cyanBall" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(154 494) rotate(45) scale(91)">
+      <stop stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#155E75"/>
+    </radialGradient>
+  </defs>
+</svg>

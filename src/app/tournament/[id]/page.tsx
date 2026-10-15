@@ -1,4 +1,4 @@
-import { getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots, getTournamentResults } from '@/app/actions';
+import { canManageTournament, getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots, getTournamentResults } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
@@ -6,9 +6,13 @@ import { PlayerManager } from '@/app/components/PlayerManager';
 import { BracketView } from '@/app/components/BracketView';
 import { PodiumBanner } from '@/app/components/PodiumBanner';
 import { CompleteTournamentButton } from '@/app/components/CompleteTournamentButton';
+import { AppShell } from '@/app/components/AppShell';
 
 export default async function TournamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const allowed = await canManageTournament(id);
+  if (!allowed) notFound();
+
   const tournament = await getTournament(id);
   if (!tournament) notFound();
 
@@ -19,7 +23,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
   const results = await getTournamentResults(id);
 
   return (
-    <div>
+    <AppShell>
       <div style={{ marginBottom: '2rem' }}>
         <Link href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-secondary)', marginBottom: '1rem', fontWeight: 500 }}>
           <ChevronLeft size={18} />
@@ -69,6 +73,6 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
           availableLBSlots={availableLBSlots}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

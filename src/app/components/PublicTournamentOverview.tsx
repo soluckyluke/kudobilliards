@@ -330,27 +330,27 @@ export function PublicTournamentOverview({
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '520px' }}>
+          <table className="kudo-player-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ color: '#1da1ff', fontSize: '0.76rem' }}>
-                <th style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '54px' }}>STT</th>
+                <th className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '54px' }}>STT</th>
                 <th style={{ textAlign: 'left', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)' }}>Cơ thủ ({publicPlayers.length})</th>
-                <th style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '118px' }}>Hạng</th>
-                <th style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '76px' }}>Profile</th>
+                <th className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '118px' }}>Hạng</th>
+                <th className="kudo-pt-profile" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '76px' }}>Profile</th>
               </tr>
             </thead>
             <tbody>
               {pagedPlayers.map((player, index) => (
                 <tr key={player.id} style={{ borderBottom: '1px solid rgba(125,211,252,0.25)' }}>
-                  <td style={{ textAlign: 'center', padding: '0.48rem', color: '#f8fafc', fontSize: '0.78rem' }}>{(safePlayerPage - 1) * PLAYERS_PER_PAGE + index + 1}</td>
-                  <td style={{ padding: '0.48rem', color: '#f8fafc', fontWeight: 800, fontSize: '0.8rem' }}>
+                  <td className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.48rem', color: '#f8fafc', fontSize: '0.78rem' }}>{(safePlayerPage - 1) * PLAYERS_PER_PAGE + index + 1}</td>
+                  <td className="kudo-pt-name" style={{ padding: '0.48rem', color: '#f8fafc', fontWeight: 800, fontSize: '0.8rem' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem' }}>
-                      <UserCircle size={20} color="#93c5fd" />
+                      <UserCircle size={20} color="#93c5fd" style={{ flexShrink: 0 }} />
                       {player.name}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'center', padding: '0.48rem', color: '#dbeafe', fontWeight: 700, fontSize: '0.76rem' }}>{renderRankBadge(player)}</td>
-                  <td style={{ textAlign: 'center', padding: '0.48rem', color: '#e2e8f0' }}>
+                  <td className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.48rem', color: '#dbeafe', fontWeight: 700, fontSize: '0.76rem' }}>{renderRankBadge(player)}</td>
+                  <td className="kudo-pt-profile" style={{ textAlign: 'center', padding: '0.48rem', color: '#e2e8f0' }}>
                     <Info size={17} />
                   </td>
                 </tr>

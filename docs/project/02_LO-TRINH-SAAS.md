@@ -1,6 +1,6 @@
 # 02 · LỘ TRÌNH SẢN PHẨM SaaS – KudoBilliards / BiCup
 
-> BẢN GỐC · Cập nhật 2026-10-15. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng.
+> BẢN GỐC · Cập nhật 2026-10-16. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng.
 
 ## 1. Định vị
 - Khách trả tiền: chủ CLB / BTC giải billiards tại Việt Nam. Người dùng phụ: khán giả, cơ thủ.
@@ -38,7 +38,18 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 | P1-2 | Tách bộ xử lý nhánh khỏi actions.ts | ⬜ | Module riêng, actions chỉ gọi vào |
 | P1-3 | Unit test bracket 16/24/32/48, BYE, Wild Card, hybrid | 🟡 | Đang có test tích hợp scripts/test-postgres.js |
 | P1-4 | Dọn lint + file debug gốc | ⬜ | npm run lint pass |
-| P1-5 | Quy trình deploy chuẩn | 🟡 | Skill kudo-deploy chạy pass lần đầu |
+| P1-5 | Quy trình deploy chuẩn | ✅ 15/10 | Skill kudo-deploy chạy 3 lần (FIX-1, UI-1, UI-HOTFIX); thêm chốt chặn Bước 5 sau sự cố chạy lặp |
+
+### P1b – Sửa lỗi theo AUDIT / RESPONSIVE (15/10)
+| Mã | Việc | TT | Bằng chứng / tiêu chí |
+|---|---|---|---|
+| FIX-1 | Ẩn SĐT trang công khai/TV, khóa audit + TV, ẩn giải nháp (A01 A21 A22 A26) | ✅ 15/10 | Production 10/10 giải SĐT=0 (trước 36+21) |
+| UI-1 | Giao diện điện thoại BTC/trọng tài (R01 R02 R04 R06 R09 R10 R11) | ✅ 15/10 | Tràn 588px→0, nút khuất 20→0, ô nhập <16px 1.562→0 |
+| UI-HOTFIX | Cột Hạng danh sách cơ thủ trên điện thoại | ✅ 15/10 | 0%→100% dòng trong màn hình (72/72) |
+| UI-2 | Trang khán giả điện thoại: R05 + bảng xếp hạng chung cuộc, R07, R08, đếm LIVE | ⬜ | Tab Top không tràn, cột HẠNG 100% trong màn hình |
+| FIX-2 | Sửa kết quả an toàn: A06 A03 A09 A02 A08 A10 | ⬜ | Kịch bản S1–S17 đạt, Elo đúng |
+| FIX-3 | Doanh thu: A04 VIP hết hạn, A07 + A24 giới hạn Free | ⬜ | VIP quá hạn tự về Free; 6 request đồng thời ≤ 3 giải |
+| UI-3 | TV 4K (R13), tên podium TV (R14) | ⬜ | Chữ đọc được ở 3840×2160 |
 
 ### P2 – Tài khoản người dùng thật
 P2-1 Đổi mật khẩu ⬜ · P2-2 Quên mật khẩu ⬜ · P2-3 Rate limit lưu DB ⬜ · P2-4 Audit log admin ⬜ · P2-5 Siết CSP ⬜

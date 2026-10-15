@@ -54,10 +54,17 @@ ssh $SSHO $R "$NODE; bash /home/kudo/apps/bicup/scripts/backup-kudo-project.sh /
 ## ⛔ Dừng – xin xác nhận
 Báo: file đổi, kết quả build, đường dẫn backup, gián đoạn dự kiến ~5–15 giây, cách rollback. Chờ "OK deploy".
 
-## Bước 5 – Hoán đổi
+## Bước 5 – Hoán đổi (CHẠY ĐÚNG 1 LẦN, KHÔNG chạy nền, KHÔNG chạy lại)
 ```bash
-ssh $SSHO $R "$NODE; set -e; cd /home/kudo/apps; mv bicup prev-$TS && mv releases/$TS bicup; pm2 restart bicup --update-env && sleep 6 && pm2 save"
+ssh $SSHO $R "$NODE; set -e; cd /home/kudo/apps
+[ -d releases/$TS/.next ] || { echo 'DUNG: khong co ban build releases/$TS (co the da hoan doi roi)'; exit 1; }
+[ ! -e prev-$TS ] || { echo 'DUNG: prev-$TS da ton tai – da hoan doi truoc do, khong chay lai'; exit 1; }
+[ ! -e bicup/bicup ] || { echo 'DUNG: thu muc bicup bat thuong'; exit 1; }
+mv bicup prev-$TS && mv releases/$TS bicup; pm2 restart bicup --update-env && sleep 6 && pm2 save"
 ```
+- Lệnh này chỉ được gõ 1 lần trong 1 lượt deploy. Không thêm `&` (chạy nền), không gói vào vòng lặp/script chạy lại.
+- Nếu báo "DUNG" → không thử lại, chuyển sang Bước 6 để kiểm tra hiện trạng và báo anh An.
+- Sau hoán đổi: `ls /home/kudo/apps` phải có đúng `bicup`, các `prev-*`, `releases` – không có thư mục lồng nhau.
 
 ## Bước 6 – Kiểm tra
 ```bash

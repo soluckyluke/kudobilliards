@@ -2,6 +2,16 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #11 · 2026-10-15 · Deploy: Bước 5 hoán đổi chỉ chạy 1 lần, có chốt chặn – Đã chấp nhận
+- Bối cảnh: deploy UI-HOTFIX, Claude chạy lại script hoán đổi lần 2 ở chế độ nền → thư mục bicup bị lồng vào prev-20261015T175833Z ~30 giây; đã khôi phục, dữ liệu không đổi.
+- Quyết định: Bước 5 trong .claude/skills/kudo-deploy/SKILL.md dừng nếu releases/$TS không còn, prev-$TS đã tồn tại hoặc có thư mục lồng nhau; không chạy nền, không chạy lại; Bước 6 dùng lệnh chỉ-kiểm-tra.
+- Quay lại: không cần (chỉ thêm điều kiện an toàn).
+
+## #10 · 2026-10-15 · Dữ liệu trang công khai lấy qua module riêng; giao diện điện thoại theo đợt có đo trước/sau – Đã chấp nhận
+- Trang khán giả/TV đọc qua src/lib/public-tournament.ts (chỉ SELECT cột hiển thị; không SĐT/owner_id). getPlayers đầy đủ chỉ cho chủ giải/super admin.
+- Sửa giao diện theo đợt (UI-1, UI-HOTFIX, UI-2…), mỗi đợt đo bằng script Playwright (WebKit + Chromium, 20 kích thước) trước/sau + so ảnh PC/iPad. Ô nhập ≥ 16px chỉ áp dụng điện thoại (< 768px hoặc xoay ngang); iPad giữ 14px.
+- Quay lại: revert commit a1bc693 / ac62b3c / 05ad52f; bản cũ còn ở /home/kudo/apps/prev-*.
+
 ## #9 · 2026-10-15 · Không dùng GitHub; backup lưu tại máy Mac – Anh An quyết
 - Git giữ làm lịch sử phiên bản cục bộ; git push bị chặn trong .claude/settings.json. Repo GitHub cũ (công khai, bản 09/06) giữ nguyên, không cập nhật.
 - Backup: scripts/backup-to-mac.sh → /Users/soluckyluke/Appsbox/Antigravityprojects/KudoBilliards_Backups/{vps,local}/<UTC>, giữ 15 bản.

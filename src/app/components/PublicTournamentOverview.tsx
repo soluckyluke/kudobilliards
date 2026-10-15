@@ -1,6 +1,6 @@
 'use client';
 
-import { Tournament, Match, Player, Table, TournamentResults } from '@/app/actions';
+import { Tournament, Match, PublicPlayer, Table, TournamentResults } from '@/app/actions';
 import { BracketView } from './BracketView';
 import { KudoBrandLogo } from './KudoBrandLogo';
 import { PodiumBanner } from './PodiumBanner';
@@ -22,7 +22,7 @@ export function PublicTournamentOverview({
 }: {
   tournament: Tournament;
   matches: Match[];
-  players: Player[];
+  players: PublicPlayer[];
   tables: Table[];
   results?: TournamentResults | null;
 }) {
@@ -54,7 +54,7 @@ export function PublicTournamentOverview({
   const realtimeStandings = useMemo(() => {
     const realPlayers = players.filter(player => !player.id.startsWith('BYE_'));
     const playerById = new Map(realPlayers.map(player => [player.id, player]));
-    const eventByPlayer = new Map<string, { player: Player; score: number; source: string }>();
+    const eventByPlayer = new Map<string, { player: PublicPlayer; score: number; source: string }>();
 
     const isDoubleQualificationDrop = (match: Match) => {
       return Boolean(
@@ -136,9 +136,9 @@ export function PublicTournamentOverview({
     if (!results?.isComplete) return [];
 
     const usedPlayerIds = new Set<string>();
-    const rows: Array<{ key: string; rankLabel: string; player: Player; source: string }> = [];
+    const rows: Array<{ key: string; rankLabel: string; player: PublicPlayer; source: string }> = [];
 
-    const addRow = (rankLabel: string, player: Player | null | undefined, source: string) => {
+    const addRow = (rankLabel: string, player: PublicPlayer | null | undefined, source: string) => {
       if (!player || usedPlayerIds.has(player.id)) return;
       usedPlayerIds.add(player.id);
       rows.push({ key: `${rankLabel}-${player.id}`, rankLabel, player, source });
@@ -181,11 +181,11 @@ export function PublicTournamentOverview({
     return 'Đang ghi danh';
   }
 
-  function getPublicRank(player: Player) {
+  function getPublicRank(player: PublicPlayer) {
     return player.rank || 'Chưa cập nhật';
   }
 
-  function renderRankBadge(player: Player) {
+  function renderRankBadge(player: PublicPlayer) {
     const rank = player.rank || 'N/A';
     return (
       <span style={{

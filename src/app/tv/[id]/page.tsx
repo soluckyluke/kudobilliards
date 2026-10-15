@@ -1,5 +1,6 @@
-import db from '@/lib/db';
-import { Tournament, Player, Match, Table, getClubProfile, getTournamentResults } from '@/app/actions';
+import { canManageTournament, getClubProfile, getTournamentResults } from '@/app/actions';
+import { getCurrentUser } from '@/lib/auth';
+import { getPublicMatches, getPublicPlayers, getPublicTables, getPublicTournament } from '@/lib/public-tournament';
 import { BracketView } from '@/app/components/BracketView';
 import { PodiumBanner } from '@/app/components/PodiumBanner';
 import { notFound } from 'next/navigation';
@@ -11,9 +12,13 @@ export default async function TvBoardPage({ params }: {
     }>;
 }) {
     const { id } = await params;
-    // Protect VIP route
+    // Chỉ chủ giải hoặc super admin được chiếu TV
+    const user = await getCurrentUser();
+    if (!user || !(await canManageTournament(id)))
+        notFound();
+    // Protect VIP route (super admin không cần gói VIP)
     const profile = await getClubProfile();
-    if (!profile || profile.subscription_tier !== 'vip') {
+    if (!profile || (user.role !== 'super_admin' && profile.subscription_tier !== 'vip')) {
         return (<div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', textAlign: 'center', padding: '2rem' }}>
            <div>
               <h1 style={{ fontSize: '3rem', color: '#ff5252', marginBottom: '1rem' }}>VÙNG ĐẤT VIP</h1>
@@ -21,12 +26,12 @@ export default async function TvBoardPage({ params }: {
            </div>
         </div>);
     }
-    const tournament = (await (await db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id))) as Tournament;
+    const tournament = await getPublicTournament(id);
     if (!tournament)
         notFound();
-    const players = (await (await db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(id))) as Player[];
-    const matches = (await (await db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(id))) as Match[];
-    const tables = (await (await db.prepare('SELECT * FROM tables WHERE tournament_id = ?').all(id))) as Table[];
+    const [players, matches, tables] = await Promise.all([
+        getPublicPlayers(id), getPublicMatches(id), getPublicTables(id),
+    ]);
     const results = await getTournamentResults(id);
     // Full-screen celebration when Grand Final is done
     if (results?.isComplete) {

@@ -1,8 +1,8 @@
 'use client';
 
-import { Match, Player, Table } from '@/app/actions';
+import { Match, PublicPlayer, Table } from '@/app/actions';
 
-export function NewsTicker({ matches, players, tables }: { matches: Match[], players: Player[], tables: Table[] }) {
+export function NewsTicker({ matches, players, tables }: { matches: Match[], players: PublicPlayer[], tables: Table[] }) {
   // Lọc ra các trận đấu đang diễn ra
   const liveMatches = matches.filter(m => m.status === 'playing');
 

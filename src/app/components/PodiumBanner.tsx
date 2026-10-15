@@ -1,6 +1,6 @@
 'use client';
 
-import type { Player, TournamentResults } from '@/app/actions';
+import type { PublicPlayer, TournamentResults } from '@/app/actions';
 import { Sparkles, Trophy } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -17,17 +17,17 @@ export function PodiumBanner({ results, tvMode = false }: {
 
     const { champion, runnerUp, thirdPlace, isComplete } = results;
 
-    const displayName = (player: Player | null | undefined, pendingText: string) => {
+    const displayName = (player: PublicPlayer | null | undefined, pendingText: string) => {
         if (player?.name) return player.name;
         return isComplete ? '-' : pendingText;
     };
 
-    const displayPlayerRank = (player: Player | null | undefined) => {
+    const displayPlayerRank = (player: PublicPlayer | null | undefined) => {
         if (!player?.rank) return null;
         return `Hạng ${player.rank}`;
     };
 
-    const thirdSlots: Array<Player | null> = [thirdPlace[0] ?? null, thirdPlace[1] ?? null];
+    const thirdSlots: Array<PublicPlayer | null> = [thirdPlace[0] ?? null, thirdPlace[1] ?? null];
 
     return (
         <>

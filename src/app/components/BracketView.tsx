@@ -1,6 +1,6 @@
 'use client';
 
-import { type Match, type Player, type Table, type WildcardGroup, type TournamentFormat, type MatchPhase, resetAndRegenerateBracket, swapPlayers, type MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
+import { type Match, type PublicPlayer, type Table, type WildcardGroup, type TournamentFormat, type MatchPhase, resetAndRegenerateBracket, swapPlayers, type MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
 import { updateMatch, startMatch, editMatchResult } from '@/app/actions-match';
 import { useState, useMemo, useEffect } from 'react';
 import { Trophy, Shuffle, AlertTriangle, Clock, Edit2, Users, Check, X, Swords } from 'lucide-react';
@@ -8,7 +8,7 @@ import { WildCardModal } from '@/app/components/WildCardModal';
 
 const SLOT_BASE = 56; // Matching image scaling compactness
 
-export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false, format = 'double_elimination', wcGroups = [], availableLBSlots = 0 }: { tournamentId: string, matches: Match[], players: Player[], tables?: Table[], readOnly?: boolean, format?: TournamentFormat, wcGroups?: WildcardGroup[], availableLBSlots?: number }) {
+export function BracketView({ tournamentId, matches, players, tables = [], readOnly = false, format = 'double_elimination', wcGroups = [], availableLBSlots = 0 }: { tournamentId: string, matches: Match[], players: PublicPlayer[], tables?: Table[], readOnly?: boolean, format?: TournamentFormat, wcGroups?: WildcardGroup[], availableLBSlots?: number }) {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [score1, setScore1] = useState(0);

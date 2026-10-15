@@ -98,6 +98,8 @@ export type Player = {
     seed_locked: 0 | 1;
     created_at: string;
 };
+// Thông tin cơ thủ được phép gửi tới trang công khai/TV (không có SĐT, profile_id).
+export type PublicPlayer = Pick<Player, 'id' | 'name' | 'rank' | 'seed'>;
 export type PlayerRank = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'K';
 const PLAYER_RANKS: PlayerRank[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K'];
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
@@ -213,6 +215,7 @@ export async function getRecentPublicTournaments(limit = 8): Promise<RecentPubli
           AND p.id NOT LIKE 'BYE_%'
       ) AS player_count
     FROM tournaments t
+    WHERE t.status <> 'draft'
     ORDER BY t.created_at DESC
     LIMIT ?
   `).all(safeLimit))) as RecentPublicTournament[];
@@ -241,12 +244,19 @@ export async function getTournament(id: string): Promise<Tournament | undefined>
     return (await (await db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id))) as Tournament;
 }
 export async function getPlayers(tournamentId: string): Promise<Player[]> {
+    await requireOwnership(tournamentId);
     return (await (await db.prepare('SELECT * FROM players WHERE tournament_id = ? ORDER BY created_at ASC').all(tournamentId))) as Player[];
 }
 export async function getMatches(tournamentId: string): Promise<Match[]> {
     return (await (await db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(tournamentId))) as Match[];
 }
 export async function getMatchAudits(matchId: string): Promise<MatchAudit[]> {
+    const match = (await (await db.prepare('SELECT tournament_id FROM matches WHERE id = ?').get(matchId))) as {
+        tournament_id: string;
+    } | undefined;
+    if (!match)
+        return [];
+    await requireOwnership(match.tournament_id);
     return (await (await db.prepare('SELECT * FROM match_audits WHERE match_id = ? ORDER BY created_at DESC').all(matchId))) as MatchAudit[];
 }
 export async function getTables(tournamentId: string): Promise<Table[]> {
@@ -1387,14 +1397,15 @@ export async function addWildCardPlayers(tournamentId: string, playerNames: stri
 }
 // ── Tournament Results ────────────────────────────────────────────────────────
 export type TournamentResults = {
-    champion: Player | null;
-    runnerUp: Player | null;
-    thirdPlace: Player[]; // 0–2 confirmed players, grows as tournament progresses
+    champion: PublicPlayer | null;
+    runnerUp: PublicPlayer | null;
+    thirdPlace: PublicPlayer[]; // 0–2 confirmed players, grows as tournament progresses
     isComplete: boolean; // true only once champion+runnerUp are determined
 };
 export async function getTournamentResults(tournamentId: string): Promise<TournamentResults | null> {
     const rawMatches = (await (await db.prepare('SELECT * FROM matches WHERE tournament_id = ? ORDER BY round ASC, position ASC').all(tournamentId))) as Match[];
-    const rawPlayers = (await (await db.prepare('SELECT * FROM players WHERE tournament_id = ?').all(tournamentId))) as Player[];
+    // Kết quả hiển thị công khai (podium, TV) – chỉ lấy cột không nhạy cảm.
+    const rawPlayers = (await (await db.prepare('SELECT id, name, rank, seed FROM players WHERE tournament_id = ?').all(tournamentId))) as PublicPlayer[];
     const t = (await (await db.prepare('SELECT format FROM tournaments WHERE id = ?').get(tournamentId))) as {
         format: string;
     } | undefined;
@@ -1403,11 +1414,11 @@ export async function getTournamentResults(tournamentId: string): Promise<Tourna
     const resultMatches = (t.format === 'double_to_single_top4' || t.format === 'double_to_single_top16')
         ? rawMatches.filter(m => (m.phase || 'main') === 'knockout')
         : rawMatches;
-    const find = (id: string | null): Player | null => !id || id.startsWith('BYE_') ? null : (rawPlayers.find(p => p.id === id) ?? null);
-    const loserOf = (m: Match): Player | null => find(m.player1_id === m.winner_id ? m.player2_id : m.player1_id);
-    let champion: Player | null = null;
-    let runnerUp: Player | null = null;
-    const thirdPlace: Player[] = [];
+    const find = (id: string | null): PublicPlayer | null => !id || id.startsWith('BYE_') ? null : (rawPlayers.find(p => p.id === id) ?? null);
+    const loserOf = (m: Match): PublicPlayer | null => find(m.player1_id === m.winner_id ? m.player2_id : m.player1_id);
+    let champion: PublicPlayer | null = null;
+    let runnerUp: PublicPlayer | null = null;
+    const thirdPlace: PublicPlayer[] = [];
     // Determine champion & runner-up from Grand Final
     const gfMatches = resultMatches.filter(m => m.bracket_type === 'grand_final').sort((a, b) => a.round - b.round);
     const lastGF = gfMatches.length > 0 ? gfMatches[gfMatches.length - 1] : null;

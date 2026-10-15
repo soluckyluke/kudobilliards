@@ -1,10 +1,11 @@
-import { getTournament, getPlayers, getMatches, getTables, getTournamentResults } from '@/app/actions';
+import { getTournamentResults } from '@/app/actions';
+import { getPublicMatches, getPublicPlayers, getPublicTables, getPublicTournament } from '@/lib/public-tournament';
 import { notFound } from 'next/navigation';
 import { PublicTournamentOverview } from '@/app/components/PublicTournamentOverview';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const tournament = await getTournament(id);
+  const tournament = await getPublicTournament(id);
   if (!tournament) return { title: 'Not Found' };
   return {
       title: `Theo dõi Giải: ${tournament.name}`,
@@ -14,11 +15,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function PublicTournamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const tournament = await getTournament(id);
+  const tournament = await getPublicTournament(id);
   if (!tournament) notFound();
 
   const [players, matches, tables] = await Promise.all([
-    getPlayers(id), getMatches(id), getTables(id),
+    getPublicPlayers(id), getPublicMatches(id), getPublicTables(id),
   ]);
 
   const results = await getTournamentResults(id);

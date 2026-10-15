@@ -28,10 +28,14 @@ Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
 - 05–10/06: Claude Code (Sonnet 4.6) – 17 commit: bảo mật, bracket, landing, đăng ký, VIP panel, podium.
 - 08–10/2026: hardening bảo mật, Next 16.3.3, PostgreSQL (CHƯA commit).
 - 12–13/10: SQLite → PostgreSQL, test tích hợp 16/24/32 người, phát hành c6d142b8….
+- 15/10: P1-1 xong – 4 commit + tag prod-2026-10-15 (Claude Code), Cowork kiểm tra lại: khớp.
+- 15/10: backup pre-p0-1-20261015T113620Z; đặt công cụ đổi mật khẩu admin (chưa dùng).
 - 15/10: app sang user kudo + domain bicup.kudo.net.vn; SSH cho Claude; cấu hình Project + Claude Code (.claude/settings.json, .claude/skills, docs/project).
 
 ## 5. Đang dở dang
-- Không có.
+- Anh An quyết 15/10: KHÔNG đẩy code lên GitHub (đã chặn git push trong .claude/settings.json). Git chỉ dùng làm lịch sử phiên bản trên máy Mac.
+- Backup về máy Mac: script scripts/backup-to-mac.sh đã viết, chờ anh cấp quyền thư mục KudoBilliards_Backups để chạy lần đầu.
+- Lệnh #2: Claude Code rà lỗi toàn bộ (chỉ đọc) → docs/project/AUDIT-2026-10-15.md.
 
 ## 6. Việc tiếp theo (chờ anh An duyệt)
 1. P0-1 Đổi/xóa super admin mặc định trên production.
@@ -40,6 +44,8 @@ Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
 4. P1-1 Commit toàn bộ code vào git (commit cuối 10/06/2026, ~60 file chưa commit).
 
 ## 7. Rủi ro đã biết
+- 🔴 Super admin production vẫn là superadmin@billiards.com / admin123; repo GitHub soluckyluke/kudobilliards đang CÔNG KHAI và có sẵn mật khẩu này trong src/lib/db.ts. Anh An hoãn đổi (15/10).
+- AUTH_SECRET cũ bị lộ trong lịch sử git (87fba94): production KHÔNG dùng mã này (đã đối chiếu băm); chỉ local dùng.
 - 4 tháng code chưa commit.
 - Landing ghi 50+ CLB / 500+ giải / 10.000+ cơ thủ ≠ thật (4 tài khoản, 10 giải).
 - Thư mục local 2,73 GB (.next 1,1 GB, node_modules 501 MB, backup/ 500 MB có dữ liệu cá nhân, kudobilliards.zip 493 MB).

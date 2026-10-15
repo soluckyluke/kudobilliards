@@ -24,7 +24,7 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 ### P0 – An toàn production
 | Mã | Việc | TT | Tiêu chí đạt |
 |---|---|---|---|
-| P0-1 | Đổi/xóa super admin mặc định | ⬜ | Không còn tài khoản/mật khẩu mặc định |
+| P0-1 | Đổi mật khẩu super admin mặc định | ⏸️ hoãn 15/10 (anh An quyết) | admin123 không còn đăng nhập được – công cụ sẵn: /home/kudo/tools/set-admin-password.js |
 | P0-2 | Đăng ký lại Telegram webhook (domain HTTPS mới) | ⬜ | Gửi VIP thử → admin nhận tin + duyệt được |
 | P0-3 | Header HSTS | ⬜ | Có Strict-Transport-Security |
 | P0-4 | HTTPS + domain riêng | ✅ 15/10 | bicup.kudo.net.vn 200 |
@@ -34,7 +34,7 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 ### P1 – Ổn định codebase
 | Mã | Việc | TT | Tiêu chí đạt |
 |---|---|---|---|
-| P1-1 | Commit toàn bộ code (+ .gitignore) | ⬜ | git status sạch, tag release-2026-10-13 |
+| P1-1 | Commit toàn bộ code (+ .gitignore) | ✅ 15/10 | 4 commit 754c3aa→6b50b9e, tag prod-2026-10-15, git status sạch (chưa push) |
 | P1-2 | Tách bộ xử lý nhánh khỏi actions.ts | ⬜ | Module riêng, actions chỉ gọi vào |
 | P1-3 | Unit test bracket 16/24/32/48, BYE, Wild Card, hybrid | 🟡 | Đang có test tích hợp scripts/test-postgres.js |
 | P1-4 | Dọn lint + file debug gốc | ⬜ | npm run lint pass |

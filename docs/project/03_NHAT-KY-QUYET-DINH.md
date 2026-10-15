@@ -2,6 +2,15 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #9 · 2026-10-15 · Không dùng GitHub; backup lưu tại máy Mac – Anh An quyết
+- Git giữ làm lịch sử phiên bản cục bộ; git push bị chặn trong .claude/settings.json. Repo GitHub cũ (công khai, bản 09/06) giữ nguyên, không cập nhật.
+- Backup: scripts/backup-to-mac.sh → /Users/soluckyluke/Appsbox/Antigravityprojects/KudoBilliards_Backups/{vps,local}/<UTC>, giữ 15 bản.
+
+## #8 · 2026-10-15 · Hoãn đổi mật khẩu super admin – Anh An quyết (chấp nhận rủi ro tạm thời)
+- Bối cảnh: production vẫn dùng admin123; repo GitHub công khai chứa mật khẩu này.
+- Sẵn sàng: backup pre-p0-1-20261015T113620Z + công cụ /home/kudo/tools/set-admin-password.js (anh tự gõ mật khẩu, Claude không thấy).
+- Làm lại khi anh đồng ý: 1 lệnh trong Terminal, ~2 phút.
+
 ## #7 · 2026-10-15 · Claude Code là công cụ code chính; tài liệu trạng thái nằm trong repo – Đã chấp nhận
 - Bối cảnh: Claude Code (trên Mac) không đọc được tài liệu Project trên claude.ai.
 - Quyết định: docs/project/01–03 trong repo là bản gốc; Project claude.ai chỉ giữ Instructions + trỏ về đây. Cấu hình Claude Code: CLAUDE.md, .claude/settings.json (chặn đọc secrets, chặn root/deploy cũ), .claude/skills (bắt đầu phiên / deploy / kết thúc phiên).

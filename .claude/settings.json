@@ -37,9 +37,10 @@
       "Bash(node scripts/migrate-sqlite-to-postgres.js *)",
       "Bash(ssh * root@*)",
       "Bash(scp * root@*)",
-      "Bash(git push --force *)",
       "Bash(git reset --hard *)",
-      "Bash(rm -rf *)"
+      "Bash(rm -rf *)",
+      "Bash(git push *)",
+      "Bash(git push)"
     ]
   }
 }

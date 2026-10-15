@@ -332,6 +332,241 @@ function runFullTournament(N, format = 'double') {
   return { N, format, gfWinner: gf.w, errors, totalMatches, loops };
 }
 
+// ── Hybrid: Double Elimination qualifier to Top N, then Single Elimination ──
+
+function generateSingleForEntrants(entrants) {
+  matchCounter = 0;
+  const powerOf2 = getNextPowerOf2(entrants.length);
+  const totalRounds = Math.log2(powerOf2);
+  const seedOrder = getStandardSeedOrder(powerOf2);
+  const wbTree = [];
+  const matches = {};
+
+  for (let r = 0; r < totalRounds; r++) {
+    wbTree[r] = [];
+    const cnt = powerOf2 / Math.pow(2, r + 1);
+    for (let p = 0; p < cnt; p++) wbTree[r].push(newId());
+  }
+
+  for (let r = totalRounds - 1; r >= 0; r--) {
+    for (let pos = 0; pos < wbTree[r].length; pos++) {
+      const id = wbTree[r][pos];
+      const next = r === totalRounds - 1 ? null : wbTree[r + 1][Math.floor(pos / 2)];
+      let p1 = null, p2 = null;
+      if (r === 0) {
+        const s1 = seedOrder[pos * 2], s2 = seedOrder[pos * 2 + 1];
+        p1 = s1 <= entrants.length ? entrants[s1 - 1] : BYE;
+        p2 = s2 <= entrants.length ? entrants[s2 - 1] : BYE;
+      }
+
+      const type = r === totalRounds - 1 ? 'GF' : 'WB';
+      matches[id] = { id, type, r: r + 1, pos, p1, p2, w: null, next, drop: null };
+    }
+  }
+
+  return { matches, gfId: wbTree[totalRounds - 1][0] };
+}
+
+function generateHybridQualificationBracket(N, knockoutSize = 16) {
+  matchCounter = 0;
+  const powerOf2 = getNextPowerOf2(N);
+  const totalRounds = Math.log2(powerOf2);
+  const knockoutRounds = Math.log2(knockoutSize);
+  const seedOrder = getStandardSeedOrder(powerOf2);
+  const wbQualifierRound = totalRounds - knockoutRounds;
+  const lbQualifierRound = 2 * wbQualifierRound - 1;
+  const wbTree = [];
+  const lbTree = [];
+
+  for (let r = 0; r <= wbQualifierRound; r++) {
+    wbTree[r] = [];
+    const cnt = powerOf2 / Math.pow(2, r + 1);
+    for (let p = 0; p < cnt; p++) wbTree[r].push(newId());
+  }
+
+  let lbCnt = powerOf2 / 4;
+  for (let r = 0; r <= lbQualifierRound; r++) {
+    lbTree[r] = [];
+    for (let p = 0; p < lbCnt; p++) lbTree[r].push(newId());
+    if (r % 2 === 1) lbCnt /= 2;
+  }
+
+  const matches = {};
+
+  for (let r = lbQualifierRound; r >= 0; r--) {
+    for (let pos = 0; pos < lbTree[r].length; pos++) {
+      const id = lbTree[r][pos];
+      let next = null;
+      if (r < lbQualifierRound) {
+        next = r % 2 === 0 ? lbTree[r + 1][pos] : lbTree[r + 1][Math.floor(pos / 2)];
+      }
+      matches[id] = { id, type: 'LB', r: r + 1, pos, p1: null, p2: null, w: null, next, drop: null };
+    }
+  }
+
+  for (let r = wbQualifierRound; r >= 0; r--) {
+    for (let pos = 0; pos < wbTree[r].length; pos++) {
+      const id = wbTree[r][pos];
+      const next = r === wbQualifierRound ? null : wbTree[r + 1][Math.floor(pos / 2)];
+      let drop = null;
+      if (r === 0) {
+        drop = lbTree[0][Math.floor(pos / 2)];
+      } else {
+        const lbTarget = 2 * r - 1;
+        if (lbTree[lbTarget]) {
+          const count = lbTree[lbTarget].length;
+          const crossPos = (r % 2 === 1) ? (count - 1) - pos : pos;
+          drop = lbTree[lbTarget][crossPos] !== undefined ? lbTree[lbTarget][crossPos] : lbTree[lbTarget][pos];
+        }
+      }
+
+      let p1 = null, p2 = null;
+      if (r === 0) {
+        const s1 = seedOrder[pos * 2], s2 = seedOrder[pos * 2 + 1];
+        p1 = s1 <= N ? `P${s1}` : BYE;
+        p2 = s2 <= N ? `P${s2}` : BYE;
+      }
+
+      matches[id] = { id, type: 'WB', r: r + 1, pos, p1, p2, w: null, next, drop };
+    }
+  }
+
+  return { matches, wbTree, lbTree };
+}
+
+function simulateAllMatches(matches) {
+  resolveByes(matches);
+  let loops = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of Object.keys(matches)) {
+      if (simulateMatch(matches, id)) {
+        resolveByes(matches);
+        changed = true;
+      }
+    }
+    if (++loops > 2000) break;
+  }
+  return loops;
+}
+
+function runHybridTournament(N, knockoutSize = 16) {
+  const errors = [];
+  const entrants = Array.from({ length: N }, (_, i) => `P${i + 1}`);
+  const qualifierHalf = knockoutSize / 2;
+  const label = `Top ${knockoutSize}`;
+
+  if (N <= knockoutSize) {
+    const knockout = generateSingleForEntrants(entrants);
+    const loops = simulateAllMatches(knockout.matches);
+    const gf = knockout.matches[knockout.gfId];
+    if (gf.w !== 'P1') errors.push(`Direct ${label} winner is ${gf.w}, expected P1`);
+    return { N, qualifiers: N, gfWinner: gf.w, errors, loops, qualificationMatches: 0 };
+  }
+
+  const qualification = generateHybridQualificationBracket(N, knockoutSize);
+  const qualificationLoops = simulateAllMatches(qualification.matches);
+  const terminalWinners = Object.values(qualification.matches)
+    .filter(m => m.type === 'WB' && !m.next && m.w && m.w !== BYE)
+    .map(m => m.w)
+    .sort((a, b) => seedNum(a) - seedNum(b));
+  const terminalLosers = Object.values(qualification.matches)
+    .filter(m => m.type === 'LB' && !m.next && m.w && m.w !== BYE)
+    .map(m => m.w)
+    .sort((a, b) => seedNum(a) - seedNum(b));
+
+  if (terminalWinners.length !== qualifierHalf) errors.push(`WB qualifiers=${terminalWinners.length}, expected ${qualifierHalf}`);
+  if (terminalLosers.length !== qualifierHalf) errors.push(`LB qualifiers=${terminalLosers.length}, expected ${qualifierHalf}`);
+
+  const rankedQualifiers = [...terminalWinners, ...terminalLosers];
+  const uniqueQualifiers = new Set(rankedQualifiers);
+  if (uniqueQualifiers.size !== knockoutSize) errors.push(`Unique qualifiers=${uniqueQualifiers.size}, expected ${knockoutSize}`);
+  if (!uniqueQualifiers.has('P1')) errors.push(`Seed P1 did not qualify to ${label}`);
+
+  const unresolved = Object.values(qualification.matches).filter(m =>
+    !m.w && m.p1 && m.p2 && m.p1 !== BYE && m.p2 !== BYE
+  );
+  if (unresolved.length > 0) errors.push(`${unresolved.length} unresolved qualification matches`);
+
+  const knockout = generateSingleForEntrants(rankedQualifiers);
+  const knockoutLoops = simulateAllMatches(knockout.matches);
+  const gf = knockout.matches[knockout.gfId];
+  if (gf.w !== 'P1') errors.push(`${label} winner is ${gf.w}, expected P1`);
+
+  return {
+    N,
+    qualifiers: uniqueQualifiers.size,
+    gfWinner: gf.w,
+    errors,
+    loops: qualificationLoops + knockoutLoops,
+    qualificationMatches: Object.keys(qualification.matches).length,
+  };
+}
+
+function runHybridTournamentWithWildCard(N, wildcardEntrants = 2, knockoutSize = 16) {
+  const errors = [];
+  const qualifierHalf = knockoutSize / 2;
+  const label = `Top ${knockoutSize}`;
+  if (N <= knockoutSize) return { errors: [`Wild Card hybrid test requires more than ${knockoutSize} players`] };
+  if (wildcardEntrants < 2 || wildcardEntrants % 2 !== 0) return { errors: ['Wild Card entrants must be an even number >= 2'] };
+
+  const qualification = generateHybridQualificationBracket(N, knockoutSize);
+  const qualificationLoops = simulateAllMatches(qualification.matches);
+  const terminalWinners = Object.values(qualification.matches)
+    .filter(m => m.type === 'WB' && !m.next && m.w && m.w !== BYE)
+    .map(m => m.w)
+    .sort((a, b) => seedNum(a) - seedNum(b));
+  let terminalLosers = Object.values(qualification.matches)
+    .filter(m => m.type === 'LB' && !m.next && m.w && m.w !== BYE)
+    .map(m => m.w)
+    .sort((a, b) => seedNum(a) - seedNum(b));
+
+  const wildCardWinners = [];
+  for (let i = 0; i < wildcardEntrants; i += 2) {
+    const p1 = `W${i + 1}`;
+    wildCardWinners.push(p1);
+  }
+
+  const playInTargets = [...terminalLosers]
+    .sort((a, b) => seedNum(b) - seedNum(a))
+    .slice(0, wildCardWinners.length);
+  const challenged = new Set(playInTargets);
+  const playInWinners = playInTargets.map((target, index) => {
+    const challenger = wildCardWinners[index];
+    return seedNum(target) <= seedNum(challenger) ? target : challenger;
+  });
+
+  terminalLosers = [
+    ...terminalLosers.filter(p => !challenged.has(p)),
+    ...playInWinners,
+  ].sort((a, b) => seedNum(a) - seedNum(b));
+
+  const rankedQualifiers = [...terminalWinners, ...terminalLosers];
+  const uniqueQualifiers = new Set(rankedQualifiers);
+
+  if (terminalWinners.length !== qualifierHalf) errors.push(`WB qualifiers=${terminalWinners.length}, expected ${qualifierHalf}`);
+  if (terminalLosers.length !== qualifierHalf) errors.push(`LB/play-in qualifiers=${terminalLosers.length}, expected ${qualifierHalf}`);
+  if (uniqueQualifiers.size !== knockoutSize) errors.push(`Unique qualifiers=${uniqueQualifiers.size}, expected ${knockoutSize}`);
+  if (!uniqueQualifiers.has('P1')) errors.push(`Seed P1 did not qualify to ${label} with Wild Card`);
+
+  const knockout = generateSingleForEntrants(rankedQualifiers);
+  const knockoutLoops = simulateAllMatches(knockout.matches);
+  const gf = knockout.matches[knockout.gfId];
+  if (gf.w !== 'P1') errors.push(`${label} winner is ${gf.w}, expected P1`);
+
+  return {
+    N,
+    qualifiers: uniqueQualifiers.size,
+    gfWinner: gf.w,
+    errors,
+    loops: qualificationLoops + knockoutLoops,
+    qualificationMatches: Object.keys(qualification.matches).length,
+    wildCardEntryMatches: wildcardEntrants / 2,
+    playInMatches: playInTargets.length,
+  };
+}
+
 // ── SEED ORDER TESTS ──────────────────────────────────────────
 
 function testSeedOrder() {
@@ -356,6 +591,52 @@ function testSeedOrder() {
   return errors;
 }
 
+function detectLockedSeedConflict(N, lockedSeeds) {
+  const powerOf2 = getNextPowerOf2(N);
+  const seedOrder = getStandardSeedOrder(powerOf2);
+  const locked = new Set(lockedSeeds);
+
+  for (let i = 0; i < seedOrder.length; i += 2) {
+    const s1 = seedOrder[i];
+    const s2 = seedOrder[i + 1];
+    if (locked.has(s1) && locked.has(s2)) {
+      return `${s1}-${s2}`;
+    }
+  }
+
+  return null;
+}
+
+function testLockedSeedProtection() {
+  const errors = [];
+
+  for (let N = 2; N <= 32; N++) {
+    const halfBracket = getNextPowerOf2(N) / 2;
+    for (let k = 1; k <= Math.min(N, halfBracket); k++) {
+      const topSeeds = Array.from({ length: k }, (_, i) => i + 1);
+      const conflict = detectLockedSeedConflict(N, topSeeds);
+      if (conflict) {
+        errors.push(`N=${N}, top ${k} seeds conflict at ${conflict}`);
+      }
+    }
+  }
+
+  const knownConflicts = [
+    { N: 8, seeds: [1, 8], expected: '1-8' },
+    { N: 8, seeds: [4, 5], expected: '4-5' },
+    { N: 10, seeds: [8, 9], expected: '8-9' },
+  ];
+
+  for (const testCase of knownConflicts) {
+    const conflict = detectLockedSeedConflict(testCase.N, testCase.seeds);
+    if (conflict !== testCase.expected) {
+      errors.push(`Expected conflict ${testCase.expected} for N=${testCase.N}, got ${conflict || 'none'}`);
+    }
+  }
+
+  return errors;
+}
+
 // ── RUN ALL TESTS ─────────────────────────────────────────────
 
 console.log('='.repeat(60));
@@ -370,6 +651,15 @@ if (seedErrors.length === 0) {
 } else {
   console.log('    ❌ FAIL:');
   seedErrors.forEach(e => console.log('       ', e));
+}
+
+console.log('\n[1b] Kiểm tra luật bảo vệ hạt giống vòng 1');
+const lockedSeedErrors = testLockedSeedProtection();
+if (lockedSeedErrors.length === 0) {
+  console.log('    ✅ PASS — Top seeds được tách nhánh, seed xung đột được phát hiện');
+} else {
+  console.log('    ❌ FAIL:');
+  lockedSeedErrors.forEach(e => console.log('       ', e));
 }
 
 // Test Double Elimination
@@ -440,9 +730,52 @@ console.log('\n[4] Kiểm tra LB routing chi tiết (N=8, Double Elim)');
   else errors.forEach(e => console.log(`    ❌ ${e}`));
 })();
 
+// Test Hybrid DE qualifier to Top 16
+console.log('\n[5] Hybrid — 2 mạng đến Top 16, sau đó 1 mạng');
+const hybridTop16Cases = [16, 17, 20, 24, 32, 48, 64];
+let hybridTop16AllPass = true;
+for (const N of hybridTop16Cases) {
+  const r = runHybridTournament(N, 16);
+  const pass = r.errors.length === 0;
+  if (!pass) hybridTop16AllPass = false;
+  const tag = pass ? '✅ PASS' : '❌ FAIL';
+  console.log(`    N=${String(N).padEnd(3)} ${tag} | Qualifiers: ${r.qualifiers} | GF Winner: ${r.gfWinner} | Q Matches: ${r.qualificationMatches}`);
+  if (!pass) r.errors.forEach(e => console.log(`           → ${e}`));
+}
+
+console.log('\n[5b] Hybrid 32 — 6 hạt giống + 2 Wild Card play-in');
+const hybridWildCard = runHybridTournamentWithWildCard(32, 2, 16);
+const hybridWildCardPass = hybridWildCard.errors.length === 0;
+console.log(`    N=32  ${hybridWildCardPass ? '✅ PASS' : '❌ FAIL'} | Qualifiers: ${hybridWildCard.qualifiers} | WC Matches: ${hybridWildCard.wildCardEntryMatches} | Play-in: ${hybridWildCard.playInMatches} | GF Winner: ${hybridWildCard.gfWinner}`);
+if (!hybridWildCardPass) hybridWildCard.errors.forEach(e => console.log(`           → ${e}`));
+
+console.log('\n[6] Hybrid — 2 mạng đến Top 8, sau đó 1 mạng');
+const hybridTop8Cases = [8, 9, 16, 17, 20, 24, 32, 48, 64];
+let hybridTop8AllPass = true;
+for (const N of hybridTop8Cases) {
+  const r = runHybridTournament(N, 8);
+  const pass = r.errors.length === 0;
+  if (!pass) hybridTop8AllPass = false;
+  const tag = pass ? '✅ PASS' : '❌ FAIL';
+  console.log(`    N=${String(N).padEnd(3)} ${tag} | Qualifiers: ${r.qualifiers} | GF Winner: ${r.gfWinner} | Q Matches: ${r.qualificationMatches}`);
+  if (!pass) r.errors.forEach(e => console.log(`           → ${e}`));
+}
+
+console.log('\n[6b] Hybrid Top 8 — 32 người + 2 Wild Card play-in');
+const hybridTop8WildCard = runHybridTournamentWithWildCard(32, 2, 8);
+const hybridTop8WildCardPass = hybridTop8WildCard.errors.length === 0;
+console.log(`    N=32  ${hybridTop8WildCardPass ? '✅ PASS' : '❌ FAIL'} | Qualifiers: ${hybridTop8WildCard.qualifiers} | WC Matches: ${hybridTop8WildCard.wildCardEntryMatches} | Play-in: ${hybridTop8WildCard.playInMatches} | GF Winner: ${hybridTop8WildCard.gfWinner}`);
+if (!hybridTop8WildCardPass) hybridTop8WildCard.errors.forEach(e => console.log(`           → ${e}`));
+
+console.log('\n[6c] Hybrid Top 8 — 48 người + 4 Wild Card play-in');
+const hybridTop8FourWildCard = runHybridTournamentWithWildCard(48, 4, 8);
+const hybridTop8FourWildCardPass = hybridTop8FourWildCard.errors.length === 0;
+console.log(`    N=48  ${hybridTop8FourWildCardPass ? '✅ PASS' : '❌ FAIL'} | Qualifiers: ${hybridTop8FourWildCard.qualifiers} | WC Matches: ${hybridTop8FourWildCard.wildCardEntryMatches} | Play-in: ${hybridTop8FourWildCard.playInMatches} | GF Winner: ${hybridTop8FourWildCard.gfWinner}`);
+if (!hybridTop8FourWildCardPass) hybridTop8FourWildCard.errors.forEach(e => console.log(`           → ${e}`));
+
 // Summary
 console.log('\n' + '='.repeat(60));
-const allPass = seedErrors.length === 0 && deAllPass && seAllPass;
+const allPass = seedErrors.length === 0 && lockedSeedErrors.length === 0 && deAllPass && seAllPass && hybridTop16AllPass && hybridWildCardPass && hybridTop8AllPass && hybridTop8WildCardPass && hybridTop8FourWildCardPass;
 if (allPass) {
   console.log('  ✅ TẤT CẢ TESTS ĐỀU PASS');
 } else {

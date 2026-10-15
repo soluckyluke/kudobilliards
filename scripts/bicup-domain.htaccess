@@ -1,0 +1,10 @@
+RewriteEngine On
+
+# Keep certificate renewal challenges on the hosting webroot.
+RewriteRule ^\.well-known/acme-challenge/ - [L]
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://bicup.kudo.net.vn%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{HTTP_HOST} ^bicup\.kudo\.net\.vn(?::[0-9]+)?$ [NC]
+RewriteRule ^(.*)$ http://127.0.0.1:3005/$1 [P,L]

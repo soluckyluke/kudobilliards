@@ -1,0 +1,22 @@
+[Unit]
+Description=BiCup application process manager for user kudo
+After=network.target postgresql.service
+
+[Service]
+Type=forking
+User=kudo
+Group=kudo
+Environment=HOME=/home/kudo
+Environment=PM2_HOME=/home/kudo/.pm2
+Environment=PATH=/home/kudo/.local/node-v24.15.0/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/home/kudo/apps/bicup
+PIDFile=/home/kudo/.pm2/pm2.pid
+ExecStart=/home/kudo/.local/node-v24.15.0/bin/pm2 resurrect
+ExecReload=/home/kudo/.local/node-v24.15.0/bin/pm2 reload all
+ExecStop=/home/kudo/.local/node-v24.15.0/bin/pm2 kill
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

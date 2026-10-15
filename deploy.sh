@@ -3,7 +3,7 @@
 echo "🚀 Bắt đầu quá trình đồng bộ code lên VPS..."
 
 # Sử dụng rsync để copy code (nhanh hơn scp và an toàn hơn vì bỏ qua node_modules, .next, data, .env)
-rsync -avz --exclude 'node_modules' --exclude '.next' --exclude 'data' --exclude '.git' --exclude '.env.local' /Users/soluckyluke/Appsbox/Antigravityprojects/kudobilliards/ root@103.237.144.234:/home/thanhhieu/domains/beta.thanhhieu.com.vn/public_html/
+rsync -avz --exclude 'node_modules' --exclude '.next' --exclude 'data' --exclude '.git' --exclude '.env*' --exclude '.local' --exclude 'backup' --exclude '.playwright-cli' /Users/soluckyluke/Appsbox/Antigravityprojects/kudobilliards/ root@103.237.144.234:/home/thanhhieu/domains/beta.thanhhieu.com.vn/public_html/
 
 echo "✅ Đã đồng bộ code thành công! Đang kết nối SSH để build và restart hệ thống..."
 echo "⚠️ Vui lòng nhập mật khẩu VPS thêm một lần nữa để chạy lệnh build:"

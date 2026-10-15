@@ -30,8 +30,8 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
           Quay lại Bảng điều khiển
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <h1 className="title" style={{ marginBottom: 0 }}>{tournament.name}</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: 0 }}>
+              <h1 className="title kudo-manage-title" style={{ marginBottom: 0 }}>{tournament.name}</h1>
               <span className={`badge badge-${tournament.status}`}>{tournament.status.toUpperCase()}</span>
             </div>
             <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>

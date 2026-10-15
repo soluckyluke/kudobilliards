@@ -59,7 +59,7 @@ export function WildCardModal({ tournamentId, availableLBSlots, format, onClose 
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div style={{
+      <div className="kudo-modal" style={{
         background: 'linear-gradient(135deg, #1e1e2e 0%, #252535 100%)',
         border: '1px solid #3a3a5a',
         borderRadius: '12px',
@@ -69,7 +69,7 @@ export function WildCardModal({ tournamentId, availableLBSlots, format, onClose 
         overflow: 'hidden',
       }}>
         {/* Header */}
-        <div style={{
+        <div className="kudo-modal-head" style={{
           background: 'linear-gradient(90deg, rgba(234,179,8,0.2) 0%, rgba(239,68,68,0.15) 100%)',
           borderBottom: '1px solid rgba(234,179,8,0.3)',
           padding: '1.25rem 1.5rem',
@@ -85,13 +85,14 @@ export function WildCardModal({ tournamentId, availableLBSlots, format, onClose 
           </div>
           <button
             onClick={onClose}
+            className="kudo-icon-btn"
             style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: '0.25rem' }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="kudo-modal-body" style={{ padding: success ? '1.5rem' : '1.5rem 1.5rem 1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
           {/* Success State */}
           {success ? (
@@ -254,55 +255,57 @@ export function WildCardModal({ tournamentId, availableLBSlots, format, onClose 
                 </div>
               )}
 
-              {/* Actions */}
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
-                <button
-                  onClick={onClose}
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    color: '#ccc',
-                    border: '1px solid #3a3a5a',
-                    borderRadius: '8px',
-                    padding: '0.65rem 1.25rem',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  Hủy
-                </button>
-                <button
-                  id="wc-submit-btn"
-                  onClick={handleSubmit}
-                  disabled={!canSubmit || isPending}
-                  style={{
-                    background: canSubmit && !isPending
-                      ? 'linear-gradient(135deg, #eab308 0%, #f97316 100%)'
-                      : 'rgba(255,255,255,0.08)',
-                    color: canSubmit && !isPending ? '#000' : '#555',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0.65rem 1.5rem',
-                    cursor: canSubmit && !isPending ? 'pointer' : 'not-allowed',
-                    fontWeight: 700,
-                    fontSize: '0.9rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {isPending ? 'Đang tạo...' : (
-                    <>
-                      <Swords size={15} />
-                      Tạo Nhánh Wild Card
-                      <ChevronRight size={15} />
-                    </>
-                  )}
-                </button>
-              </div>
             </>
           )}
         </div>
+
+        {!success && (
+        <div className="kudo-modal-foot" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'flex-end', padding: '0.25rem 1.5rem 1.5rem' }}>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              color: '#ccc',
+              border: '1px solid #3a3a5a',
+              borderRadius: '8px',
+              padding: '0.65rem 1.25rem',
+              cursor: 'pointer',
+              fontSize: '0.9rem',
+            }}
+          >
+            Hủy
+          </button>
+          <button
+            id="wc-submit-btn"
+            onClick={handleSubmit}
+            disabled={!canSubmit || isPending}
+            style={{
+              background: canSubmit && !isPending
+                ? 'linear-gradient(135deg, #eab308 0%, #f97316 100%)'
+                : 'rgba(255,255,255,0.08)',
+              color: canSubmit && !isPending ? '#000' : '#555',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '0.65rem 1.5rem',
+              cursor: canSubmit && !isPending ? 'pointer' : 'not-allowed',
+              fontWeight: 700,
+              fontSize: '0.9rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              transition: 'all 0.2s',
+            }}
+          >
+            {isPending ? 'Đang tạo...' : (
+              <>
+                <Swords size={15} />
+                Tạo Nhánh Wild Card
+                <ChevronRight size={15} />
+              </>
+            )}
+          </button>
+        </div>
+        )}
       </div>
     </div>
   );

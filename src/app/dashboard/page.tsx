@@ -36,15 +36,15 @@ export default async function Dashboard() {
   return (
     <div>
       {/* Top bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
         <div>
           <h1 className="title" style={{ marginBottom: '0.2rem' }}>Bảng điều khiển</h1>
           <p className="subtitle" style={{ margin: 0 }}>
             Quản lý giải đấu ({user.role === 'super_admin' ? 'Quyền Admin' : 'Ban Tổ Chức'})
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <div style={{ fontSize: '0.9rem', color: '#ccc' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem 1.5rem', minWidth: 0 }}>
+          <div style={{ fontSize: '0.9rem', color: '#ccc', overflowWrap: 'anywhere', minWidth: 0 }}>
             Xin chào, <strong style={{ color: '#4caf50' }}>{user.email}</strong>
           </div>
           <Link href="/dashboard/profile" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>

@@ -38,7 +38,7 @@ export default async function AdminDashboard() {
     return (
         <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', fontFamily: 'sans-serif', color: '#fff' }}>
             {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div>
                         <h1 className="title" style={{ marginBottom: '0.2rem' }}>Quản Trị Hệ Thống</h1>
@@ -50,8 +50,8 @@ export default async function AdminDashboard() {
                         </span>
                     )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                    <div style={{ fontSize: '0.9rem', color: '#ccc' }}>Xin chào, <strong style={{ color: '#4caf50' }}>{user.email}</strong></div>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem 1.5rem', minWidth: 0 }}>
+                    <div style={{ fontSize: '0.9rem', color: '#ccc', overflowWrap: 'anywhere', minWidth: 0 }}>Xin chào, <strong style={{ color: '#4caf50' }}>{user.email}</strong></div>
                     <Link href="/dashboard" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem', textDecoration: 'none' }}>
                         Vào Trang Tournament
                     </Link>
@@ -62,7 +62,7 @@ export default async function AdminDashboard() {
             </div>
 
             {/* Users section */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem', marginBottom: '2rem' }}>
+            <div className="kudo-two-col" style={{ alignItems: 'stretch', marginBottom: '2rem' }}>
                 <div className="glass-panel" style={{ alignSelf: 'flex-start' }}>
                     <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', fontWeight: 600 }}>Cấp/Tạo Tài Khoản</h2>
                     <CreateUserForm />

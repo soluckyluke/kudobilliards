@@ -75,7 +75,7 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
    }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 2fr', gap: '2rem', alignItems: 'start' }}>
+    <div className="kudo-two-col">
       <div className="glass-panel">
         <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', fontWeight: 600 }}>Thêm cơ thủ</h2>
         <form action={handleAddPlayer} ref={formRef} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -211,10 +211,12 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          zIndex: 100
+          zIndex: 100,
+          padding: '1rem'
         }}>
-           <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e' }}>
-              <h3 style={{ fontSize: '1.2rem', marginBottom: '0.5rem', color: '#fff', fontWeight: 600 }}>Thêm nhanh danh sách</h3>
+           <div className="glass-panel kudo-modal" style={{ width: '100%', maxWidth: '500px', background: '#2e2e2e' }}>
+              <h3 className="kudo-modal-head" style={{ fontSize: '1.2rem', marginBottom: '0.5rem', color: '#fff', fontWeight: 600 }}>Thêm nhanh danh sách</h3>
+              <div className="kudo-modal-body">
               <p style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '0.75rem', lineHeight: 1.5 }}>
                 Mỗi dòng theo định dạng <strong style={{ color: '#fff' }}>Tên,Số điện thoại,Hạng</strong>. Số điện thoại có thể bỏ trống, hạng bắt buộc thuộc A, B, C, D, E, F, G, H, I, K.
               </p>
@@ -232,8 +234,9 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
                  placeholder={'Nguyễn Văn A,0901234567,H\nTrần Văn B,0912345678,I\nLê Văn C,,H'}
                  disabled={isPending}
               />
+              </div>
               
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+              <div className="kudo-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
                  <button className="btn btn-secondary" onClick={() => setShowBulkModal(false)} disabled={isPending}>Hủy</button>
                  <button className="btn btn-primary" onClick={handleBulkSubmit} disabled={isPending || !bulkText.trim()}>
                     {isPending ? 'Đang xử lý...' : 'Xác nhận Thêm'}

@@ -5,6 +5,7 @@ import { updateMatch, startMatch, editMatchResult } from '@/app/actions-match';
 import { useState, useMemo, useEffect } from 'react';
 import { Trophy, Shuffle, AlertTriangle, Clock, Edit2, Users, Check, X, Swords } from 'lucide-react';
 import { WildCardModal } from '@/app/components/WildCardModal';
+import { formatDateTimeVN, formatTimeVN } from '@/lib/datetime';
 
 const SLOT_BASE = 56; // Matching image scaling compactness
 
@@ -918,7 +919,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                  )}
                  <button
                     onClick={() => setShowPlayerList(true)}
-                    className="btn btn-secondary"
+                    className="btn btn-secondary kudo-tap"
                     style={{ padding: '0.25rem 0.75rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.05)', marginLeft: canShuffle ? '0.5rem' : '1rem' }}
                  >
                     <Users size={14} /> Danh sách cơ thủ
@@ -928,7 +929,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                        id="btn-add-wildcard"
                        onClick={() => setShowWildCardModal(true)}
                        disabled={isPending}
-                       className="btn"
+                       className="btn kudo-tap"
                        style={{
                          padding: '0.25rem 0.75rem',
                          fontSize: '0.85rem',
@@ -1018,7 +1019,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       {/* Match Outcome Modal/Bar */}
       {selectedMatch && (
-        <div style={{
+        <div className="kudo-sheet" style={{
           position: 'fixed',
           bottom: 0, left: 0, right: 0,
           background: '#1a1a1a',
@@ -1027,8 +1028,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
           zIndex: 50,
           boxShadow: '0 -4px 10px rgba(0,0,0,0.5)'
         }}>
-          <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', margin: '0 auto', maxWidth: '600px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="container kudo-sheet-inner" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', margin: '0 auto', maxWidth: '600px' }}>
+            <div className="kudo-modal-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: 0 }}>Cập nhật điểm Trận {matchNumbers.get(selectedMatch.id)}</h3>
                 {selectedMatch.table_id && (() => {
@@ -1036,22 +1037,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                   if (!tbl) return null;
                   const isPlaying = selectedMatch.status === 'playing';
 
-                  // Format HH:mm theo giờ VN
-                  const fmtTime = (iso: string | null) => {
-                    if (!iso) return null;
-                    let validIso = iso;
-                    if (!validIso.includes('T') && validIso.includes(' ')) validIso = validIso.replace(' ', 'T');
-                    if (!validIso.endsWith('Z') && !validIso.includes('+')) validIso += 'Z';
-                    return new Date(validIso).toLocaleTimeString('vi-VN', {
-                      timeZone: 'Asia/Ho_Chi_Minh',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false,
-                    });
-                  };
-
-                  const startTime = fmtTime(selectedMatch.started_at);
-                  const endTime   = fmtTime(selectedMatch.ended_at);
+                  const startTime = formatTimeVN(selectedMatch.started_at);
+                  const endTime   = formatTimeVN(selectedMatch.ended_at);
 
                   let timeLabel = '';
                   if (startTime && endTime)   timeLabel = ` · Từ ${startTime} đến ${endTime}`;
@@ -1082,9 +1069,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                   );
                 })()}
               </div>
-              <button className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', background: '#333', color: '#fff', border: '1px solid #555' }} onClick={() => { setSelectedMatch(null); setStartMatchError(null); }}>Đóng</button>
+              <button className="btn btn-secondary kudo-tap" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', background: '#333', color: '#fff', border: '1px solid #555', flexShrink: 0 }} onClick={() => { setSelectedMatch(null); setStartMatchError(null); }}>Đóng</button>
             </div>
             
+            <div className="kudo-modal-body">
             {selectedMatch.status === 'waiting' ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center', padding: '1rem 0' }}>
                    <p style={{ color: '#aaa', fontSize: '0.95rem' }}>Trận đấu chưa bắt đầu. Vui lòng sắp xếp bàn thi đấu.</p>
@@ -1107,7 +1095,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                        {startMatchError}
                      </div>
                    )}
-                   <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+                   <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%' }}>
                       <select 
                          value={selectedTableId} 
                          onChange={(e) => { setSelectedTableId(e.target.value); setStartMatchError(null); }}
@@ -1147,9 +1135,9 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                             />
                         </div>
                     )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
+                    <div className="kudo-score-row">
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <label className="kudo-score-label" style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                            Điểm của 
                            {editingPlayerId === selectedMatch.player1_id ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -1161,17 +1149,17 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                                     onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(selectedMatch.player1_id!)}
                                     style={{ padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem', width: '130px' }}
                                  />
-                                 <button onClick={() => handleSavePlayerName(selectedMatch.player1_id!)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
-                                 <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
+                                 <button onClick={() => handleSavePlayerName(selectedMatch.player1_id!)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
+                                 <button onClick={() => setEditingPlayerId(null)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
                               </div>
                            ) : (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <div className="kudo-score-name" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
                                  <strong style={{color:'#fff', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'}}>
                                     {getPlayer(selectedMatch.player1_id).name}
                                     {renderInlineRank(getPlayer(selectedMatch.player1_id).rank, true)}
                                  </strong>
                                  {!selectedMatch.player1_id?.startsWith('BYE_') && (
-                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player1_id); setEditPlayerName(getPlayer(selectedMatch.player1_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
+                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player1_id); setEditPlayerName(getPlayer(selectedMatch.player1_id).name); }} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
                                        <Edit2 size={14} />
                                     </button>
                                  )}
@@ -1187,7 +1175,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                           min="0"
                         />
                         <button 
-                          className="btn btn-primary" 
+                          className="btn btn-primary kudo-score-confirm" 
                           style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', minHeight: '44px' }}
                           onClick={() => handleSaveResult(selectedMatch.player1_id!)}
                           disabled={isPending || selectedMatch.player1_id?.startsWith('BYE_')}
@@ -1196,10 +1184,10 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                         </button>
                       </div>
                       
-                      <div style={{ fontSize: '1.2rem', fontWeight: 700, color: '#666' }}>VS</div>
+                      <div className="kudo-score-vs" style={{ fontSize: '1.2rem', fontWeight: 700, color: '#666' }}>VS</div>
                       
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <label style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <label className="kudo-score-label" style={{ fontWeight: 500, fontSize: '0.9rem', color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                            Điểm của 
                            {editingPlayerId === selectedMatch.player2_id ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -1211,17 +1199,17 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                                     onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(selectedMatch.player2_id!)}
                                     style={{ padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem', width: '130px' }}
                                  />
-                                 <button onClick={() => handleSavePlayerName(selectedMatch.player2_id!)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
-                                 <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
+                                 <button onClick={() => handleSavePlayerName(selectedMatch.player2_id!)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={16} /></button>
+                                 <button onClick={() => setEditingPlayerId(null)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={16} /></button>
                               </div>
                            ) : (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <div className="kudo-score-name" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
                                  <strong style={{color:'#fff', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'}}>
                                     {getPlayer(selectedMatch.player2_id).name}
                                     {renderInlineRank(getPlayer(selectedMatch.player2_id).rank, true)}
                                  </strong>
                                  {!selectedMatch.player2_id?.startsWith('BYE_') && (
-                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player2_id); setEditPlayerName(getPlayer(selectedMatch.player2_id).name); }} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
+                                    <button onClick={() => { setEditingPlayerId(selectedMatch.player2_id); setEditPlayerName(getPlayer(selectedMatch.player2_id).name); }} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: 0 }} title="Sửa tên">
                                        <Edit2 size={14} />
                                     </button>
                                  )}
@@ -1237,7 +1225,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                           min="0"
                         />
                         <button 
-                          className="btn btn-primary" 
+                          className="btn btn-primary kudo-score-confirm" 
                           style={{ padding: '0.6rem', fontSize: '0.9rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', minHeight: '44px' }}
                           onClick={() => handleSaveResult(selectedMatch.player2_id!)}
                           disabled={isPending || selectedMatch.player2_id?.startsWith('BYE_')}
@@ -1255,12 +1243,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                                 <div key={log.id} style={{ background: '#2a2a2a', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#888', marginBottom: '0.6rem' }}>
                                       <span>
-                                        {(() => {
-                                          let validDate = log.created_at;
-                                          if (!validDate.includes('T') && validDate.includes(' ')) validDate = validDate.replace(' ', 'T');
-                                          if (!validDate.endsWith('Z') && !validDate.includes('+')) validDate += 'Z';
-                                          return new Date(validDate).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-                                        })()}
+                                        {formatDateTimeVN(log.created_at) ?? '—'}
                                       </span>
                                    </div>
                                    <div style={{ color: '#ddd', marginBottom: '0.4rem' }}>Lý do: <strong style={{color:'#fff'}}>{log.reason}</strong></div>
@@ -1274,6 +1257,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                     )}
                 </div>
             )}
+            </div>
           </div>
         </div>
       )}
@@ -1292,7 +1276,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
              <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                    <h3 style={{ fontSize: '1.2rem', color: '#fff', fontWeight: 600, margin: 0 }}>Danh sách cơ thủ ({players.filter(p => !p.id.startsWith('BYE_')).length})</h3>
-                   <button onClick={() => setShowPlayerList(false)} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer' }}><X size={20} /></button>
+                   <button onClick={() => setShowPlayerList(false)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer' }}><X size={20} /></button>
                 </div>
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', overflowY: 'auto', paddingRight: '0.5rem', flex: 1 }}>
@@ -1308,8 +1292,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                                   onKeyDown={e => e.key === 'Enter' && handleSavePlayerName(p.id)}
                                   style={{ flex: 1, padding: '0.4rem', borderRadius: '4px', border: '1px solid #555', background: '#222', color: '#fff', fontSize: '0.9rem' }}
                                />
-                               <button onClick={() => handleSavePlayerName(p.id)} style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={18} /></button>
-                               <button onClick={() => setEditingPlayerId(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={18} /></button>
+                               <button onClick={() => handleSavePlayerName(p.id)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#4CAF50', cursor: 'pointer', padding: '0.2rem' }}><Check size={18} /></button>
+                               <button onClick={() => setEditingPlayerId(null)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' }}><X size={18} /></button>
                             </div>
                          ) : (
                             <>
@@ -1335,6 +1319,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                                </div>
                                <button 
                                   onClick={() => { setEditingPlayerId(p.id); setEditPlayerName(p.name); }} 
+                                  className="kudo-icon-btn"
                                   style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', padding: '0.2rem' }} 
                                   title="Sửa tên"
                                >

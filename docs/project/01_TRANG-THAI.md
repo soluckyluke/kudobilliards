@@ -5,7 +5,7 @@
 ## 1. Tóm tắt 30 giây
 - Sản phẩm: web app tổ chức giải billiards cho CLB/BTC, hướng SaaS (Free 3 giải / VIP 299.000đ/tháng).
 - Online: https://bicup.kudo.net.vn – đang có người dùng thật.
-- Local ↔ online: ĐỒNG BỘ (79/79 file giống từng byte, kiểm tra SSH 15/10).
+- Local ↔ online: ĐỒNG BỘ (85/85 file giống từng byte sau deploy FIX-1 lúc 16:07 UTC 15/10; local có thêm src/.DS_Store – bỏ qua).
 - Việc kế tiếp đề xuất: P0 an toàn production → P1 lưu code vào git + test bracket (02_LO-TRINH-SAAS).
 
 ## 2. Bản đồ hệ thống
@@ -25,6 +25,8 @@ users 4 · tournaments 10 · player_profiles 312 · players 216 · tables 88 · 
 Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
 
 ## 4. Đã xong gần đây
+- 15/10 16:07 UTC: DEPLOY FIX-1 (a1bc693) – ẩn SĐT/owner_id trang khán giả + TV, TV chỉ chủ giải/super admin, getMatchAudits khóa quyền, trang chủ ẩn giải nháp (A01 A21 A22 A26). Kiểm tra: 10/10 giải SĐT=0 (trước: svhn 36, c6ea70d5 21), owner_id=0, 2 giải nháp không còn trên trang chủ, TV khách → 307; 3 trang 200, API 401/405, dữ liệu không đổi. Backup pre-deploy-20261015T160533Z; bản cũ /home/kudo/apps/prev-20261015T160533Z (rollback 1 lệnh).
+- 15/10: AUDIT (Claude Code) – 28 mục, docs/project/AUDIT-2026-10-15.md.
 - 05–10/06: Claude Code (Sonnet 4.6) – 17 commit: bảo mật, bracket, landing, đăng ký, VIP panel, podium.
 - 08–10/2026: hardening bảo mật, Next 16.3.3, PostgreSQL (CHƯA commit).
 - 12–13/10: SQLite → PostgreSQL, test tích hợp 16/24/32 người, phát hành c6d142b8….
@@ -35,13 +37,12 @@ Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
 ## 5. Đang dở dang
 - Anh An quyết 15/10: KHÔNG đẩy code lên GitHub (đã chặn git push trong .claude/settings.json). Git chỉ dùng làm lịch sử phiên bản trên máy Mac.
 - Backup về máy Mac: script scripts/backup-to-mac.sh đã viết, chờ anh cấp quyền thư mục KudoBilliards_Backups để chạy lần đầu.
-- Lệnh #2: Claude Code rà lỗi toàn bộ (chỉ đọc) → docs/project/AUDIT-2026-10-15.md.
 
 ## 6. Việc tiếp theo (chờ anh An duyệt)
 1. P0-1 Đổi/xóa super admin mặc định trên production.
 2. P0-2 Đăng ký lại Telegram webhook cho domain mới.
-3. P0-3 Header HSTS.
-4. P1-1 Commit toàn bộ code vào git (commit cuối 10/06/2026, ~60 file chưa commit).
+3. P0-3 Header HSTS + A05 nâng Next.js (gộp 1 lần deploy).
+4. FIX-2 theo AUDIT: A06 + A03 + A09 → A02 (sửa kết quả an toàn), rồi A04 VIP hết hạn, A07 giới hạn Free.
 
 ## 7. Rủi ro đã biết
 - 🔴 Super admin production vẫn là superadmin@billiards.com / admin123; repo GitHub soluckyluke/kudobilliards đang CÔNG KHAI và có sẵn mật khẩu này trong src/lib/db.ts. Anh An hoãn đổi (15/10).

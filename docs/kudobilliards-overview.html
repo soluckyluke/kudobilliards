@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KudoBilliards - Bản mô tả dễ hiểu</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(255,255,255,.10);
+      --cyan: #0ea5e9;
+      --cyan-2: #60a5fa;
+      --green: #10b981;
+      --green-2: #34d399;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #a78bfa;
+      --card-radius: 18px;
+      --shadow: 0 22px 80px rgba(0,0,0,.35);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 8%, rgba(14,165,233,.16), transparent 30%),
+        radial-gradient(circle at 88% 20%, rgba(16,185,129,.13), transparent 26%),
+        linear-gradient(180deg, #0b1120 0%, #0f172a 58%, #08111f 100%);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin: -32px -20px 36px;
+      padding: 16px 20px;
+      background: rgba(11,17,32,.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: -.02em; }
+    .brand-mark { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--cyan-2); box-shadow: 0 0 0 4px rgba(96,165,250,.12); }
+    .brand span:last-child { background: linear-gradient(135deg, #60a5fa, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .nav { display: flex; gap: 14px; flex-wrap: wrap; justify-content: flex-end; color: var(--muted); font-size: 13px; }
+    .nav a { padding: 7px 10px; border: 1px solid transparent; border-radius: 999px; }
+    .nav a:hover { border-color: var(--line); color: var(--ink); background: rgba(255,255,255,.04); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr);
+      gap: 28px;
+      align-items: stretch;
+      margin-bottom: 28px;
+    }
+    .hero-main, .hero-side, .card, .lane, .roadmap-card {
+      border: 1px solid var(--line);
+      background: rgba(30,41,59,.70);
+      box-shadow: var(--shadow);
+      border-radius: var(--card-radius);
+    }
+    .hero-main { padding: 36px; position: relative; overflow: hidden; }
+    .hero-main::after {
+      content: "";
+      position: absolute;
+      inset: auto -90px -120px auto;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 34%, rgba(52,211,153,.62), rgba(14,165,233,.10) 55%, transparent 72%);
+      filter: blur(2px);
+      opacity: .58;
+    }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--cyan-2); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+    .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 18px rgba(16,185,129,.8); }
+    h1 { margin: 14px 0 16px; font-size: clamp(34px, 5vw, 62px); line-height: 1.02; letter-spacing: -.055em; max-width: 850px; }
+    .lead { color: #cbd5e1; font-size: clamp(17px, 2vw, 21px); max-width: 760px; margin: 0 0 26px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.05);
+    }
+    .pill.primary { background: var(--cyan); border-color: rgba(14,165,233,.55); }
+    .pill.green { color: #d1fae5; border-color: rgba(16,185,129,.35); background: rgba(16,185,129,.12); }
+
+    .hero-side { padding: 24px; display: grid; gap: 14px; }
+    .snapshot { display: grid; grid-template-columns: 58px 1fr; gap: 14px; align-items: start; padding: 14px; background: rgba(15,23,42,.62); border: 1px solid var(--line); border-radius: 14px; }
+    .num { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; font-weight: 950; color: white; background: linear-gradient(135deg, rgba(14,165,233,.9), rgba(16,185,129,.75)); }
+    .snapshot b { display: block; line-height: 1.25; margin-bottom: 4px; }
+    .snapshot p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .section { margin-top: 48px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 18px; }
+    .section h2 { margin: 0; font-size: clamp(26px, 3vw, 38px); line-height: 1.12; letter-spacing: -.035em; }
+    .section-note { margin: 0; color: var(--muted); max-width: 560px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { padding: 22px; box-shadow: none; }
+    .card h3 { margin: 0 0 10px; font-size: 20px; line-height: 1.25; }
+    .card p { margin: 0; color: var(--muted); }
+    .tag { display: inline-flex; margin-bottom: 12px; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: #bfdbfe; background: rgba(14,165,233,.12); border: 1px solid rgba(14,165,233,.25); }
+    .tag.green { color: #bbf7d0; background: rgba(16,185,129,.11); border-color: rgba(16,185,129,.25); }
+    .tag.amber { color: #fde68a; background: rgba(245,158,11,.11); border-color: rgba(245,158,11,.25); }
+    .tag.red { color: #fecaca; background: rgba(239,68,68,.11); border-color: rgba(239,68,68,.25); }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap: 12px;
+      counter-reset: flow;
+    }
+    .flow-step { position: relative; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: rgba(15,23,42,.62); min-height: 160px; }
+    .flow-step::before { counter-increment: flow; content: counter(flow); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cyan); font-weight: 900; margin-bottom: 12px; }
+    .flow-step h3 { margin: 0 0 8px; font-size: 16px; line-height: 1.25; }
+    .flow-step p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .lane { padding: 20px; box-shadow: none; }
+    .lane h3 { margin: 0 0 14px; color: #e0f2fe; }
+    .box { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(15,23,42,.72); margin: 10px 0; color: #dbeafe; font-weight: 700; }
+    .box small { display: block; margin-top: 3px; color: var(--muted); font-weight: 500; }
+    .center-lane { border-color: rgba(16,185,129,.32); background: linear-gradient(180deg, rgba(16,185,129,.12), rgba(30,41,59,.70)); }
+    .arrow { text-align: center; color: var(--green-2); font-weight: 900; margin: 8px 0; }
+
+    .matrix { overflow: hidden; border: 1px solid var(--line); border-radius: var(--card-radius); background: rgba(30,41,59,.70); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: #bfdbfe; background: rgba(15,23,42,.74); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+    td { color: #cbd5e1; }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { color: white; font-weight: 800; }
+
+    .roadmap { display: grid; gap: 14px; }
+    .roadmap-card { display: grid; grid-template-columns: 180px 1fr; gap: 18px; padding: 20px; box-shadow: none; }
+    .phase { font-weight: 950; color: white; }
+    .phase small { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; }
+    .checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: #cbd5e1; }
+    .checks li { position: relative; padding-left: 24px; }
+    .checks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green-2); font-weight: 900; }
+    .checks.warning li::before { content: "!"; color: var(--amber); }
+
+    .risk-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .risk { border-left: 4px solid var(--amber); }
+    .good { border-left: 4px solid var(--green); }
+
+    .footer-note { margin-top: 42px; padding: 18px 20px; color: var(--muted); border: 1px solid var(--line); border-radius: 16px; background: rgba(15,23,42,.62); font-size: 14px; }
+    code { color: #bae6fd; background: rgba(14,165,233,.10); padding: 2px 6px; border-radius: 6px; }
+
+    @media (max-width: 980px) {
+      .hero, .architecture, .risk-wrap { grid-template-columns: 1fr; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr 1fr; }
+      .flow { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 680px) {
+      .topbar-inner, .section-head { align-items: flex-start; flex-direction: column; }
+      .nav { justify-content: flex-start; }
+      .hero-main { padding: 24px; }
+      .grid-3, .grid-2, .flow { grid-template-columns: 1fr; }
+      .roadmap-card { grid-template-columns: 1fr; }
+      th, td { padding: 12px; font-size: 14px; }
+      .matrix { overflow-x: auto; }
+      table { min-width: 720px; }
+    }
+
+    @media print {
+      body { background: white; color: #0f172a; }
+      .topbar { position: static; background: white; }
+      .hero-main, .hero-side, .card, .lane, .roadmap-card, .matrix, .footer-note { box-shadow: none; background: white; color: #0f172a; border-color: #d4d4d8; }
+      .nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="KudoBilliards overview"><i class="brand-mark"></i><span>KudoBilliards</span></a>
+      <nav class="nav" aria-label="Mục lục">
+        <a href="#product">Sản phẩm</a>
+        <a href="#flow">Luồng vận hành</a>
+        <a href="#architecture">Kiến trúc</a>
+        <a href="#roadmap">Lộ trình</a>
+        <a href="#risks">Rủi ro</a>
+      </nav>
+    </div>
+  </div>
+
+  <main id="top" class="page">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-main">
+        <div class="eyebrow">Bản đọc nhanh cho chủ dự án / dev mới</div>
+        <h1 id="hero-title">KudoBilliards là phần mềm tổ chức giải billiards cho CLB và ban tổ chức.</h1>
+        <p class="lead">Dự án đang ở giai đoạn prototype / early SaaS: đã có lõi nghiệp vụ bracket khá sâu, public view, TV board, dashboard, super admin và quy trình VIP qua VietQR + Telegram.</p>
+        <div class="hero-actions">
+          <span class="pill primary">Next.js 16 + React 19</span>
+          <span class="pill green">SQLite local</span>
+          <span class="pill">JWT + httpOnly cookie</span>
+          <span class="pill">Telegram Bot</span>
+        </div>
+      </div>
+      <aside class="hero-side" aria-label="Tóm tắt nhanh">
+        <div class="snapshot"><div class="num">89</div><div><b>File chính</b><p>Không tính .git, .next, output, backup, node_modules.</p></div></div>
+        <div class="snapshot"><div class="num">≈11k</div><div><b>Dòng code / tài liệu</b><p>Phần lớn nằm ở TS/TSX; bracket logic là phần phức tạp nhất.</p></div></div>
+        <div class="snapshot"><div class="num">4</div><div><b>Thể lệ giải</b><p>1 mạng, 2 mạng, 2 mạng đến Top 8, 2 mạng đến Top 16.</p></div></div>
+        <div class="snapshot"><div class="num">VIP</div><div><b>Hướng SaaS</b><p>Free/VIP, CLB profile, VietQR, Telegram approval.</p></div></div>
+      </aside>
+    </section>
+
+    <section id="product" class="section">
+      <div class="section-head">
+        <h2>Dự án giải quyết việc gì?</h2>
+        <p class="section-note">Thay vì BTC phải tự kẻ nhánh, tự ghi điểm, tự cập nhật kết quả, hệ thống gom mọi thứ vào một workflow online.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card"><span class="tag">Cho BTC</span><h3>Tạo và điều hành giải</h3><p>Tạo giải, nhập cơ thủ, xếp seed, tạo sơ đồ, bắt đầu trận, chọn bàn, nhập điểm và sửa kết quả có lý do.</p></article>
+        <article class="card"><span class="tag green">Cho khán giả</span><h3>Xem giải công khai</h3><p>Khán giả vào public link để xem thông tin giải, danh sách cơ thủ, sơ đồ, trạng thái live và top kết quả.</p></article>
+        <article class="card"><span class="tag amber">Cho CLB</span><h3>Vận hành như SaaS</h3><p>CLB có tài khoản, profile, slug công khai, giới hạn Free, nâng cấp VIP bằng VietQR và duyệt thủ công.</p></article>
+      </div>
+    </section>
+
+    <section id="flow" class="section">
+      <div class="section-head">
+        <h2>Luồng vận hành dễ hiểu</h2>
+        <p class="section-note">Nếu nhìn như một ngày tổ chức giải, hệ thống chạy theo 5 bước chính.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-step"><h3>Tạo giải</h3><p>Organizer nhập tên giải, số bàn, thể lệ, ảnh thumbnail và số suất Wild Card nếu có.</p></div>
+        <div class="flow-step"><h3>Nhập cơ thủ</h3><p>Thêm từng người hoặc paste danh sách. Mỗi cơ thủ có tên, SĐT tùy chọn, hạng và seed.</p></div>
+        <div class="flow-step"><h3>Tạo bracket</h3><p>Hệ thống tự xếp nhánh, xử lý BYE, chia winners / losers / knockout tùy thể lệ.</p></div>
+        <div class="flow-step"><h3>Chạy trận</h3><p>BTC bắt đầu trận, hệ thống gán bàn, nhập điểm, đưa người thắng/thua sang nhánh tiếp theo.</p></div>
+        <div class="flow-step"><h3>Công bố kết quả</h3><p>Public view và TV board cập nhật cho khán giả; khi kết thúc có podium và danh sách top.</p></div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="section-head">
+        <h2>Kiến trúc nhìn từ trên xuống</h2>
+        <p class="section-note">Codebase nhỏ-vừa nhưng có nhiều nghiệp vụ domain-specific ở bracket và match progression.</p>
+      </div>
+      <div class="architecture">
+        <div class="lane">
+          <h3>Giao diện người dùng</h3>
+          <div class="box">Trang chủ <small>Marketing + 8 giải gần đây</small></div>
+          <div class="box">Dashboard <small>Tạo / quản lý giải</small></div>
+          <div class="box">Tournament Admin <small>Điều hành bracket và trận đấu</small></div>
+          <div class="box">Public View / TV Board <small>Khán giả và màn hình lớn</small></div>
+        </div>
+        <div class="lane center-lane">
+          <h3>Lõi nghiệp vụ</h3>
+          <div class="box">Server Actions <small>actions.ts, actions-match.ts</small></div>
+          <div class="arrow">↓</div>
+          <div class="box">Bracket Engine hiện tại <small>Single, Double, Hybrid, BYE, Wild Card</small></div>
+          <div class="arrow">↓</div>
+          <div class="box">Auth + Security <small>JWT, ownership, same-origin, webhook secret</small></div>
+        </div>
+        <div class="lane">
+          <h3>Dữ liệu / tích hợp</h3>
+          <div class="box">SQLite <small>tournaments, players, matches, users...</small></div>
+          <div class="box">VietQR <small>Thanh toán thủ công</small></div>
+          <div class="box">Telegram Bot <small>Thông báo và duyệt VIP</small></div>
+          <div class="box">Public assets <small>thumbnail, podium icons, default images</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Các module quan trọng</h2>
+        <p class="section-note">Bảng này giúp biết nên đọc file nào khi muốn sửa từng phần.</p>
+      </div>
+      <div class="matrix">
+        <table>
+          <thead><tr><th>Khu vực</th><th>File chính</th><th>Vai trò</th></tr></thead>
+          <tbody>
+            <tr><td>Schema DB</td><td><code>src/lib/db.ts</code></td><td>Tạo bảng, migration nhẹ, user, giải, cơ thủ, match, VIP, wildcard.</td></tr>
+            <tr><td>Auth</td><td><code>src/lib/auth.ts</code>, <code>src/lib/session.ts</code></td><td>Login, logout, hash password, JWT, cookie và rate limit login.</td></tr>
+            <tr><td>Route guard</td><td><code>src/proxy.ts</code></td><td>Chặn route cần đăng nhập; phân quyền admin; thay cho middleware.ts ở Next 16.</td></tr>
+            <tr><td>Bracket / Tournament</td><td><code>src/app/actions.ts</code></td><td>Tạo giải, thêm cơ thủ, seed, generate bracket, wildcard, public data.</td></tr>
+            <tr><td>Match flow</td><td><code>src/app/actions-match.ts</code></td><td>Bắt đầu trận, nhập điểm, sửa kết quả, audit, cập nhật Elo, đẩy nhánh.</td></tr>
+            <tr><td>Admin / VIP</td><td><code>src/app/admin/actions.ts</code>, <code>src/app/api/*</code></td><td>Quản lý user, duyệt VIP, Telegram webhook, setup/test Telegram.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Trạng thái hiện tại</h2>
+        <p class="section-note">Dự án đã có nhiều tính năng chạy được, nhưng còn cần ổn định kỹ thuật trước khi mở rộng mạnh.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card good"><span class="tag green">Đã tốt</span><h3>Core sản phẩm đã hình thành</h3><p>Organizer tạo giải, cơ thủ, bracket, match, public view, TV board, podium, admin và VIP đều đã có nền tảng.</p></article>
+        <article class="card risk"><span class="tag amber">Cần chú ý</span><h3>Bracket logic đang khó bảo trì</h3><p>Nghiệp vụ bracket nằm nhiều trong server actions; nên tách thành module/testable service để tránh lỗi khi thêm thể lệ.</p></article>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section">
+      <div class="section-head">
+        <h2>Lộ trình đề xuất</h2>
+        <p class="section-note">Sắp theo thứ tự nên làm để biến prototype thành sản phẩm vận hành ổn định.</p>
+      </div>
+      <div class="roadmap">
+        <article class="roadmap-card">
+          <div class="phase">P0 - Khóa an toàn production<small>Làm trước khi đưa online nghiêm túc</small></div>
+          <ul class="checks warning"><li>Đổi/xóa super admin mặc định.</li><li>Đảm bảo HTTPS, AUTH_SECRET và TELEGRAM_WEBHOOK_SECRET đủ mạnh.</li><li>Gọi lại setup webhook sau deploy.</li><li>Không public DB, env, backup.</li></ul>
+        </article>
+        <article class="roadmap-card">
+          <div class="phase">P1 - Ổn định codebase<small>Giảm rủi ro khi sửa tiếp</small></div>
+          <ul class="checks"><li>Commit hoặc stash worktree hiện tại.</li><li>Tách bracket logic khỏi actions.ts.</li><li>Thêm unit tests cho 16/24/32/48 người, BYE, Wild Card, hybrid.</li><li>Dọn lint và debug scripts.</li></ul>
+        </article>
+        <article class="roadmap-card">
+          <div class="phase">P2 - Hoàn thiện tài khoản<small>Cho người dùng thật</small></div>
+          <ul class="checks"><li>Thêm đổi mật khẩu.</li><li>Thêm reset password.</li><li>Audit log rộng hơn cho admin actions.</li><li>Rate limit bền vững bằng DB hoặc Redis.</li></ul>
+        </article>
+        <article class="roadmap-card">
+          <div class="phase">P3 - Mở rộng SaaS<small>Khi có nhiều CLB / nhiều người dùng</small></div>
+          <ul class="checks"><li>Cân nhắc chuyển PostgreSQL.</li><li>Chuẩn hóa subscription/billing.</li><li>Ranking cơ thủ xuyên giải.</li><li>Dashboard analytics cho CLB.</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="risks" class="section">
+      <div class="section-head">
+        <h2>Rủi ro chính cần nhớ</h2>
+        <p class="section-note">Đây là các điểm dễ gây lỗi hoặc cản trở khi dự án lớn lên.</p>
+      </div>
+      <div class="risk-wrap">
+        <article class="card risk"><span class="tag amber">Kỹ thuật</span><h3>Nợ kỹ thuật</h3><p>Lint toàn repo chưa sạch; nhiều thay đổi chưa commit; bracket và match progression cần test tự động.</p></article>
+        <article class="card risk"><span class="tag amber">Vận hành</span><h3>SQLite và rate limit in-memory</h3><p>Ổn cho single VPS/prototype, nhưng chưa phù hợp multi-instance hoặc SaaS nhiều khách hàng.</p></article>
+        <article class="card risk"><span class="tag red">Bảo mật</span><h3>Account lifecycle còn thiếu</h3><p>Chưa có reset/change password chính thức; CSP vẫn còn unsafe-inline/unsafe-eval; backup cần phân quyền/mã hóa.</p></article>
+        <article class="card good"><span class="tag green">Lợi thế</span><h3>Domain logic đã có giá trị</h3><p>Phần khó nhất là điều hành giải và bracket đã được xây khá sâu; nếu test hóa được thì nền sản phẩm tốt.</p></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Kết luận một câu</h2>
+      </div>
+      <div class="card">
+        <p style="font-size:20px;color:#e2e8f0;margin:0"><strong>KudoBilliards đã vượt mức demo UI:</strong> đây là một early SaaS cho tổ chức giải billiards, có core nghiệp vụ thật; việc quan trọng tiếp theo là ổn định kỹ thuật, test bracket, bảo mật production và chuẩn hóa hướng SaaS.</p>
+      </div>
+    </section>
+
+    <p class="footer-note">Nguồn tổng hợp: <code>README.md</code>, <code>hdsd.md</code>, <code>docs/HANDOFF_2026-08-27.md</code>, <code>docs/SECURITY_AUDIT_2026-08-27.md</code> và các file source chính trong <code>src/app</code>, <code>src/lib</code>. File này là bản diễn giải để đọc nhanh, không thay thế tài liệu kỹ thuật chi tiết.</p>
+  </main>
+</body>
+</html>

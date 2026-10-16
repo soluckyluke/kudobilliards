@@ -4,8 +4,8 @@
 
 ## 1. Tóm tắt 30 giây
 - Sản phẩm: web app tổ chức giải billiards cho CLB/BTC, hướng SaaS (Free 3 giải / VIP 299.000đ/tháng).
-- Online: https://bicup.kudo.net.vn – có người dùng thật. Bản đang chạy: commit 05ad52f (UI-HOTFIX), deploy 20261015T175833Z.
-- Local ↔ online: KHỚP 86/86 file từng byte (local dư src/.DS_Store – bỏ qua). Git sạch sau commit kết thúc phiên; không push (anh An chặn).
+- Online: https://bicup.kudo.net.vn – có người dùng thật. Bản đang chạy: commit 924fd48 (FEAT-1), deploy 20261016T031044Z.
+- Local ↔ online: KHỚP 90/90 file từng byte (local dư src/.DS_Store – bỏ qua). Không push (anh An chặn).
 - Phiên này: commit toàn bộ code (P1-1) → AUDIT 28 lỗi → FIX-1 ẩn SĐT (deploy) → RESPONSIVE 13 lỗi → UI-1 điện thoại BTC/trọng tài (deploy) → UI-HOTFIX cột Hạng (deploy).
 - Việc kế tiếp: UI-2 (trang khán giả trên điện thoại) – xem mục 6.
 
@@ -17,7 +17,7 @@
 | VPS | 103.237.144.234 · AlmaLinux 9.7 · DirectAdmin :2222 |
 | User chạy app | kudo (SSH bật, /bin/bash) – Claude chỉ dùng user này |
 | App online | /home/kudo/apps/bicup · PM2 `bicup` · cổng 3005 · Node 24.15.0 (/home/kudo/.local/node-v24.15.0/bin) |
-| Bản cũ để rollback | /home/kudo/apps/prev-20261015T175833Z (UI-1) · prev-20261015T173931Z (FIX-1) · prev-20261015T160533Z (trước FIX-1, còn lộ SĐT – chờ xóa) |
+| Bản cũ để rollback | /home/kudo/apps/prev-20261016T031044Z (UI-HOTFIX) · prev-20261015T175833Z (UI-1) · prev-20261015T173931Z (FIX-1) · prev-20261015T160533Z (trước FIX-1, còn lộ SĐT) – 4 bản, chờ anh An duyệt xóa 2 bản cũ nhất |
 | Database prod | PostgreSQL 13.23, db kudobilliards, user kudo_app, 127.0.0.1:5432 |
 | Database local | PostgreSQL 16, cổng 5436, db kudobilliards_local (.local/postgres) – KHÔNG nối prod. Local có 9 giải (khác snapshot 8 giải → test-postgres.js dừng ở bước kiểm migration) |
 | Backup prod | bash scripts/backup-kudo-project.sh → /home/kudo/backups/bicup/<UTC>; mới nhất pre-deploy-20261015T175833Z |
@@ -28,7 +28,8 @@
 users 4 · tournaments 10 · player_profiles 312 · players 216 · tables 88 · wildcard_groups 4 · matches 454 · match_audits 6 · vip_requests 0.
 Không đổi suốt 3 lần deploy hôm 15/10. Mốc 13/10: 8 giải, 184 lượt cơ thủ, 399 trận.
 
-## 4. Đã xong gần đây (15/10/2026)
+## 4. Đã xong gần đây (15–16/10/2026)
+- **FEAT-1** (924fd48, deploy 20261016T031044Z): thời gian diễn ra + địa điểm giải, nhiều cơ sở CLB (bảng club_venues + tournaments.starts_at/ends_at/venue_id, migration chỉ thêm, tự chạy khi app khởi động). Local: migration chạy 2 lần trên bản sao không lỗi, số dòng không đổi; múi giờ 19:00 VN → 12:00Z đúng với TZ=UTC và TZ=Asia/Ho_Chi_Minh; 18/18 quy tắc; hiển thị 26/26; 0 SĐT/owner_id/email. Production: build thử với DATABASE_URL giả (không chạm DB); sau hoán đổi có club_venues (0 dòng) + 3 cột, 9 bảng cũ không đổi, 10/10 giải hiện "Chưa cập nhật lịch" + địa chỉ cơ sở chính, 10/10 trang khán giả 0 SĐT/owner_id/email, đo responsive 16 + 72 lượt không xấu hơn, 0 lỗi JS, log không lỗi migration.
 - **UI-HOTFIX** (05ad52f, deploy 20261015T175833Z): danh sách cơ thủ trang khán giả – cột Hạng trên điện thoại 0% → 100% số dòng nằm trong màn hình (72/72 phép đo, 3 giải svhn/c6ea70d5/515c58c3 × 12 cấu hình). PC/iPad giữ nguyên vị trí cột; ảnh khác 0–0,06%. 0 lỗi JS.
   - SỰ CỐ lúc deploy: Claude lỡ chạy lại script hoán đổi lần 2 (chạy nền) → thư mục bicup bị chuyển vào prev-20261015T175833Z/bicup ~30 giây (app vẫn trả 200). Đã chuyển về + restart; Bước 6 chạy lại đạt. Cowork kiểm tra độc lập: VPS đúng cấu trúc, PM2 lưu đúng thư mục, 86/86 file khớp, dữ liệu không đổi. Cowork đã thêm chốt chặn vào Bước 5 của .claude/skills/kudo-deploy/SKILL.md.
 - **UI-1** (ac62b3c, deploy 20261015T173931Z): giao diện điện thoại cho BTC/trọng tài – R01 R02 R04 R06 R09 R10 R11. Đo 446 lượt trước/sau: tràn ngang trang nháp/admin 588px → 0; cửa sổ bật lên nút khuất 20 → 0, nút chính ngoài màn 27 → 0; ô nhập < 16px 1.562 → 0; "Invalid Date" → giờ VN đúng (15:52 15/10/2026 cho 2026-10-15T08:52:59.121Z). Bấm thật ở 320/375/xoay ngang: lưu sửa kết quả 4/4, đóng cửa sổ 4/4. Production sau deploy: 24 lượt đo không xấu hơn, 0 lỗi JS.
@@ -54,7 +55,8 @@ Không đổi suốt 3 lần deploy hôm 15/10. Mốc 13/10: 8 giải, 184 lư�
 5. **UI-3** – TV 4K hiển thị nhỏ (R13), tên dài bị cắt ở podium TV (R14).
 
 ## 7. Rủi ro đã biết
-- VPS giữ 3 thư mục prev-* (~676 MB mỗi cái); prev-20261015T160533Z là bản còn lộ SĐT – chờ anh An đồng ý xóa.
+- VPS giữ 4 thư mục prev-* (~676 MB mỗi cái); đề xuất xóa prev-20261015T160533Z (còn lộ SĐT) + prev-20261015T173931Z – chờ anh An đồng ý.
+- Giải cũ (10 giải production) chưa có lịch: hiện "Chưa cập nhật lịch" đến khi chủ giải bấm "Sửa lịch & địa điểm".
 - 🔴 Super admin production vẫn là superadmin@billiards.com / admin123; repo GitHub cũ (công khai) có mật khẩu này trong src/lib/db.ts. Anh An hoãn đổi (#8).
 - Next.js 16.3.3 có lỗ hổng đã công bố (A05) – chưa nâng.
 - AUTH_SECRET cũ lộ trong lịch sử git (87fba94): production không dùng mã này.

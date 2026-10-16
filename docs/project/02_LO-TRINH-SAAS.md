@@ -1,11 +1,11 @@
 # 02 · LỘ TRÌNH SẢN PHẨM SaaS – KudoBilliards / BiCup
 
-> BẢN GỐC · Cập nhật 2026-10-16. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng.
+> BẢN GỐC · Cập nhật 2026-10-16 (kết thúc phiên). ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng.
 
 ## 1. Định vị
 - Khách trả tiền: chủ CLB / BTC giải billiards tại Việt Nam. Người dùng phụ: khán giả, cơ thủ.
 - Giá trị lõi: tạo giải → xếp nhánh tự động → chạy trận → công bố kết quả, không kẻ tay.
-- Gói: Free (tối đa 3 giải, không TV board) · VIP 299.000đ/tháng. Thu tiền: VietQR → Telegram → duyệt tay.
+- Gói: Free (hiện code 3 giải; **đã chốt 16/10: 5 giải trọn đời**, giải Đang ghi danh bị xóa không tính – làm ở SAAS-1; không TV board) · VIP 299.000đ/tháng (**đã chốt: hết hạn 30 ngày, nhắc trước 3 ngày** – SAAS-1). Thu tiền: VietQR → Telegram → duyệt tay.
 
 ## 2. Thứ tự ưu tiên
 An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính năng mới.
@@ -46,7 +46,13 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 | FIX-1 | Ẩn SĐT trang công khai/TV, khóa audit + TV, ẩn giải nháp (A01 A21 A22 A26) | ✅ 15/10 | Production 10/10 giải SĐT=0 (trước 36+21) |
 | UI-1 | Giao diện điện thoại BTC/trọng tài (R01 R02 R04 R06 R09 R10 R11) | ✅ 15/10 | Tràn 588px→0, nút khuất 20→0, ô nhập <16px 1.562→0 |
 | UI-HOTFIX | Cột Hạng danh sách cơ thủ trên điện thoại | ✅ 15/10 | 0%→100% dòng trong màn hình (72/72) |
-| UI-2 | Trang khán giả điện thoại: R05 + bảng xếp hạng chung cuộc, R07, R08, đếm LIVE | ⬜ | Tab Top không tràn, cột HẠNG 100% trong màn hình |
+| FEAT-1 | Lịch + địa điểm giải, nhiều cơ sở CLB | ✅ 16/10 | Online 924fd48; 18/18 quy tắc, múi giờ đúng |
+| HOTFIX-GHIDANH | Hiện lại giải Đang ghi danh trên trang chủ, nhãn/đếm trạng thái | ✅ 16/10 | Online 56d9de2; trang chủ có 515c58c3 "Đang ghi danh" |
+| QUY-TRINH | Bảng nghiệp vụ 04 + business-check + bảng "người dùng thấy gì khác" | ✅ 16/10 | business-check bắt được lỗi giấu giải (5 FAIL trên bản cũ) |
+| FEAT-2 | Thứ trong lịch, đơn vị tổ chức, số cơ thủ tối đa, nội dung thi đấu | 🟡 16/10 (local, chờ deploy) | 26/26 quy tắc, business-check 138/138 |
+| UI-COMPACT | Giao diện điện thoại gọn (< 640px) | 🟡 16/10 (local, chờ deploy) | Vùng nội dung ≥ 90% (trừ danh sách cơ thủ 83%), 0/120 đo UI-1 xấu đi |
+| SAAS-1 | CLB xóa giải Đang ghi danh · Free 5 giải trọn đời · VIP 30 ngày + nhắc 3 ngày | ⬜ | Theo 04_NGHIEP-VU mục 7 |
+| UI-2 | Trang khán giả điện thoại: R05 + bảng xếp hạng chung cuộc, R07, R08 (đếm LIVE đã sửa ở HOTFIX-GHIDANH) | ⬜ | Tab Top không tràn, cột HẠNG 100% trong màn hình |
 | FIX-2 | Sửa kết quả an toàn: A06 A03 A09 A02 A08 A10 | ⬜ | Kịch bản S1–S17 đạt, Elo đúng |
 | FIX-3 | Doanh thu: A04 VIP hết hạn, A07 + A24 giới hạn Free | ⬜ | VIP quá hạn tự về Free; 6 request đồng thời ≤ 3 giải |
 | UI-3 | TV 4K (R13), tên podium TV (R14) | ⬜ | Chữ đọc được ở 3840×2160 |
@@ -55,7 +61,7 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 P2-1 Đổi mật khẩu ⬜ · P2-2 Quên mật khẩu ⬜ · P2-3 Rate limit lưu DB ⬜ · P2-4 Audit log admin ⬜ · P2-5 Siết CSP ⬜
 
 ### P3 – Mở rộng SaaS
-P3-1 PostgreSQL ✅ · P3-2 Trang CLB /c/[slug] ✅ · P3-3 Thanh toán tự đối soát ⬜ · P3-4 Hạn VIP + gia hạn + nhắc ⬜ · P3-5 Trang thống kê chỉ số SaaS cho admin ⬜ · P3-6 Tỉ số tức thì ⬜ · P3-7 Xếp hạng cơ thủ xuyên giải 🟡 (Elo cơ bản)
+P3-1 PostgreSQL ✅ · P3-2 Trang CLB /c/[slug] ✅ · P3-3 Thanh toán tự đối soát ⬜ · P3-4 Hạn VIP + gia hạn + nhắc ⬜ (→ SAAS-1) · P3-5 Trang thống kê chỉ số SaaS cho admin ⬜ · P3-6 Tỉ số tức thì ⬜ · P3-7 Xếp hạng cơ thủ xuyên giải 🟡 (Elo cơ bản)
 
 ## 5. Hệ sinh thái 6 module
 Tổ chức giải ✅ · Xếp hạng cơ thủ 🟡 · Tính tiền giờ bàn ⬜ (đã khảo sát KiotViet) · CRM hội viên ⬜ · Camera highlight ⬜ · Chấm công ⬜

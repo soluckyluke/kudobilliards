@@ -2,6 +2,14 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #14 · 2026-10-16 · Giao diện điện thoại gọn: thẻ giãn gần sát mép – Đã chấp nhận (Cowork duyệt ảnh)
+- Bối cảnh: ở 375px, khung trang 32px + thẻ 24px → chữ chỉ dùng 63–83% bề ngang. Yêu cầu "lề 12px" và "≥ 90%" không thể cùng đạt nếu thẻ vẫn nằm trong lề 12px (chữ cách mép 25px = 87%).
+- Quyết định: chỉ dưới 640px – chữ trên trang cách mép 12px; thẻ giãn ra cách mép 4px, lề trong 12px, viền vẽ bằng box-shadow (không chiếm chỗ) → chữ trong thẻ cách mép 16px; khung lồng khung bỏ lề/viền bên trong. iPad/PC/TV không đổi (28/30 ảnh giống 0%).
+- Quay lại: xóa khối "UI-COMPACT" cuối src/app/globals.css (+ khối 639px trong src/app/page.tsx).
+
+## #13 · 2026-10-16 · Anh An chốt 6 quyết định nghiệp vụ – Đã chấp nhận
+- Ghi đầy đủ ở 04_NGHIEP-VU.md mục 7: 2 giải demo do anh xóa · "Đang diễn ra" khi tạo sơ đồ · CLB xóa được giải Đang ghi danh [SAAS-1] · Free 5 giải trọn đời [SAAS-1] · VIP 30 ngày + nhắc trước 3 ngày, anna tính từ ngày deploy SAAS-1 [SAAS-1] · Elo top 50 công khai · giữ tên/thể lệ.
+
 ## #12 · 2026-10-16 · Quy trình chống sai (5 chốt) – Đã chấp nhận
 - Bối cảnh: FIX-1 (15/10) hiểu nhầm `draft` = "giải nháp ẩn" (thực tế = "Đang ghi danh", công khai) → giấu mất giải khỏi trang chủ ~12 giờ; kiểm tra lúc deploy không bắt được vì chỉ đo bảo mật/giao diện, không đo hành vi nghiệp vụ.
 - 5 chốt:

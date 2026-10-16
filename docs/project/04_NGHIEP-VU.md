@@ -1,7 +1,7 @@
 # 04 · BẢNG THUẬT NGỮ NGHIỆP VỤ – KudoBilliards / BiCup
 
 > BẢN GỐC · Tạo 2026-10-16 · Rút từ code thật (commit 56d9de2), mỗi mục có `file:dòng` làm bằng chứng.
-> **ĐỌC FILE NÀY TRƯỚC MỌI VIỆC.** Mục có "❓ CẦN ANH AN XÁC NHẬN" là chưa chắc nghĩa – không được tự suy diễn.
+> **ĐỌC FILE NÀY TRƯỚC MỌI VIỆC.** Mục có "CẦN ANH AN XÁC NHẬN" là chưa chắc nghĩa – không được tự suy diễn. Mục "✅ Đã chốt 16/10" là quyết định của anh An (mục 7).
 > Bài học gốc: FIX-1 (15/10) hiểu nhầm `draft` = "giải nháp ẩn" → giấu mất giải "Đang ghi danh" khỏi trang chủ.
 
 ## 1. Trạng thái giải (`tournaments.status`)
@@ -19,7 +19,7 @@
   - Trang khán giả: nút góc phải + mục "Trạng thái" (src/app/components/PublicTournamentOverview.tsx:182-186)
   - Dashboard, trang quản lý giải, trang CLB: badge (src/lib/tournament-status.ts)
   - Trang CLB có 3 ô đếm: Đang ghi danh / Đang diễn ra / Đã kết thúc (src/app/c/[club_slug]/page.tsx)
-- ❓ **CẦN ANH AN XÁC NHẬN:** "Đang diễn ra" bắt đầu ngay khi bấm "Tạo sơ đồ nhánh", kể cả khi chưa đánh trận nào và chưa tới giờ bắt đầu (starts_at). Có đúng ý anh không?
+- ✅ **Đã chốt 16/10:** "Đang diễn ra" bắt đầu khi BTC bấm "Tạo sơ đồ nhánh" (không theo giờ starts_at) – giữ nguyên.
 
 ## 2. Vai trò
 
@@ -29,7 +29,8 @@
 | **CLB** (`role = 'organizer'`) | Tự đăng ký (/register) hoặc super admin tạo | Như khách + dashboard, hồ sơ CLB, trang quản lý **giải của mình**, TV giải của mình (nếu VIP) | Giải của mình: thêm/xóa cơ thủ (khi Đang ghi danh), tạo/xáo nhánh, chấm điểm, sửa kết quả, Wild Card, sửa lịch & địa điểm, kết thúc giải. Hồ sơ CLB + cơ sở của mình | đăng ký = organizer: src/app/actions.ts:69 · kiểm tra chủ giải: src/app/actions.ts:235-245 (requireOwnership) |
 | **Super admin** (`role = 'super_admin'`) | Có sẵn trong DB | Mọi giải, trang /admin, TV mọi giải (không cần VIP) | Mọi việc CLB làm được trên **mọi** giải + **xóa giải** + tạo/xóa tài khoản CLB + duyệt/từ chối VIP | bỏ qua kiểm tra chủ: src/app/actions.ts:239 · /admin chỉ super admin: src/proxy.ts:33-37 · xóa giải chỉ super admin: src/app/actions.ts:564-566 · tạo user chỉ role organizer: src/app/admin/actions.ts:26 |
 
-- CLB **không tự xóa được giải của mình** (src/app/actions.ts:566). ❓ **CẦN ANH AN XÁC NHẬN:** đây là chủ ý hay thiếu tính năng? (liên quan A24 – CLB Free tạo đủ 3 giải là hết lượt vĩnh viễn)
+- Hiện tại CLB **không tự xóa được giải của mình** (src/app/actions.ts:566).
+- ✅ **Đã chốt 16/10:** CLB được xóa giải **"Đang ghi danh"** của mình (có hộp xác nhận); giải đã bắt đầu/kết thúc chỉ super admin xóa. **[Chưa làm – đợt SAAS-1]**
 - Phiên đăng nhập: cookie `kudo_auth`, 7 ngày (src/lib/auth.ts:97-102).
 
 ## 3. Gói Free / VIP
@@ -42,8 +43,8 @@
 | Hết hạn | – | **Hiện KHÔNG có hết hạn** (lỗi A04) | admin duyệt có ghi +30 ngày: src/app/admin/actions.ts:83 · Telegram duyệt không ghi hạn: src/app/api/telegram-webhook/route.ts:127 · không chỗ nào đọc `subscription_expiry` |
 
 - **Cách duyệt VIP:** CLB bấm gửi yêu cầu ở /dashboard/upgrade → server tạo `vip_requests` (pending) + gửi tin Telegram có nút Duyệt/Từ chối → admin bấm trên Telegram (src/app/api/telegram-webhook/route.ts) **hoặc** trong /admin (src/app/admin/actions.ts:77-95). Mỗi CLB chỉ có 1 yêu cầu pending cùng lúc.
-- ❓ **CẦN ANH AN XÁC NHẬN:** giới hạn Free là "3 giải tất cả" (code đang làm) hay "3 giải **đang hoạt động cùng lúc**" (chữ hiện ở trang hồ sơ: src/app/dashboard/profile/page.tsx:60)? Hai chỗ đang mâu thuẫn.
-- ❓ **CẦN ANH AN XÁC NHẬN:** VIP là theo tháng (hết hạn sau 30 ngày, phải gia hạn) hay vĩnh viễn sau 1 lần trả?
+- ✅ **Đã chốt 16/10 – Free:** tổng **5 giải trọn đời**; giải "Đang ghi danh" bị xóa **không tính lượt**. (Code hiện: 3 giải, đếm mọi giải; chữ trang hồ sơ "3 giải hoạt động cùng lúc" – sẽ sửa cả hai.) **[Chưa làm – SAAS-1]**
+- ✅ **Đã chốt 16/10 – VIP:** 299.000đ/**tháng**, hết hạn sau **30 ngày**, nhắc gia hạn **trước 3 ngày**. CLB anna (đang VIP) tính 30 ngày **từ ngày deploy SAAS-1**. **[Chưa làm – SAAS-1]**
 
 ## 4. Dữ liệu công khai vs riêng tư
 
@@ -55,7 +56,7 @@
 | Lịch sử sửa điểm | – | Chỉ chủ giải / super admin | src/app/actions.ts:265-272 |
 
 - Quy tắc kiểm tra tự động: mọi trang công khai phải có **0 SĐT, 0 email, 0 owner_id** (scripts/business-check.js).
-- ❓ **CẦN ANH AN XÁC NHẬN:** bảng xếp hạng Elo trên trang CLB (tên + điểm Elo + số trận của tối đa 50 cơ thủ) là công khai – có đúng ý anh không?
+- ✅ **Đã chốt 16/10:** bảng xếp hạng Elo top 50 trên trang CLB **giữ công khai**.
 
 ## 5. Thể lệ, BYE, Wild Card, cơ sở
 
@@ -73,7 +74,8 @@
   - Mỗi đợt 2–8 người (src/app/actions.ts:1363-1366).
 - **Cơ sở CLB** (FEAT-1): `users.club_address` = **cơ sở chính**; bảng `club_venues` = các cơ sở khác. Giải có `venue_id` NULL = tổ chức tại cơ sở chính. Địa chỉ hiển thị luôn lấy giá trị hiện tại (JOIN), không chép vào bảng giải (src/lib/public-tournament.ts:8-9). Không xóa được cơ sở đang có giải (src/app/actions.ts:431-443).
 - **Lịch giải:** `starts_at`/`ends_at` bắt buộc khi tạo giải mới, ô nhập hiểu là **giờ Việt Nam** (src/lib/datetime.ts – parseVnLocalInput). Giải cũ chưa có lịch hiện "Chưa cập nhật lịch".
-- ❓ **CẦN ANH AN XÁC NHẬN:** form tạo giải KHÔNG còn nút chọn `double_elimination` thuần (chỉ có Loại trực tiếp / "Loại trực tiếp kép" = Top 8 / Top 16 – src/app/components/CreateTournamentForm.tsx:263-268), trong khi trang khán giả gọi `double_elimination` là "Loại trực tiếp kép – 2 mạng". Cùng chữ "Loại trực tiếp kép" đang chỉ 2 thể lệ khác nhau. Anh muốn đặt tên thế nào?
+- Ghi chú: form tạo giải không còn nút `double_elimination` thuần (src/app/components/CreateTournamentForm.tsx:263-268); chữ "Loại trực tiếp kép" đang dùng ở form (Top 8) và trang khán giả (2 mạng thuần).
+- ✅ **Đã chốt 16/10:** tên và thể lệ **giữ như hiện tại**.
 
 ## 6. Trang → hiển thị gì → cho ai
 
@@ -90,10 +92,13 @@
 | `/tv/<id>` | Chủ giải (gói VIP), super admin | Màn hình lớn: sơ đồ tự làm mới 5 giây, tin chạy chữ, podium khi xong | src/app/tv/[id]/page.tsx:15-23 |
 | `/admin` | Chỉ super admin | Tạo tài khoản CLB, danh sách tài khoản (có email), yêu cầu VIP + duyệt/từ chối | src/proxy.ts:33-37, src/app/admin/page.tsx:29 |
 
-## 7. Danh sách "❓ CẦN ANH AN XÁC NHẬN"
-1. "Đang diễn ra" bắt đầu khi tạo sơ đồ nhánh (không theo giờ starts_at) – đúng ý?
-2. CLB không tự xóa được giải của mình – chủ ý hay thiếu?
-3. Giới hạn Free: "3 giải tất cả" (code) hay "3 giải hoạt động cùng lúc" (chữ trên trang hồ sơ)?
-4. VIP theo tháng (hết hạn 30 ngày) hay vĩnh viễn?
-5. Bảng Elo top 50 trên trang CLB công khai – đúng ý?
-6. Tên thể lệ: "Loại trực tiếp kép" đang dùng cho 2 thể lệ khác nhau; `double_elimination` thuần không còn nút tạo – anh muốn thế nào?
+## 7. Quyết định của anh An – Đã chốt 16/10
+0. 2 giải demo bị xóa sáng 16/10 là **do anh An xóa** – không phải sự cố, không khôi phục.
+1. "Đang diễn ra" bắt đầu khi BTC bấm Tạo sơ đồ nhánh – giữ nguyên.
+2. CLB chỉ được xóa giải "Đang ghi danh" của mình (có xác nhận); giải đã bắt đầu/kết thúc chỉ super admin xóa. **[Chưa làm – SAAS-1]**
+3. Free: tổng 5 giải trọn đời; giải Đang ghi danh bị xóa không tính lượt. **[Chưa làm – SAAS-1]**
+4. VIP 299.000đ/tháng, hết hạn sau 30 ngày, nhắc gia hạn trước 3 ngày; anna tính 30 ngày từ ngày deploy SAAS-1. **[Chưa làm – SAAS-1]**
+5. Bảng Elo top 50 giữ công khai.
+6. Tên và thể lệ giữ như hiện tại.
+
+Hiện không còn mục "CẦN ANH AN XÁC NHẬN" nào.

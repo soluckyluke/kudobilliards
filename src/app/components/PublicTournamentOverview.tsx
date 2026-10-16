@@ -232,15 +232,15 @@ export function PublicTournamentOverview({
   }
 
   function renderHeader() {
-    const tabs: { id: PublicTab; label: string; icon: ReactNode }[] = [
-      { id: 'overview', label: 'Thông tin chung', icon: <Info size={18} /> },
-      { id: 'bracket', label: 'Sơ đồ giải đấu', icon: <Trophy size={18} /> },
-      { id: 'top', label: 'Top cơ thủ', icon: <Users size={18} /> },
+    const tabs: { id: PublicTab; label: string; short: string; icon: ReactNode }[] = [
+      { id: 'overview', label: 'Thông tin chung', short: 'Thông tin', icon: <Info size={18} /> },
+      { id: 'bracket', label: 'Sơ đồ giải đấu', short: 'Sơ đồ', icon: <Trophy size={18} /> },
+      { id: 'top', label: 'Top cơ thủ', short: 'Top', icon: <Users size={18} /> },
     ];
 
     return (
       <>
-        <header style={{
+        <header className="kudo-pub-header" style={{
           background: '#05070a',
           borderBottom: '1px solid rgba(148,163,184,0.22)',
           padding: '1rem clamp(1rem, 4vw, 3rem)',
@@ -266,7 +266,7 @@ export function PublicTournamentOverview({
           </div>
         </header>
 
-        <nav style={{
+        <nav className="kudo-pub-tabs" style={{
           background: '#0f2542',
           padding: '0.85rem clamp(1rem, 4vw, 3rem)',
           display: 'flex',
@@ -281,6 +281,8 @@ export function PublicTournamentOverview({
               <button
                 key={tab.id}
                 type="button"
+                className="kudo-pub-tab"
+                aria-label={tab.label}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
                   display: 'inline-flex',
@@ -300,7 +302,8 @@ export function PublicTournamentOverview({
                 }}
               >
                 {tab.icon}
-                {tab.label}
+                <span className="kudo-tab-full">{tab.label}</span>
+                <span className="kudo-tab-short">{tab.short}</span>
               </button>
             );
           })}
@@ -311,7 +314,7 @@ export function PublicTournamentOverview({
 
   function renderPlayerTable() {
     return (
-      <section style={{
+      <section className="kudo-card" style={{
         background: '#102947',
         border: '1px solid rgba(59,130,246,0.16)',
         borderRadius: '8px',
@@ -458,7 +461,7 @@ export function PublicTournamentOverview({
         gap: '1.25rem',
         alignItems: 'start',
       }}>
-        <section style={{
+        <section className="kudo-card" style={{
           background: '#102947',
           border: '1px solid rgba(59,130,246,0.16)',
           borderRadius: '8px',
@@ -568,6 +571,7 @@ export function PublicTournamentOverview({
             ].map(item => (
               <div
                 key={item.label}
+                className="kudo-info-row"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '24px minmax(120px, 1fr) minmax(130px, 1.2fr)',
@@ -678,7 +682,7 @@ export function PublicTournamentOverview({
   function renderBracketTab() {
     if (tournament.status === 'draft') {
       return (
-        <section style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1.25rem' }}>
+        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1.25rem' }}>
           <h2 style={{ margin: '0 0 0.75rem', color: '#1da1ff', fontSize: '1.6rem', fontWeight: 900 }}>Sơ đồ giải đấu</h2>
           <p style={{ margin: 0, color: '#cbd5e1', lineHeight: 1.6 }}>
             Sơ đồ sẽ hiển thị sau khi ban tổ chức hoàn tất ghi danh và bắt đầu giải.
@@ -722,7 +726,7 @@ export function PublicTournamentOverview({
 
     function renderRealtimeRanking() {
       return (
-        <section style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
+        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'flex-start',
@@ -810,7 +814,7 @@ export function PublicTournamentOverview({
 
     function renderOfficialRanking() {
       return (
-        <section style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
+        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'flex-start',
@@ -897,7 +901,7 @@ export function PublicTournamentOverview({
     <div style={{ background: '#17191d', minHeight: '100vh', color: '#fff', fontFamily: 'sans-serif' }}>
       {renderHeader()}
 
-      <main style={{ padding: '1.5rem clamp(1rem, 4vw, 3rem)', maxWidth: '1480px', margin: '0 auto' }}>
+      <main className="kudo-pub-main" style={{ padding: '1.5rem clamp(1rem, 4vw, 3rem)', maxWidth: '1480px', margin: '0 auto' }}>
         {activeTab === 'overview' && renderOverviewTab()}
         {activeTab === 'bracket' && renderBracketTab()}
         {activeTab === 'top' && renderTopTab()}

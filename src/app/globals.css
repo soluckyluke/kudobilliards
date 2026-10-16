@@ -408,3 +408,89 @@ button {
   .kudo-player-table .kudo-pt-profile { display: none; }
   .kudo-player-table .kudo-pt-name { overflow-wrap: anywhere; word-break: break-word; }
 }
+
+/* ── UI-COMPACT: mật độ giao diện điện thoại (CHỈ < 640px; iPad/PC/TV không đổi) ─────────
+   Chữ trực tiếp trên trang cách mép 12px. Thẻ (.glass-panel / .kudo-card) giãn ra cách mép 4px,
+   lề trong 12px, viền vẽ bằng box-shadow (không chiếm chỗ) → chữ trong thẻ cách mép 16px (≥ 90% bề ngang).
+   Khung lồng trong khung: khung bên trong bỏ lề + viền. */
+@media (max-width: 639px) {
+  :root {
+    --m-gutter: 12px;      /* lề trang */
+    --m-card-pad: 12px;    /* lề trong thẻ */
+    --m-card-bleed: 8px;   /* thẻ giãn ra ngoài lề trang */
+    --m-gap: 12px;         /* khoảng cách khối */
+    --m-radius: 10px;      /* bo góc */
+    --m-text: 15px;
+    --m-h1: 22px;
+    --m-h2: 18px;
+  }
+  body { font-size: var(--m-text); line-height: 1.45; }
+
+  /* Lề trang */
+  main.container, .kudo-m-page { padding: var(--m-gutter) !important; }
+  .kudo-m-flat { padding: 0 !important; }
+
+  /* Thẻ */
+  .glass-panel:not(.kudo-modal):not(.kudo-no-bleed), .kudo-card {
+    padding: var(--m-card-pad) !important;
+    border-radius: var(--m-radius) !important;
+    border-width: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--glass-border), var(--glass-shadow) !important;
+    margin-left: calc(-1 * var(--m-card-bleed)) !important;
+    margin-right: calc(-1 * var(--m-card-bleed)) !important;
+  }
+  .kudo-card { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.2) !important; }
+  /* Khung lồng khung: khung bên trong không thêm lề/viền/giãn */
+  .glass-panel .glass-panel:not(.kudo-modal), .glass-panel .kudo-card, .kudo-card .kudo-card, .kudo-card .glass-panel {
+    padding: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  /* Khoảng cách khối */
+  .kudo-two-col { gap: var(--m-gap) !important; }
+
+  /* Cửa sổ bật lên */
+  .kudo-modal-overlay { padding: 4px !important; }
+  .glass-panel.kudo-modal {
+    padding: var(--m-card-pad) !important;
+    border-radius: var(--m-radius) !important;
+    border-width: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--glass-border), var(--glass-shadow) !important;
+  }
+
+  /* Chữ */
+  .title { font-size: var(--m-h1) !important; line-height: 1.25 !important; margin-bottom: 0.25rem; }
+  main.container h2, .kudo-pub-main h2 { font-size: var(--m-h2) !important; line-height: 1.25 !important; }
+
+  /* Trang khán giả */
+  .kudo-pub-header { padding: 10px var(--m-gutter) !important; }
+  .kudo-pub-main { padding: var(--m-gutter) !important; }
+  .kudo-pub-tabs { padding: 8px var(--m-gutter) !important; gap: 6px !important; flex-wrap: nowrap !important; }
+  .kudo-pub-tab { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.35rem !important; gap: 0.3rem !important; font-size: 0.82rem !important; white-space: nowrap; }
+  .kudo-pub-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .kudo-tab-full { display: none; }
+  .kudo-tab-short { display: inline !important; }
+  .kudo-info-row { grid-template-columns: 20px minmax(0, 0.9fr) minmax(0, 1.25fr) !important; gap: 0.5rem !important; }
+
+  /* Không làm nhỏ chữ phụ hơn trước (small trước = 13.33px) */
+  small { font-size: 13.5px; }
+  /* Vùng bấm ≥ 44px cho nút/ô nhập trong trang (không áp cho ô chọn/đánh dấu) */
+  main.container button, main.container select,
+  main.container input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) { min-height: 44px; }
+
+  /* Trang đăng nhập / đăng ký: thẻ rộng hết vùng, giãn đều 2 bên */
+  .kudo-m-page > .kudo-card { width: calc(100% + 2 * var(--m-card-bleed)) !important; max-width: none !important; }
+
+  /* Danh sách cơ thủ (trang quản lý, Đang ghi danh): hàng gọn */
+  .kudo-player-list { padding-right: 0 !important; }
+  .kudo-player-list > li { padding: 0.35rem 0.4rem !important; }
+
+  /* Sơ đồ nhánh (trang quản lý) */
+  .kudo-bv-root { padding-left: 0 !important; padding-right: 0 !important; }
+  .kudo-bv-gf { padding: var(--m-card-pad) !important; margin-top: var(--m-gap) !important; }
+  .kudo-bv-stats { padding: var(--m-card-pad) !important; margin-bottom: var(--m-gap) !important; }
+}
+/* Nhãn ngắn của tab trang khán giả chỉ hiện trên điện thoại */
+.kudo-tab-short { display: none; }

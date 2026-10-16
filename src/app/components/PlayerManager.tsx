@@ -157,7 +157,7 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
             Chưa có cơ thủ nào. Thêm ít nhất 2 người để tạo nhánh đấu.
           </p>
         ) : (
-          <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', maxHeight: '65vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
+          <ul className="kudo-player-list" style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', maxHeight: '65vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
             {initialPlayers.map(p => (
               <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)', gap: '0.5rem' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -204,7 +204,7 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
 
       {/* Bulk Add Modal */}
       {showBulkModal && (
-        <div style={{
+        <div className="kudo-modal-overlay" style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
           background: 'rgba(0,0,0,0.7)',

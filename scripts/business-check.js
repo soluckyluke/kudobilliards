@@ -34,7 +34,8 @@ if (!/^https?:\/\//.test(BASE)) {
 require('@next/env').loadEnvConfig(process.cwd());
 const { Client } = require('pg');
 
-const PHONE = /0[35789]\d{8}/g;
+// Biên chữ/số hai đầu: không bắt nhầm chuỗi số nằm trong mã UUID (vd "...-0912345678ab")
+const PHONE = /(?<![0-9A-Za-z])0[35789]\d{8}(?![0-9A-Za-z])/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const IMAGE_EXT = /\.(png|jpe?g|svg|webp|gif|ico)$/i;
 const LABEL = { draft: 'Đang ghi danh', active: 'Đang diễn ra', completed: 'Đã kết thúc' };

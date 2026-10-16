@@ -588,6 +588,13 @@ export default async function HomePage() {
         @media (max-width: 1024px) {
           .lp-recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+        /* UI-COMPACT: điện thoại < 640px – thẻ giải giãn gần sát mép, chữ cách mép ~17px */
+        @media (max-width: 639px) {
+          .lp-recent, .lp-section { padding-left: 12px !important; padding-right: 12px !important; padding-top: 32px !important; padding-bottom: 32px !important; }
+          .lp-recent-head { margin-bottom: 12px !important; }
+          .lp-recent-grid .lp-tournament-card { margin-left: -6px; margin-right: -6px; }
+          .lp-tournament-body { padding: 10px; }
+        }
         @media (max-width: 640px) {
           .lp-recent { padding: 3.75rem 1.25rem; }
           .lp-recent-head {

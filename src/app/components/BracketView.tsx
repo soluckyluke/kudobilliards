@@ -794,7 +794,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: '3rem', padding: readOnly ? '0.25rem' : '1rem', background: '#2e2e2e', minHeight: readOnly ? 'auto' : '100vh' }}>
+    <div className="kudo-bv-root" style={{ display: 'flex', flexDirection: 'column', paddingBottom: '3rem', padding: readOnly ? '0.25rem' : '1rem', background: '#2e2e2e', minHeight: readOnly ? 'auto' : '100vh' }}>
 
       {canSwitchHybridStages && (
         <div style={{
@@ -892,7 +892,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       {/* Tournament Match Progress Dashboard */}
       {!readOnly && (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#363636', padding: '1rem 2rem', borderRadius: '4px', marginBottom: '2rem' }}>
+      <div className="kudo-card kudo-bv-stats" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: '#363636', padding: '1rem 2rem', borderRadius: '4px', marginBottom: '2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ color: '#fff', fontSize: '1.1rem', fontWeight: 600 }}>Tình Hình Trận Đấu</div>
               <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
@@ -989,7 +989,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       
       {/* Grand Finals Section */}
       {gfMatches.length > 0 && (
-         <div id="gf-section" style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
+         <div id="gf-section" className="kudo-bv-gf" style={{ background: '#363636', padding: '2rem', borderRadius: '4px', overflowX: 'auto', marginTop: '2rem' }}>
             <h2 style={{ marginBottom: '1.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '1.2rem' }}>
                <Trophy size={18} /> {isSingleLike ? 'Trận chung kết' : 'Chung kết tổng'}
             </h2>
@@ -1264,7 +1264,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
 
       {/* Player List Modal */}
       {showPlayerList && (
-         <div style={{
+         <div className="kudo-modal-overlay" style={{
             position: 'fixed',
             top: 0, left: 0, right: 0, bottom: 0,
             background: 'rgba(0,0,0,0.7)',
@@ -1273,7 +1273,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
             justifyContent: 'center',
             zIndex: 100
           }}>
-             <div className="glass-panel" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+             <div className="glass-panel kudo-modal" style={{ width: '90%', maxWidth: '500px', background: '#2e2e2e', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                    <h3 style={{ fontSize: '1.2rem', color: '#fff', fontWeight: 600, margin: 0 }}>Danh sách cơ thủ ({players.filter(p => !p.id.startsWith('BYE_')).length})</h3>
                    <button onClick={() => setShowPlayerList(false)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer' }}><X size={20} /></button>

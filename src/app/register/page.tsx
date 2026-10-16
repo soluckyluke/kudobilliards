@@ -51,8 +51,8 @@ export default function RegisterPage() {
     }
 
     return (
-        <div style={S.page}>
-            <div style={S.card}>
+        <div className="kudo-m-page" style={S.page}>
+            <div className="kudo-card" style={S.card}>
                 <Link href="/" style={S.backHome}>← Về trang chủ</Link>
 
                 <div style={S.header}>

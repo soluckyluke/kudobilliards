@@ -20,6 +20,12 @@ TS=<tạo 1 lần: date -u +%Y%m%dT%H%M%SZ, dùng xuyên suốt>
 - `npm run build` local pass (cần PostgreSQL local cổng 5436 nếu trang đọc DB lúc build).
 - So `node scripts/source-fingerprint.js` local vs online; giống → "không có gì để deploy", dừng.
 - Liệt kê file thay đổi (so sha256 từng file 2 bên). Đổi schema DB hoặc package-lock.json → ghi rõ rủi ro.
+- Đọc `docs/project/04_NGHIEP-VU.md`; đối chiếu thay đổi với bảng "Trang → hiển thị gì → cho ai".
+- **Mốc nghiệp vụ TRƯỚC deploy** (chỉ đọc; script gửi qua stdin nên chạy được cả khi bản online chưa có file):
+```bash
+ssh $SSHO $R "mkdir -p /home/kudo/backups/bicup/business-check && cd /home/kudo/apps/bicup && $NODE && node - http://127.0.0.1:3005 --json /home/kudo/backups/bicup/business-check/$TS-truoc.json" < scripts/business-check.js | tail -15
+```
+  Mục FAIL ngay ở mốc trước = lỗi có sẵn (không do lần deploy này) → ghi rõ trong báo cáo.
 
 ## Bước 1 – Đẩy code vào thư mục release (không ảnh hưởng bản chạy)
 ```bash
@@ -43,8 +49,9 @@ Không symlink node_modules (Turbopack từ chối).
 
 ## Bước 3 – Build thử trên VPS
 ```bash
-ssh $SSHO $R "$NODE; cd /home/kudo/apps/releases/$TS && npm run build 2>&1 | tail -25 && node scripts/check-postgres-awaits.js"
+ssh $SSHO $R "$NODE; cd /home/kudo/apps/releases/$TS && DATABASE_URL=postgresql://nobody:nopass@127.0.0.1:1/khong_ton_tai npm run build 2>&1 | tail -25 && node scripts/check-postgres-awaits.js"
 ```
+- Build bằng DATABASE_URL giả: build không được chạm DB production (migration chỉ chạy 1 lần khi app mới khởi động ở Bước 5).
 
 ## Bước 4 – Backup + chụp số liệu
 ```bash
@@ -52,7 +59,16 @@ ssh $SSHO $R "$NODE; bash /home/kudo/apps/bicup/scripts/backup-kudo-project.sh /
 ```
 
 ## ⛔ Dừng – xin xác nhận
-Báo: file đổi, kết quả build, đường dẫn backup, gián đoạn dự kiến ~5–15 giây, cách rollback. Chờ "OK deploy".
+BẮT BUỘC in bảng **"NGƯỜI DÙNG SẼ THẤY GÌ KHÁC"** (lời thường, không thuật ngữ) theo 3 vai, mỗi dòng: trang · trước · sau. Vai/trang không đổi ghi rõ "Không đổi".
+
+| Vai | Trang | Trước | Sau |
+|---|---|---|---|
+| Khách (không đăng nhập) | … | … | … |
+| CLB (chủ giải) | … | … | … |
+| Super admin | … | … | … |
+
+- Có dòng nào làm **ẨN / XÓA / ĐỔI** thứ người dùng đang thấy mà anh An chưa duyệt riêng → DỪNG, hỏi anh trước (CLAUDE.md mục 0).
+- Báo tiếp: file đổi, kết quả build, kết quả business-check mốc trước, đường dẫn backup, gián đoạn dự kiến ~5–15 giây, cách rollback, số thư mục prev-* sau hoán đổi. Chờ "OK deploy".
 
 ## Bước 5 – Hoán đổi (CHẠY ĐÚNG 1 LẦN, KHÔNG chạy nền, KHÔNG chạy lại)
 ```bash
@@ -78,7 +94,13 @@ node scripts/database-status.js | grep count > /tmp/after-$TS.txt; diff <(grep c
 pm2 logs bicup --lines 30 --nostream 2>&1 | grep -i -E 'error|fail' | tail -5
 node scripts/source-fingerprint.js"
 ```
-Đạt: 3 trang 200 · 401 · 405 · có CSP · không X-Powered-By · bicup online · dữ liệu không giảm · fingerprint = local.
+**Kiểm tra nghiệp vụ SAU deploy + so với mốc trước:**
+```bash
+ssh $SSHO $R "cd /home/kudo/apps/bicup && $NODE && node - http://127.0.0.1:3005 --json /home/kudo/backups/bicup/business-check/$TS-sau.json" < scripts/business-check.js | tail -15
+ssh $SSHO $R "cd /home/kudo/apps/bicup && $NODE && node - --compare /home/kudo/backups/bicup/business-check/$TS-truoc.json /home/kudo/backups/bicup/business-check/$TS-sau.json" < scripts/business-check.js
+```
+Đạt: 3 trang 200 · 401 · 405 · có CSP · không X-Powered-By · bicup online · dữ liệu không giảm · fingerprint = local · **business-check "không mục nào xấu đi"**.
+- Có mục **PASS→FAIL** → ROLLBACK ngay (trừ khi đúng thay đổi anh An đã duyệt trong bảng "NGƯỜI DÙNG SẼ THẤY GÌ KHÁC" – khi đó ghi rõ lý do).
 
 ## Rollback (Bước 6 không đạt)
 ```bash

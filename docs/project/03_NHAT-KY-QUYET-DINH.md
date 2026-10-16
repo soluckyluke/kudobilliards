@@ -2,6 +2,16 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #12 · 2026-10-16 · Quy trình chống sai (5 chốt) – Đã chấp nhận
+- Bối cảnh: FIX-1 (15/10) hiểu nhầm `draft` = "giải nháp ẩn" (thực tế = "Đang ghi danh", công khai) → giấu mất giải khỏi trang chủ ~12 giờ; kiểm tra lúc deploy không bắt được vì chỉ đo bảo mật/giao diện, không đo hành vi nghiệp vụ.
+- 5 chốt:
+  1. **Bảng nghiệp vụ** docs/project/04_NGHIEP-VU.md (rút từ code, có file:dòng) – đọc trước mọi việc; mục chưa chắc ghi "❓ CẦN ANH AN XÁC NHẬN", không đoán.
+  2. **Tách đề xuất ẩn/xóa/đổi** thứ người dùng đang thấy khỏi "sửa lỗi" – phải hỏi anh An riêng (CLAUDE.md mục 0).
+  3. **Nhãn bằng chứng** trong báo cáo: số liệu [Đã đo]/[Ước tính], kết luận [Đã kiểm chứng]/[Giả định].
+  4. **Bảng "NGƯỜI DÙNG SẼ THẤY GÌ KHÁC"** (khách / CLB / admin; trang · trước · sau) bắt buộc trước khi xin "OK deploy" (skill kudo-deploy).
+  5. **scripts/business-check.js** (chỉ đọc: GET không đăng nhập + DB read-only) chạy ở Bước 0 và Bước 6 của deploy, so sánh; mục PASS→FAIL → rollback. Đã thử: trên bản có lỗi 9e669db bắt được 5 mục FAIL (trang chủ "Đang ghi danh 0/2"…), so sánh báo "5 mục xấu đi → ROLLBACK".
+- Quay lại: bỏ mục 0 trong CLAUDE.md và các bước business-check trong skill; tài liệu vẫn dùng được.
+
 ## #11 · 2026-10-15 · Deploy: Bước 5 hoán đổi chỉ chạy 1 lần, có chốt chặn – Đã chấp nhận
 - Bối cảnh: deploy UI-HOTFIX, Claude chạy lại script hoán đổi lần 2 ở chế độ nền → thư mục bicup bị lồng vào prev-20261015T175833Z ~30 giây; đã khôi phục, dữ liệu không đổi.
 - Quyết định: Bước 5 trong .claude/skills/kudo-deploy/SKILL.md dừng nếu releases/$TS không còn, prev-$TS đã tồn tại hoặc có thư mục lồng nhau; không chạy nền, không chạy lại; Bước 6 dùng lệnh chỉ-kiểm-tra.

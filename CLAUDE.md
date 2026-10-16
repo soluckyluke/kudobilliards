@@ -8,6 +8,12 @@ Trạng thái, lộ trình, quyết định (BẢN GỐC, đọc đầu mỗi ph
 Quy trình: skill `kudo-bat-dau-phien` · `kudo-deploy` · `kudo-ket-thuc-phien` (trong `.claude/skills/`).
 Giao tiếp: tiếng Việt, câu ngắn, ít thuật ngữ, kết luận trước, số liệu thật; thay đổi lớn/chạm production phải trình phương án + chờ anh An duyệt.
 
+## 0. Quy tắc chống sai (BẮT BUỘC – xem quyết định #12 trong 03)
+1. **Đọc `docs/project/04_NGHIEP-VU.md` trước mọi việc.** Không tự suy nghĩa thuật ngữ nghiệp vụ (vd `draft` = "Đang ghi danh", CÔNG KHAI – không phải giải nháp ẩn). Mục "❓ CẦN ANH AN XÁC NHẬN" thì hỏi, không đoán.
+2. **Đề xuất nào làm ẨN / XÓA / ĐỔI thứ người dùng đang thấy** → tách thành mục riêng và hỏi anh An; KHÔNG gộp vào "sửa lỗi"/"bảo mật"/"dọn dẹp".
+3. **Nhãn bằng chứng trong mọi báo cáo:** số liệu gắn **[Đã đo]** hoặc **[Ước tính]**; kết luận gắn **[Đã kiểm chứng]** hoặc **[Giả định]**.
+4. Trước khi báo xong việc chạm giao diện/dữ liệu công khai: chạy `node scripts/business-check.js <URL>` (chỉ đọc).
+
 ## 1. Tiết kiệm tài nguyên – KHÔNG quét các thư mục này
 Thư mục 2,7 GB nhưng code chỉ ~600 KB. Bỏ qua: `node_modules/` `.next/` `.local/` (PostgreSQL local)
 `backup/` (dữ liệu cá nhân + secrets) `kudobilliards.zip` `KiotViet_Khao-sat*` `output/` `.playwright-cli/` `data/`.
@@ -46,6 +52,7 @@ Thể lệ: single, double, hybrid Top 8 (tên nội bộ cũ `double_to_single_
 | Test tích hợp bracket (chỉ DB *_local) | `node scripts/test-postgres.js <sqlite-snapshot>` |
 | Đếm + vân tay dữ liệu | `node scripts/database-status.js` |
 | Kiểm tra await | `node scripts/check-postgres-awaits.js` |
+| Kiểm tra hành vi nghiệp vụ (chỉ đọc) | `node scripts/business-check.js <URL> [--json out.json]` – chạy trên máy có DB tương ứng (local: http://127.0.0.1:3005; VPS: http://127.0.0.1:3005 trong /home/kudo/apps/bicup) |
 
 ## 5. Production (VPS)
 - SSH (chỉ user kudo, KHÔNG root – root bị chặn trong .claude/settings.json):

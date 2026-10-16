@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { randomInt, randomUUID } from 'crypto';
 import { getCurrentUser, hashPassword, login } from '@/lib/auth';
 import { resolvePendingByes } from '@/lib/byes';
+import { parseVnLocalInput } from '@/lib/datetime';
 import path from 'path';
 import { mkdir, writeFile } from 'fs/promises';
 export type TournamentFormat = 'single_elimination' | 'double_elimination' | 'double_to_single_top4' | 'double_to_single_top16';
@@ -78,7 +79,17 @@ export type Tournament = {
     hybrid_stage: MatchPhase;
     wildcard_slots: number;
     created_at: string;
+    starts_at?: string | null;
+    ends_at?: string | null;
+    venue_id?: string | null;
+    /** Tên cơ sở phụ (null = cơ sở chính) – lấy bằng JOIN, không lưu trong bảng giải */
+    venue_name?: string | null;
+    /** Địa chỉ hiện tại của cơ sở (cơ sở chính = users.club_address) */
+    venue_address?: string | null;
 };
+// Lấy địa điểm hiện tại của giải: cơ sở phụ (đúng CLB) hoặc địa chỉ cơ sở chính
+const VENUE_JOIN = 'LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id LEFT JOIN users ou ON ou.id = t.owner_id';
+const VENUE_COLUMNS = 'v.name AS venue_name, CASE WHEN v.id IS NOT NULL THEN v.address ELSE ou.club_address END AS venue_address';
 export type RecentPublicTournament = Tournament & {
     player_count: number;
 };
@@ -195,11 +206,11 @@ export async function getTournaments(): Promise<Tournament[]> {
     if (!user)
         return [];
     if (user.role === 'super_admin') {
-        const stmnt = db.prepare('SELECT * FROM tournaments ORDER BY created_at DESC');
+        const stmnt = db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} ORDER BY t.created_at DESC`);
         return await stmnt.all() as Tournament[];
     }
     else {
-        const stmnt = db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC');
+        const stmnt = db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} WHERE t.owner_id = ? ORDER BY t.created_at DESC`);
         return await stmnt.all(user.id) as Tournament[];
     }
 }
@@ -213,8 +224,10 @@ export async function getRecentPublicTournaments(limit = 8): Promise<RecentPubli
         FROM players p
         WHERE p.tournament_id = t.id
           AND p.id NOT LIKE 'BYE_%'
-      ) AS player_count
+      ) AS player_count,
+      ${VENUE_COLUMNS}
     FROM tournaments t
+    ${VENUE_JOIN}
     WHERE t.status <> 'draft'
     ORDER BY t.created_at DESC
     LIMIT ?
@@ -241,7 +254,7 @@ export async function canManageTournament(tournament_id: string) {
     return Boolean(t && t.owner_id === user.id);
 }
 export async function getTournament(id: string): Promise<Tournament | undefined> {
-    return (await (await db.prepare('SELECT * FROM tournaments WHERE id = ?').get(id))) as Tournament;
+    return (await (await db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} WHERE t.id = ?`).get(id))) as Tournament;
 }
 export async function getPlayers(tournamentId: string): Promise<Player[]> {
     await requireOwnership(tournamentId);
@@ -295,12 +308,15 @@ export async function createTournament(formData: FormData) {
     if (![0, 1, 2].includes(wildcardSlots)) {
         return { error: 'Số suất Wild Card không hợp lệ.' };
     }
+    const schedule = await parseScheduleInput(formData, user.id);
+    if ('error' in schedule)
+        return { error: schedule.error };
     const id = randomUUID();
     const thumbnail = await saveTournamentThumbnail(formData.get('thumbnail'), id);
     if (thumbnail.error)
         return { error: thumbnail.error };
     const transaction = db.transaction(async () => {
-        (await db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id, format, wildcard_slots, thumbnail_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id, format, wildcardSlots, thumbnail.thumbnailUrl));
+        (await db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id, format, wildcard_slots, thumbnail_url, starts_at, ends_at, venue_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id, format, wildcardSlots, thumbnail.thumbnailUrl, schedule.startsAt, schedule.endsAt, schedule.venueId));
         for (let i = 1; i <= tableCount; i++) {
             (await db.prepare('INSERT INTO tables (id, tournament_id, name, status) VALUES (?, ?, ?, ?)').run(randomUUID(), id, `Bàn ${i}`, 'available'));
         }
@@ -308,6 +324,124 @@ export async function createTournament(formData: FormData) {
     (await transaction());
     revalidatePath('/dashboard');
     return { success: true, id };
+}
+// Lịch + địa điểm từ form: datetime-local hiểu là giờ VN; venue phải thuộc đúng CLB chủ giải.
+async function parseScheduleInput(formData: FormData, ownerId: string): Promise<{ error: string } | { startsAt: string; endsAt: string; venueId: string | null }> {
+    const startsRaw = String(formData.get('starts_at') || '').trim();
+    const endsRaw = String(formData.get('ends_at') || '').trim();
+    if (!startsRaw || !endsRaw)
+        return { error: 'Vui lòng nhập đủ thời gian bắt đầu và thời gian kết thúc (dự kiến).' };
+    const startsAt = parseVnLocalInput(startsRaw);
+    const endsAt = parseVnLocalInput(endsRaw);
+    if (!startsAt || !endsAt)
+        return { error: 'Thời gian không hợp lệ.' };
+    if (endsAt.getTime() <= startsAt.getTime())
+        return { error: 'Thời gian kết thúc phải sau thời gian bắt đầu.' };
+    const rawVenue = String(formData.get('venue_id') || '').trim();
+    let venueId: string | null = null;
+    if (rawVenue && rawVenue !== 'main') {
+        const venue = await db.prepare('SELECT id FROM club_venues WHERE id = ? AND club_id = ?').get(rawVenue, ownerId);
+        if (!venue)
+            return { error: 'Cơ sở tổ chức không hợp lệ.' };
+        venueId = rawVenue;
+    }
+    return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), venueId };
+}
+export async function updateTournamentSchedule(tournamentId: string, formData: FormData) {
+    await requireOwnership(tournamentId);
+    const t = (await db.prepare('SELECT owner_id FROM tournaments WHERE id = ?').get(tournamentId)) as OwnerRow | undefined;
+    if (!t)
+        return { error: 'Không tìm thấy giải đấu.' };
+    const schedule = await parseScheduleInput(formData, t.owner_id);
+    if ('error' in schedule)
+        return { error: schedule.error };
+    await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ? WHERE id = ?').run(schedule.startsAt, schedule.endsAt, schedule.venueId, tournamentId);
+    revalidatePath(`/tournament/${tournamentId}`);
+    revalidatePath(`/tournament/${tournamentId}/view`);
+    revalidatePath('/dashboard');
+    return { success: true };
+}
+// ── Cơ sở CLB ────────────────────────────────────────────────────────────────
+export type ClubVenue = {
+    id: string;
+    name: string;
+    address: string;
+    sort_order: number;
+    tournament_count: number;
+};
+export type VenueOptions = {
+    mainAddress: string | null;
+    venues: Pick<ClubVenue, 'id' | 'name' | 'address'>[];
+};
+const VENUE_NAME_MAX = 120;
+const VENUE_ADDRESS_MAX = 300;
+export async function getClubVenues(): Promise<ClubVenue[]> {
+    const user = await getCurrentUser();
+    if (!user)
+        return [];
+    return (await db.prepare(`
+    SELECT v.id, v.name, v.address, v.sort_order,
+      (SELECT COUNT(*) FROM tournaments t WHERE t.venue_id = v.id) AS tournament_count
+    FROM club_venues v
+    WHERE v.club_id = ?
+    ORDER BY v.sort_order ASC, v.created_at ASC
+  `).all(user.id)) as ClubVenue[];
+}
+async function getVenueOptionsForOwner(ownerId: string): Promise<VenueOptions> {
+    const owner = (await db.prepare('SELECT club_address FROM users WHERE id = ?').get(ownerId)) as { club_address: string | null } | undefined;
+    const venues = (await db.prepare('SELECT id, name, address FROM club_venues WHERE club_id = ? ORDER BY sort_order ASC, created_at ASC').all(ownerId)) as VenueOptions['venues'];
+    return { mainAddress: owner?.club_address?.trim() || null, venues };
+}
+export async function getMyVenueOptions(): Promise<VenueOptions> {
+    const user = await getCurrentUser();
+    if (!user)
+        return { mainAddress: null, venues: [] };
+    return getVenueOptionsForOwner(user.id);
+}
+export async function getTournamentVenueOptions(tournamentId: string): Promise<VenueOptions> {
+    await requireOwnership(tournamentId);
+    const t = (await db.prepare('SELECT owner_id FROM tournaments WHERE id = ?').get(tournamentId)) as OwnerRow | undefined;
+    if (!t)
+        return { mainAddress: null, venues: [] };
+    return getVenueOptionsForOwner(t.owner_id);
+}
+export async function saveClubVenue(formData: FormData) {
+    const user = await getCurrentUser();
+    if (!user)
+        return { error: 'Vui lòng đăng nhập.' };
+    const id = String(formData.get('id') || '').trim();
+    const name = String(formData.get('name') || '').trim();
+    const address = String(formData.get('address') || '').trim();
+    if (!name || !address)
+        return { error: 'Vui lòng nhập đủ tên cơ sở và địa chỉ.' };
+    if (name.length > VENUE_NAME_MAX || address.length > VENUE_ADDRESS_MAX)
+        return { error: `Tên cơ sở tối đa ${VENUE_NAME_MAX} ký tự, địa chỉ tối đa ${VENUE_ADDRESS_MAX} ký tự.` };
+    if (id) {
+        const result = await db.prepare('UPDATE club_venues SET name = ?, address = ? WHERE id = ? AND club_id = ?').run(name, address, id, user.id);
+        if (result.changes === 0)
+            return { error: 'Không tìm thấy cơ sở của bạn.' };
+    }
+    else {
+        const next = (await db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM club_venues WHERE club_id = ?').get(user.id)) as { n: number };
+        await db.prepare('INSERT INTO club_venues (id, club_id, name, address, sort_order) VALUES (?, ?, ?, ?, ?)').run(randomUUID(), user.id, name, address, next.n);
+    }
+    revalidatePath('/dashboard/profile');
+    revalidatePath('/dashboard');
+    return { success: true };
+}
+export async function deleteClubVenue(id: string) {
+    const user = await getCurrentUser();
+    if (!user)
+        return { error: 'Vui lòng đăng nhập.' };
+    const venue = await db.prepare('SELECT id FROM club_venues WHERE id = ? AND club_id = ?').get(id, user.id);
+    if (!venue)
+        return { error: 'Không tìm thấy cơ sở của bạn.' };
+    const used = (await db.prepare('SELECT COUNT(*) AS count FROM tournaments WHERE venue_id = ?').get(id)) as CountRow;
+    if (used.count > 0)
+        return { error: `Không thể xóa: đang có ${used.count} giải tổ chức tại cơ sở này. Hãy đổi địa điểm các giải đó trước.` };
+    await db.prepare('DELETE FROM club_venues WHERE id = ? AND club_id = ?').run(id, user.id);
+    revalidatePath('/dashboard/profile');
+    return { success: true };
 }
 export type ClubProfile = {
     id: string;

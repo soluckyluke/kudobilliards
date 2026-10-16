@@ -1,4 +1,7 @@
-import { canManageTournament, getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots, getTournamentResults } from '@/app/actions';
+import { canManageTournament, getTournament, getPlayers, getMatches, getTables, getWildCardGroups, getAvailableLBSlots, getTournamentResults, getTournamentVenueOptions } from '@/app/actions';
+import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
+import { ScheduleEditor } from '@/app/components/ScheduleEditor';
+import { toVnLocalInput } from '@/lib/datetime';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
@@ -21,6 +24,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
   ]);
 
   const results = await getTournamentResults(id);
+  const venueOptions = await getTournamentVenueOptions(id);
 
   return (
     <AppShell>
@@ -33,6 +37,14 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: 0 }}>
               <h1 className="title kudo-manage-title" style={{ marginBottom: 0 }}>{tournament.name}</h1>
               <span className={`badge badge-${tournament.status}`}>{tournament.status.toUpperCase()}</span>
+            </div>
+            <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', order: 2 }}>
+              <TournamentScheduleInfo tournament={tournament} compact={false} fontSize="0.92rem" />
+              <ScheduleEditor
+                tournamentId={tournament.id}
+                options={venueOptions}
+                defaults={{ starts_at: toVnLocalInput(tournament.starts_at), ends_at: toVnLocalInput(tournament.ends_at), venue_id: tournament.venue_id ?? null }}
+              />
             </div>
             <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 {results?.isComplete && tournament.status !== 'completed' && (

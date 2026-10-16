@@ -7,7 +7,9 @@ import { PodiumBanner } from './PodiumBanner';
 import Image from 'next/image';
 import Link from 'next/link';
 import { type ReactNode, useMemo, useState } from 'react';
-import { CalendarDays, Info, Search, ShieldCheck, Ticket, Trophy, UserCircle, Users } from 'lucide-react';
+import { CalendarDays, Info, MapPin, Search, ShieldCheck, Ticket, Trophy, UserCircle, Users } from 'lucide-react';
+import { formatScheduleVN } from '@/lib/datetime';
+import { formatVenueText, googleMapsUrl } from './TournamentScheduleInfo';
 
 type PublicTab = 'overview' | 'bracket' | 'top';
 const PLAYERS_PER_PAGE = 20;
@@ -35,6 +37,8 @@ export function PublicTournamentOverview({
       .filter(player => !player.id.startsWith('BYE_'))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [players]);
+
+  const venueText = formatVenueText(tournament);
 
   const filteredPlayers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -509,7 +513,25 @@ export function PublicTournamentOverview({
 
           <div style={{ display: 'grid', gap: '0.9rem' }}>
             {[
-              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: 'Đang cập nhật' },
+              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: formatScheduleVN(tournament.starts_at, tournament.ends_at) ?? 'Chưa cập nhật lịch' },
+              ...(venueText ? [{
+                icon: <MapPin size={18} />,
+                label: 'Địa điểm',
+                value: (
+                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.45rem' }}>
+                    <span style={{ overflowWrap: 'anywhere' }}>{venueText}</span>
+                    <a
+                      href={googleMapsUrl(tournament.venue_address!.trim())}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="kudo-tap"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.8rem', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.45)', background: 'rgba(14,165,233,0.14)', color: '#7dd3fc', fontWeight: 800, fontSize: '0.82rem', textDecoration: 'none' }}
+                    >
+                      🧭 Chỉ đường
+                    </a>
+                  </span>
+                ),
+              }] : []),
               { icon: <Users size={18} />, label: 'Tổng số cơ thủ', value: `${publicPlayers.length}` },
               { icon: <Trophy size={18} />, label: 'Thể lệ thi đấu', value: getFormatLabel() },
               { icon: <Ticket size={18} />, label: 'Wild Card dự phòng', value: `${tournament.wildcard_slots || 0} suất` },

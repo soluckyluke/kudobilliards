@@ -1,4 +1,5 @@
-import { getTournaments } from '../actions';
+import { getMyVenueOptions, getTournaments } from '../actions';
+import { TournamentScheduleInfo } from '../components/TournamentScheduleInfo';
 import Link from 'next/link';
 import { CreateTournamentForm } from '../components/CreateTournamentForm';
 import { DeleteTournamentButton } from './components/DeleteTournamentButton';
@@ -11,6 +12,7 @@ type SubscriptionRow = { subscription_tier: 'free' | 'vip' | string | null };
 
 export default async function Dashboard() {
   const tournaments = await getTournaments();
+  const venueOptions = await getMyVenueOptions();
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
@@ -111,7 +113,7 @@ export default async function Dashboard() {
           </p>
         </div>
         <div className="glass-panel" style={{ maxWidth: '760px', margin: '0 auto' }}>
-          <CreateTournamentForm />
+          <CreateTournamentForm venueOptions={venueOptions} />
         </div>
       </section>
 
@@ -146,9 +148,9 @@ export default async function Dashboard() {
               <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word' }}>{t.name}</h3>
               <span className={`badge badge-${t.status}`}>{t.status.toUpperCase()}</span>
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '-0.45rem 0 0' }}>
-              Tạo ngày {new Date(t.created_at).toLocaleDateString('vi-VN')}
-            </p>
+            <div style={{ margin: '-0.45rem 0 0' }}>
+              <TournamentScheduleInfo tournament={t} />
+            </div>
 
             <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--glass-border)', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
               <Link href={`/tournament/${t.id}`} className="btn btn-secondary" style={{ width: '100%' }}>

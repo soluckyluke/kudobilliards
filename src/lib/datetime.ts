@@ -43,3 +43,56 @@ export function formatDateTimeVN(value: DateInput): string | null {
   const day = date.toLocaleDateString('vi-VN', { timeZone: VN_TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' });
   return `${time} ${day}`;
 }
+
+// ── Ô nhập datetime-local: luôn hiểu là GIỜ VIỆT NAM (+07:00), không phụ thuộc múi giờ máy ──
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+const LOCAL_INPUT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+/** "2026-10-20T19:00" (giờ VN) → Date (2026-10-20T12:00:00Z). Sai định dạng/ngày không có thật → null. */
+export function parseVnLocalInput(value: string | null | undefined): Date | null {
+  const match = String(value ?? '').trim().match(LOCAL_INPUT);
+  if (!match) return null;
+  const [, y, mo, d, h, mi, s] = match.map(Number) as unknown as number[];
+  if (h > 23 || mi > 59 || (s || 0) > 59) return null;
+  const utc = Date.UTC(y, mo - 1, d, h, mi, s || 0) - VN_OFFSET_MS;
+  const date = new Date(utc);
+  // Chặn ngày không tồn tại (vd 31/02) và năm vô lý
+  const back = new Date(utc + VN_OFFSET_MS);
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return null;
+  if (y < 2000 || y > 2100) return null;
+  return date;
+}
+
+/** Date/chuỗi DB → "2026-10-20T19:00" (giờ VN) để điền sẵn vào ô datetime-local. */
+export function toVnLocalInput(value: DateInput): string {
+  const date = parseDateTime(value);
+  if (!date) return '';
+  return new Date(date.getTime() + VN_OFFSET_MS).toISOString().slice(0, 16);
+}
+
+function vnParts(date: Date) {
+  const shifted = new Date(date.getTime() + VN_OFFSET_MS);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    time: `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`,
+    dayMonth: `${pad(shifted.getUTCDate())}/${pad(shifted.getUTCMonth() + 1)}`,
+    year: shifted.getUTCFullYear(),
+  };
+}
+
+/**
+ * Lịch giải theo giờ VN:
+ * cùng ngày → "19:00 – 23:00 · 20/10/2026"; khác ngày → "19:00 20/10 → 22:00 21/10/2026";
+ * khác năm → "19:00 31/12/2026 → 01:00 01/01/2027"; chưa có → null.
+ */
+export function formatScheduleVN(startsAt: DateInput, endsAt: DateInput): string | null {
+  const start = parseDateTime(startsAt);
+  if (!start) return null;
+  const s = vnParts(start);
+  const end = parseDateTime(endsAt);
+  if (!end) return `${s.time} · ${s.dayMonth}/${s.year}`;
+  const e = vnParts(end);
+  if (s.dayMonth === e.dayMonth && s.year === e.year) return `${s.time} – ${e.time} · ${s.dayMonth}/${s.year}`;
+  if (s.year === e.year) return `${s.time} ${s.dayMonth} → ${e.time} ${e.dayMonth}/${e.year}`;
+  return `${s.time} ${s.dayMonth}/${s.year} → ${e.time} ${e.dayMonth}/${e.year}`;
+}

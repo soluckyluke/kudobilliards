@@ -2,6 +2,7 @@ import db from '@/lib/db';
 import { Tournament } from '@/app/actions';
 import Link from 'next/link';
 import { getRankBadge } from '@/lib/elo';
+import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 type ClubRow = {
     id: string;
@@ -32,7 +33,14 @@ export default async function ClubProfilePage({ params }: {
       </div>);
     }
     // Get tournaments of this club
-    const tournaments = (await (await db.prepare('SELECT * FROM tournaments WHERE owner_id = ? ORDER BY created_at DESC').all(club.id))) as Tournament[];
+    const tournaments = (await (await db.prepare(`
+    SELECT t.id, t.name, t.status, t.thumbnail_url, t.format, t.created_at, t.starts_at, t.ends_at,
+      v.name AS venue_name, CASE WHEN v.id IS NOT NULL THEN v.address ELSE ? END AS venue_address
+    FROM tournaments t
+    LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id
+    WHERE t.owner_id = ?
+    ORDER BY t.created_at DESC
+  `).all(club.club_address, club.id))) as Tournament[];
     // Get champion names for completed tournaments in one query
     const championsRaw = (await (await db.prepare(`
     SELECT m.tournament_id, p.name AS champion_name
@@ -166,9 +174,7 @@ export default async function ClubProfilePage({ params }: {
                                 {t.status === 'active' ? '🔴 LIVE DRAFT' : t.status.toUpperCase()}
                             </span>
                         </div>
-                        <p style={{ color: '#888', fontSize: '0.9rem', margin: 0 }}>
-                            {new Date(t.created_at).toLocaleDateString('vi-VN')}
-                        </p>
+                        <TournamentScheduleInfo tournament={t} color="#9ca3af" fontSize="0.88rem"/>
                         {t.status === 'completed' && championMap.get(t.id) && (<div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
                                 <span>🏆</span>
                                 <span style={{ color: '#FFD700', fontWeight: 700 }}>{championMap.get(t.id)}</span>

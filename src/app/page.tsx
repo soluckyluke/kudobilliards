@@ -1,8 +1,9 @@
 import { getCurrentUser } from '@/lib/auth';
 import { getRecentPublicTournaments } from '@/app/actions';
-import { ArrowDown, CalendarDays, CircleUserRound, Eye, LayoutDashboard, Rocket, Trophy, Users } from 'lucide-react';
+import { ArrowDown, CircleUserRound, Eye, LayoutDashboard, Rocket, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import { KudoBrandLogo } from '@/app/components/KudoBrandLogo';
+import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
 
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 
@@ -1155,15 +1156,7 @@ export default async function HomePage() {
                         </span>
                         <span className="lp-tournament-meta-value">{tournament.player_count}</span>
                       </div>
-                      <div className="lp-tournament-meta-row">
-                        <span className="lp-tournament-meta-label">
-                          <CalendarDays size={14} aria-hidden="true" />
-                          Ngày tạo
-                        </span>
-                        <span className="lp-tournament-meta-value">
-                          {new Date(tournament.created_at).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
+                      <TournamentScheduleInfo tournament={tournament} fontSize="0.8rem" />
                     </div>
                   </div>
                 </Link>

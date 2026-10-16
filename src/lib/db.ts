@@ -226,6 +226,20 @@ async function initialize() {
       CREATE INDEX IF NOT EXISTS idx_matches_loser_drop ON matches(loser_drop_match_id);
       CREATE INDEX IF NOT EXISTS idx_tables_tournament ON tables(tournament_id);
       CREATE INDEX IF NOT EXISTS idx_profiles_club ON player_profiles(club_id);
+
+      -- FEAT-1: cơ sở CLB + lịch/địa điểm giải (chỉ thêm, chạy lại nhiều lần an toàn)
+      CREATE TABLE IF NOT EXISTS club_venues (
+        id TEXT PRIMARY KEY,
+        club_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        address TEXT NOT NULL,
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS idx_club_venues_club ON club_venues(club_id);
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS venue_id TEXT REFERENCES club_venues(id) ON DELETE SET NULL;
     `);
 
     if (process.env.NODE_ENV !== 'production') {

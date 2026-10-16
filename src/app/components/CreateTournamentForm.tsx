@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { createTournament } from '../actions';
+import { createTournament, type VenueOptions } from '../actions';
+import { ScheduleVenueFields, validateScheduleForm } from './ScheduleVenueFields';
 import { ImagePlus, Plus, Swords, ShieldAlert, Trophy, Ticket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -11,12 +12,12 @@ type WildCardSlots = 0 | 1 | 2;
 const isHybridFormat = (format: Format | null) =>
   format === 'double_to_single_top4' || format === 'double_to_single_top16';
 
-export function CreateTournamentForm() {
+export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOptions }) {
   const [isPending, setIsPending] = useState(false);
   const [format, setFormat] = useState<Format | null>(null);
   const [wildcardSlots, setWildcardSlots] = useState<WildCardSlots>(0);
   const [thumbnailName, setThumbnailName] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; table_count?: string; format?: string; thumbnail?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; table_count?: string; format?: string; thumbnail?: string; schedule?: string }>({});
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
   const tableCountRef = useRef<HTMLInputElement>(null);
@@ -34,6 +35,8 @@ export function CreateTournamentForm() {
     if (!tableCountStr || isNaN(tableCount) || tableCount < 1)
       newErrors.table_count = 'Bạn cần nhập số bàn dành cho giải đấu';
     if (!format) newErrors.format = 'Bạn cần chọn thể lệ thi đấu';
+    const scheduleError = validateScheduleForm(formData);
+    if (scheduleError) newErrors.schedule = scheduleError;
     if (thumbnail instanceof File && thumbnail.size > 0) {
       if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(thumbnail.type)) {
         newErrors.thumbnail = 'Ảnh chỉ hỗ trợ JPG, PNG, WebP hoặc GIF';
@@ -109,6 +112,14 @@ export function CreateTournamentForm() {
           </p>
         )}
       </div>
+
+      {/* Lịch + địa điểm */}
+      <ScheduleVenueFields
+        options={venueOptions}
+        disabled={isPending}
+        error={errors.schedule}
+        onChange={() => errors.schedule && setErrors(e => ({ ...e, schedule: undefined }))}
+      />
 
       {/* Tournament Thumbnail */}
       <div className="input-group" style={{ marginBottom: 0 }}>

@@ -1,8 +1,9 @@
 import { getCurrentUser } from '@/lib/auth';
-import { getClubProfile } from '@/app/actions';
+import { getClubProfile, getClubVenues } from '@/app/actions';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ProfileForm } from './components/ProfileForm';
+import { VenueManager } from './components/VenueManager';
 import db from '@/lib/db';
 
 export default async function ProfilePage() {
@@ -10,6 +11,7 @@ export default async function ProfilePage() {
   if (!user) redirect('/login');
 
   const profile = await getClubProfile();
+  const venues = await getClubVenues();
   const isVip = profile?.subscription_tier === 'vip';
 
   // Check xem có pending request không
@@ -107,6 +109,15 @@ export default async function ProfilePage() {
       <div className="glass-panel">
         <h2 style={{ fontSize: '1.25rem', marginBottom: '1.5rem', fontWeight: 600 }}>Cập nhật thông tin Quán</h2>
         <ProfileForm initialData={profile} />
+      </div>
+
+      {/* Các cơ sở khác */}
+      <div className="glass-panel" style={{ marginTop: '2rem' }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: '0.4rem', fontWeight: 600 }}>Các cơ sở khác</h2>
+        <p style={{ color: '#888', fontSize: '0.9rem', margin: '0 0 1.25rem' }}>
+          Thêm các chi nhánh khác của quán để chọn nơi tổ chức khi tạo giải. Địa chỉ cơ sở chính nhập ở mục phía trên.
+        </p>
+        <VenueManager venues={venues} />
       </div>
     </div>
   );

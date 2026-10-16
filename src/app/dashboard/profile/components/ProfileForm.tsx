@@ -74,7 +74,7 @@ export function ProfileForm({ initialData }: { initialData: ClubProfile | null }
       </div>
 
       <div>
-        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#aaa' }}>Địa chỉ liên hệ</label>
+        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500, color: '#aaa' }}>Địa chỉ cơ sở chính</label>
         <input 
           type="text" 
           name="club_address"

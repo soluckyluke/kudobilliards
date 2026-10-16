@@ -3,6 +3,7 @@ import { Tournament } from '@/app/actions';
 import Link from 'next/link';
 import { getRankBadge } from '@/lib/elo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
+import { getTournamentStatusLabel } from '@/lib/tournament-status';
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 type ClubRow = {
     id: string;
@@ -57,7 +58,8 @@ export default async function ClubProfilePage({ params }: {
         if (!championMap.has(row.tournament_id))
             championMap.set(row.tournament_id, row.champion_name);
     }
-    const activeCount = tournaments.filter(t => t.status !== 'completed').length;
+    const registeringCount = tournaments.filter(t => t.status === 'draft').length;
+    const activeCount = tournaments.filter(t => t.status === 'active').length;
     const completedCount = tournaments.filter(t => t.status === 'completed').length;
     return (<div style={{ maxWidth: '900px', margin: '0 auto' }}>
         {/* Banner Quán */}
@@ -84,16 +86,15 @@ export default async function ClubProfilePage({ params }: {
               📍 {club.club_address || 'Chưa cập nhật địa chỉ'}
            </p>
 
-           <div style={{ display: 'flex', gap: '2rem', justifyContent: 'center', marginTop: '2rem' }}>
-              <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#4caf50' }}>{activeCount}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#888', textTransform: 'uppercase' }}>Giải Đang LIVE</div>
-              </div>
-              <div style={{ borderLeft: '1px solid #444' }}></div>
-              <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#fff' }}>{completedCount}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#888', textTransform: 'uppercase' }}>Đã Hoàn Thành</div>
-              </div>
+           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', maxWidth: '420px', margin: '2rem auto 0' }}>
+              {[
+                { label: 'Đang ghi danh', value: registeringCount, color: '#38bdf8' },
+                { label: 'Đang diễn ra', value: activeCount, color: '#4caf50' },
+                { label: 'Đã kết thúc', value: completedCount, color: '#fff' },
+              ].map((stat, i) => (<div key={stat.label} style={{ textAlign: 'center', padding: '0 0.4rem', borderLeft: i > 0 ? '1px solid #444' : 'none' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: stat.color }}>{stat.value}</div>
+                  <div style={{ fontSize: '0.78rem', color: '#888', textTransform: 'uppercase', lineHeight: 1.3 }}>{stat.label}</div>
+              </div>))}
            </div>
         </div>
 
@@ -168,10 +169,10 @@ export default async function ClubProfilePage({ params }: {
                     backgroundPosition: 'center',
                     border: '1px solid rgba(148,163,184,0.16)',
                 }}/>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, wordBreak: 'break-word', color: '#fff', margin: 0 }}>{t.name}</h3>
-                            <span className={`badge badge-${t.status}`}>
-                                {t.status === 'active' ? '🔴 LIVE DRAFT' : t.status.toUpperCase()}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, wordBreak: 'break-word', color: '#fff', margin: 0, minWidth: 0 }}>{t.name}</h3>
+                            <span className={`badge badge-${t.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                {t.status === 'active' ? '🔴 ' : ''}{getTournamentStatusLabel(t.status)}
                             </span>
                         </div>
                         <TournamentScheduleInfo tournament={t} color="#9ca3af" fontSize="0.88rem"/>

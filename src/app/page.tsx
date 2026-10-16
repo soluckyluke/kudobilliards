@@ -4,14 +4,10 @@ import { ArrowDown, CircleUserRound, Eye, LayoutDashboard, Rocket, Trophy, Users
 import Link from 'next/link';
 import { KudoBrandLogo } from '@/app/components/KudoBrandLogo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
+import { getTournamentStatusLabel } from '@/lib/tournament-status';
 
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 
-function getTournamentStatusLabel(status: string) {
-  if (status === 'completed') return 'Đã kết thúc';
-  if (status === 'active') return 'Đang diễn ra';
-  return 'Đang ghi danh';
-}
 
 function getTournamentFormatLabel(format: string) {
   if (format === 'single_elimination') return '1 mạng';

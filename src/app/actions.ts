@@ -228,7 +228,6 @@ export async function getRecentPublicTournaments(limit = 8): Promise<RecentPubli
       ${VENUE_COLUMNS}
     FROM tournaments t
     ${VENUE_JOIN}
-    WHERE t.status <> 'draft'
     ORDER BY t.created_at DESC
     LIMIT ?
   `).all(safeLimit))) as RecentPublicTournament[];

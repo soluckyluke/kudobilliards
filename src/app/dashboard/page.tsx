@@ -1,5 +1,6 @@
 import { getMyVenueOptions, getTournaments } from '../actions';
 import { TournamentScheduleInfo } from '../components/TournamentScheduleInfo';
+import { getTournamentStatusLabel } from '@/lib/tournament-status';
 import Link from 'next/link';
 import { CreateTournamentForm } from '../components/CreateTournamentForm';
 import { DeleteTournamentButton } from './components/DeleteTournamentButton';
@@ -144,9 +145,9 @@ export default async function Dashboard() {
                 border: '1px solid rgba(148,163,184,0.16)',
               }}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word' }}>{t.name}</h3>
-              <span className={`badge badge-${t.status}`}>{t.status.toUpperCase()}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word', minWidth: 0 }}>{t.name}</h3>
+              <span className={`badge badge-${t.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{getTournamentStatusLabel(t.status)}</span>
             </div>
             <div style={{ margin: '-0.45rem 0 0' }}>
               <TournamentScheduleInfo tournament={t} />

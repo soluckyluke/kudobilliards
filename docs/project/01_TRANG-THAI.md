@@ -17,7 +17,7 @@
 | VPS | 103.237.144.234 · AlmaLinux 9.7 · DirectAdmin :2222 |
 | User chạy app | kudo (SSH bật, /bin/bash) – Claude chỉ dùng user này |
 | App online | /home/kudo/apps/bicup · PM2 `bicup` · cổng 3005 · Node 24.15.0 (/home/kudo/.local/node-v24.15.0/bin) |
-| Bản cũ để rollback | /home/kudo/apps/prev-20261016T031044Z (UI-HOTFIX) · prev-20261015T175833Z (UI-1) · prev-20261015T173931Z (FIX-1) · prev-20261015T160533Z (trước FIX-1, còn lộ SĐT) – 4 bản, chờ anh An duyệt xóa 2 bản cũ nhất |
+| Bản cũ để rollback | /home/kudo/apps/prev-20261016T031044Z (UI-HOTFIX) · prev-20261015T175833Z (UI-1) – giữ 2 bản; đã xóa 160533Z + 173931Z ngày 16/10 (anh An duyệt) |
 | Database prod | PostgreSQL 13.23, db kudobilliards, user kudo_app, 127.0.0.1:5432 |
 | Database local | PostgreSQL 16, cổng 5436, db kudobilliards_local (.local/postgres) – KHÔNG nối prod. Local có 9 giải (khác snapshot 8 giải → test-postgres.js dừng ở bước kiểm migration) |
 | Backup prod | bash scripts/backup-kudo-project.sh → /home/kudo/backups/bicup/<UTC>; mới nhất pre-deploy-20261015T175833Z |
@@ -55,7 +55,8 @@ Không đổi suốt 3 lần deploy hôm 15/10. Mốc 13/10: 8 giải, 184 lư�
 5. **UI-3** – TV 4K hiển thị nhỏ (R13), tên dài bị cắt ở podium TV (R14).
 
 ## 7. Rủi ro đã biết
-- VPS giữ 4 thư mục prev-* (~676 MB mỗi cái); đề xuất xóa prev-20261015T160533Z (còn lộ SĐT) + prev-20261015T173931Z – chờ anh An đồng ý.
+- VPS giữ đúng 2 thư mục prev-* (đã xóa 2 bản cũ 16/10, không còn bản lộ SĐT). Ổ đĩa XFS có reflink: cp -a node_modules dùng chung khối dữ liệu → du báo ~677 MB/bản nhưng mỗi bản cũ thực chiếm ~80 MB (xóa 2 bản chỉ trả 165 MB). Đĩa / còn trống 39 GB/96 GB.
+- Tiến trình PM2 God Daemon (PID 49391) có thư mục làm việc là prev-20261015T160533Z đã xóa – vô hại (app dùng đường dẫn tuyệt đối /home/kudo/apps/bicup), tự hết khi VPS khởi động lại hoặc `pm2 update`.
 - Giải cũ (10 giải production) chưa có lịch: hiện "Chưa cập nhật lịch" đến khi chủ giải bấm "Sửa lịch & địa điểm".
 - 🔴 Super admin production vẫn là superadmin@billiards.com / admin123; repo GitHub cũ (công khai) có mật khẩu này trong src/lib/db.ts. Anh An hoãn đổi (#8).
 - Next.js 16.3.3 có lỗ hổng đã công bố (A05) – chưa nâng.
@@ -70,7 +71,6 @@ Không đổi suốt 3 lần deploy hôm 15/10. Mốc 13/10: 8 giải, 184 lư�
 ## 8. Cần anh quyết
 - Thử trên iPhone thật: ô nhập không tự phóng to; cửa sổ nhập điểm/sửa kết quả thấy nút Đóng + Xác nhận thắng; cột Hạng hiện ở danh sách cơ thủ.
 - Có làm menu riêng cho điện thoại không (hiện thanh trên chỉ có logo).
-- Xóa thư mục prev-20261015T160533Z trên VPS (bản còn lộ SĐT).
 - Duyệt thứ tự mục 6; chốt mục tiêu chỉ số SaaS (02 mục 3); số liệu landing sửa theo số thật hay ẩn.
 
 ## 9. Tín hiệu hướng mới

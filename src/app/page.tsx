@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { KudoBrandLogo } from '@/app/components/KudoBrandLogo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
 import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { CompetitionLabel } from '@/app/components/CompetitionLabel';
 
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 
@@ -1152,6 +1153,7 @@ export default async function HomePage() {
                         </span>
                         <span className="lp-tournament-meta-value">{tournament.player_count}</span>
                       </div>
+                      <CompetitionLabel tournament={tournament} fontSize="0.76rem" tone="light" />
                       <TournamentScheduleInfo tournament={tournament} fontSize="0.8rem" />
                     </div>
                   </div>

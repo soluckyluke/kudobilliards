@@ -10,6 +10,8 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { CalendarDays, Info, MapPin, Search, ShieldCheck, Ticket, Trophy, UserCircle, Users } from 'lucide-react';
 import { formatScheduleVN } from '@/lib/datetime';
 import { formatVenueText, googleMapsUrl } from './TournamentScheduleInfo';
+import { CompetitionLabel } from './CompetitionLabel';
+import { Building2 } from 'lucide-react';
 
 type PublicTab = 'overview' | 'bracket' | 'top';
 const PLAYERS_PER_PAGE = 20;
@@ -177,6 +179,23 @@ export function PublicTournamentOverview({
     if (tournament.format === 'double_to_single_top4') return '2 mạng đến Top 8';
     if (tournament.format === 'double_to_single_top16') return '2 mạng đến Top 16';
     return 'Thể lệ thi đấu';
+  }
+
+  // Đang ghi danh + có số tối đa: "Đã đăng ký 15/24" + thanh tiến độ; còn lại: "24 cơ thủ"
+  function renderPlayerCount() {
+    const count = publicPlayers.length;
+    const max = tournament.max_players;
+    if (tournament.status !== 'draft' || !max) return `${count} cơ thủ`;
+    const pct = Math.min(100, Math.round((count / max) * 100));
+    return (
+      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+        <span>{`${count}/${max}`}{count >= max ? ' · Đã đủ' : ` · còn ${max - count} chỗ`}</span>
+        <span role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={max} aria-label={`Đã đăng ký ${count}/${max}`}
+          style={{ display: 'block', height: '8px', borderRadius: '999px', background: 'rgba(148,163,184,0.25)', overflow: 'hidden' }}>
+          <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: '999px', background: count >= max ? '#f59e0b' : '#22c55e' }} />
+        </span>
+      </span>
+    );
   }
 
   function getStatusLabel() {
@@ -496,6 +515,9 @@ export function PublicTournamentOverview({
             }}>
               {getStatusLabel()}
             </div>
+            <div style={{ marginTop: '0.55rem' }}>
+              <CompetitionLabel tournament={tournament} />
+            </div>
           </div>
 
           <div style={{
@@ -513,7 +535,14 @@ export function PublicTournamentOverview({
 
           <div style={{ display: 'grid', gap: '0.9rem' }}>
             {[
-              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: formatScheduleVN(tournament.starts_at, tournament.ends_at) ?? 'Chưa cập nhật lịch' },
+              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: formatScheduleVN(tournament.starts_at, tournament.ends_at, 'long') ?? 'Chưa cập nhật lịch' },
+              ...(tournament.club_name ? [{
+                icon: <Building2 size={18} />,
+                label: 'Đơn vị tổ chức',
+                value: tournament.club_slug
+                  ? <Link href={`/c/${tournament.club_slug}`} style={{ color: '#7dd3fc', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{tournament.club_name}</Link>
+                  : <span style={{ overflowWrap: 'anywhere' }}>{tournament.club_name}</span>,
+              }] : []),
               ...(venueText ? [{
                 icon: <MapPin size={18} />,
                 label: 'Địa điểm',
@@ -532,7 +561,7 @@ export function PublicTournamentOverview({
                   </span>
                 ),
               }] : []),
-              { icon: <Users size={18} />, label: 'Tổng số cơ thủ', value: `${publicPlayers.length}` },
+              { icon: <Users size={18} />, label: tournament.status === 'draft' && tournament.max_players ? 'Đã đăng ký' : 'Số cơ thủ', value: renderPlayerCount() },
               { icon: <Trophy size={18} />, label: 'Thể lệ thi đấu', value: getFormatLabel() },
               { icon: <Ticket size={18} />, label: 'Wild Card dự phòng', value: `${tournament.wildcard_slots || 0} suất` },
               { icon: <ShieldCheck size={18} />, label: 'Trạng thái', value: getStatusLabel() },

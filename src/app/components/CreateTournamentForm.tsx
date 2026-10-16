@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { createTournament, type VenueOptions } from '../actions';
 import { ScheduleVenueFields, validateScheduleForm } from './ScheduleVenueFields';
+import { CompetitionFields, validateCompetitionForm } from './CompetitionFields';
 import { ImagePlus, Plus, Swords, ShieldAlert, Trophy, Ticket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -17,7 +18,7 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
   const [format, setFormat] = useState<Format | null>(null);
   const [wildcardSlots, setWildcardSlots] = useState<WildCardSlots>(0);
   const [thumbnailName, setThumbnailName] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; table_count?: string; format?: string; thumbnail?: string; schedule?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; table_count?: string; format?: string; thumbnail?: string; schedule?: string; competition?: string }>({});
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
   const tableCountRef = useRef<HTMLInputElement>(null);
@@ -37,6 +38,8 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
     if (!format) newErrors.format = 'Bạn cần chọn thể lệ thi đấu';
     const scheduleError = validateScheduleForm(formData);
     if (scheduleError) newErrors.schedule = scheduleError;
+    const competitionError = validateCompetitionForm(formData);
+    if (competitionError) newErrors.competition = competitionError;
     if (thumbnail instanceof File && thumbnail.size > 0) {
       if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(thumbnail.type)) {
         newErrors.thumbnail = 'Ảnh chỉ hỗ trợ JPG, PNG, WebP hoặc GIF';
@@ -119,6 +122,13 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
         disabled={isPending}
         error={errors.schedule}
         onChange={() => errors.schedule && setErrors(e => ({ ...e, schedule: undefined }))}
+      />
+
+      {/* Số cơ thủ tối đa + nội dung thi đấu */}
+      <CompetitionFields
+        disabled={isPending}
+        error={errors.competition}
+        onChange={() => errors.competition && setErrors(e => ({ ...e, competition: undefined }))}
       />
 
       {/* Tournament Thumbnail */}

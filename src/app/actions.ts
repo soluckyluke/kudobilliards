@@ -5,6 +5,7 @@ import { randomInt, randomUUID } from 'crypto';
 import { getCurrentUser, hashPassword, login } from '@/lib/auth';
 import { resolvePendingByes } from '@/lib/byes';
 import { parseVnLocalInput } from '@/lib/datetime';
+import { BREAK_RULES, GAME_TYPES, MAX_PLAYERS_MAX, MAX_PLAYERS_MIN, RACE_TO_MAX, RACE_TO_MIN, RANK_ORDER } from '@/lib/tournament-meta';
 import path from 'path';
 import { mkdir, writeFile } from 'fs/promises';
 export type TournamentFormat = 'single_elimination' | 'double_elimination' | 'double_to_single_top4' | 'double_to_single_top16';
@@ -86,6 +87,16 @@ export type Tournament = {
     venue_name?: string | null;
     /** Địa chỉ hiện tại của cơ sở (cơ sở chính = users.club_address) */
     venue_address?: string | null;
+    /** FEAT-2: số cơ thủ tối đa (NULL = giải cũ không giới hạn) */
+    max_players?: number | null;
+    game_type?: string | null;
+    rank_from?: string | null;
+    rank_to?: string | null;
+    break_rule?: string | null;
+    race_to?: number | null;
+    /** Đơn vị tổ chức (JOIN users – chỉ tên + slug, không id/email) */
+    club_name?: string | null;
+    club_slug?: string | null;
 };
 // Lấy địa điểm hiện tại của giải: cơ sở phụ (đúng CLB) hoặc địa chỉ cơ sở chính
 const VENUE_JOIN = 'LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id LEFT JOIN users ou ON ou.id = t.owner_id';
@@ -310,12 +321,15 @@ export async function createTournament(formData: FormData) {
     const schedule = await parseScheduleInput(formData, user.id);
     if ('error' in schedule)
         return { error: schedule.error };
+    const competition = parseCompetitionInput(formData);
+    if ('error' in competition)
+        return { error: competition.error };
     const id = randomUUID();
     const thumbnail = await saveTournamentThumbnail(formData.get('thumbnail'), id);
     if (thumbnail.error)
         return { error: thumbnail.error };
     const transaction = db.transaction(async () => {
-        (await db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id, format, wildcard_slots, thumbnail_url, starts_at, ends_at, venue_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id, format, wildcardSlots, thumbnail.thumbnailUrl, schedule.startsAt, schedule.endsAt, schedule.venueId));
+        (await db.prepare('INSERT INTO tournaments (id, name, status, table_count, owner_id, format, wildcard_slots, thumbnail_url, starts_at, ends_at, venue_id, max_players, game_type, rank_from, rank_to, break_rule, race_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, name, 'draft', tableCount, user.id, format, wildcardSlots, thumbnail.thumbnailUrl, schedule.startsAt, schedule.endsAt, schedule.venueId, competition.maxPlayers, competition.gameType, competition.rankFrom, competition.rankTo, competition.breakRule, competition.raceTo));
         for (let i = 1; i <= tableCount; i++) {
             (await db.prepare('INSERT INTO tables (id, tournament_id, name, status) VALUES (?, ?, ?, ?)').run(randomUUID(), id, `Bàn ${i}`, 'available'));
         }
@@ -346,15 +360,84 @@ async function parseScheduleInput(formData: FormData, ownerId: string): Promise<
     }
     return { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), venueId };
 }
-export async function updateTournamentSchedule(tournamentId: string, formData: FormData) {
+// Nội dung thi đấu + số cơ thủ tối đa (FEAT-2). Chỉ nhận đúng danh sách giá trị cho phép.
+const COMPETITION_KEYS = ['max_players', 'game_type', 'rank_open', 'rank_from', 'rank_to', 'break_rule', 'race_to'];
+type CompetitionInput = { maxPlayers: number; gameType: string; rankFrom: string | null; rankTo: string | null; breakRule: string; raceTo: number | null };
+function parseCompetitionInput(formData: FormData): { error: string } | CompetitionInput {
+    const str = (key: string) => String(formData.get(key) ?? '').trim();
+    const maxRaw = str('max_players');
+    if (!maxRaw)
+        return { error: 'Vui lòng nhập số cơ thủ tối đa.' };
+    const maxPlayers = Number(maxRaw);
+    if (!Number.isInteger(maxPlayers) || maxPlayers < MAX_PLAYERS_MIN || maxPlayers > MAX_PLAYERS_MAX)
+        return { error: `Số cơ thủ tối đa phải từ ${MAX_PLAYERS_MIN} đến ${MAX_PLAYERS_MAX}.` };
+    const gameType = str('game_type');
+    if (!gameType)
+        return { error: 'Vui lòng chọn môn thi đấu.' };
+    if (!GAME_TYPES.some(g => g.value === gameType))
+        return { error: 'Môn thi đấu không hợp lệ.' };
+    const rankOpen = ['1', 'true', 'on'].includes(str('rank_open'));
+    let rankFrom: string | null = null;
+    let rankTo: string | null = null;
+    if (!rankOpen) {
+        rankFrom = str('rank_from') || null;
+        rankTo = str('rank_to') || null;
+        if (!rankFrom || !rankTo)
+            return { error: 'Vui lòng chọn phân hạng (Từ hạng – Đến hạng) hoặc chọn Mở rộng.' };
+        const fromIndex = (RANK_ORDER as readonly string[]).indexOf(rankFrom);
+        const toIndex = (RANK_ORDER as readonly string[]).indexOf(rankTo);
+        if (fromIndex < 0 || toIndex < 0)
+            return { error: 'Hạng không hợp lệ.' };
+        if (fromIndex > toIndex)
+            return { error: `"Từ hạng" phải đứng trước hoặc bằng "Đến hạng" (thứ tự ${RANK_ORDER.join(', ')}).` };
+    }
+    const breakRule = str('break_rule');
+    if (!breakRule)
+        return { error: 'Vui lòng chọn luật phá.' };
+    if (!BREAK_RULES.some(r => r.value === breakRule))
+        return { error: 'Luật phá không hợp lệ.' };
+    const raceRaw = str('race_to');
+    let raceTo: number | null = null;
+    if (raceRaw) {
+        raceTo = Number(raceRaw);
+        if (!Number.isInteger(raceTo) || raceTo < RACE_TO_MIN || raceTo > RACE_TO_MAX)
+            return { error: `Số ván chạm phải từ ${RACE_TO_MIN} đến ${RACE_TO_MAX}.` };
+    }
+    return { maxPlayers, gameType, rankFrom, rankTo, breakRule, raceTo };
+}
+async function countRealPlayers(tournamentId: string) {
+    return ((await db.prepare("SELECT COUNT(*) AS count FROM players WHERE tournament_id = ? AND id NOT LIKE 'BYE_%'").get(tournamentId)) as CountRow).count;
+}
+/** "Sửa thông tin giải": lịch + địa điểm sửa lúc nào cũng được; số tối đa + nội dung thi đấu chỉ khi Đang ghi danh. */
+export async function updateTournamentInfo(tournamentId: string, formData: FormData) {
     await requireOwnership(tournamentId);
-    const t = (await db.prepare('SELECT owner_id FROM tournaments WHERE id = ?').get(tournamentId)) as OwnerRow | undefined;
+    const t = (await db.prepare('SELECT owner_id, status FROM tournaments WHERE id = ?').get(tournamentId)) as (OwnerRow & { status: string }) | undefined;
     if (!t)
         return { error: 'Không tìm thấy giải đấu.' };
     const schedule = await parseScheduleInput(formData, t.owner_id);
     if ('error' in schedule)
         return { error: schedule.error };
-    await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ? WHERE id = ?').run(schedule.startsAt, schedule.endsAt, schedule.venueId, tournamentId);
+    if (t.status !== 'draft') {
+        if (COMPETITION_KEYS.some(key => formData.has(key)))
+            return { error: 'Giải đã bắt đầu – chỉ sửa được lịch và địa điểm. Số cơ thủ tối đa và nội dung thi đấu đã khóa.' };
+        await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ? WHERE id = ?').run(schedule.startsAt, schedule.endsAt, schedule.venueId, tournamentId);
+    }
+    else {
+        const competition = parseCompetitionInput(formData);
+        if ('error' in competition)
+            return { error: competition.error };
+        const result = await db.transaction(async () => {
+            await db.prepare('SELECT id FROM tournaments WHERE id = ? FOR UPDATE').get(tournamentId);
+            const registered = await countRealPlayers(tournamentId);
+            if (competition.maxPlayers < registered)
+                return { error: `Đã có ${registered} cơ thủ đăng ký – số tối đa không được thấp hơn ${registered}.` };
+            await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ?, max_players = ?, game_type = ?, rank_from = ?, rank_to = ?, break_rule = ?, race_to = ? WHERE id = ?')
+                .run(schedule.startsAt, schedule.endsAt, schedule.venueId, competition.maxPlayers, competition.gameType, competition.rankFrom, competition.rankTo, competition.breakRule, competition.raceTo, tournamentId);
+            return null;
+        })();
+        if (result)
+            return result;
+    }
     revalidatePath(`/tournament/${tournamentId}`);
     revalidatePath(`/tournament/${tournamentId}/view`);
     revalidatePath('/dashboard');
@@ -494,14 +577,25 @@ export async function addPlayer(tournamentId: string, formData: FormData) {
     if (!rank)
         return { error: 'Vui lòng chọn hạng cơ thủ hợp lệ.' };
     const lowerName = name.trim().toLowerCase();
-    const profile = (await (await db.prepare('SELECT id FROM player_profiles WHERE lower(name) = ? AND club_id = ?').get(lowerName, user.id))) as PlayerProfileIdRow | undefined;
-    let profileId = profile?.id;
-    if (!profileId) {
-        profileId = randomUUID();
-        (await (await db.prepare('INSERT INTO player_profiles (id, name, club_id) VALUES (?, ?, ?)').run(profileId, name.trim(), user.id)));
-    }
-    const id = randomUUID();
-    (await (await db.prepare('INSERT INTO players (id, tournament_id, name, phone, rank, profile_id) VALUES (?, ?, ?, ?, ?, ?)').run(id, tournamentId, name.trim(), phone, rank, profileId)));
+    const blocked = await db.transaction(async () => {
+        // Khóa dòng giải để 2 người thêm cùng lúc không vượt số tối đa
+        const t = (await db.prepare('SELECT max_players FROM tournaments WHERE id = ? FOR UPDATE').get(tournamentId)) as { max_players: number | null } | undefined;
+        if (t?.max_players) {
+            const registered = await countRealPlayers(tournamentId);
+            if (registered + 1 > t.max_players)
+                return `Đã đủ ${registered}/${t.max_players} – nâng số tối đa trong Sửa thông tin giải.`;
+        }
+        const profile = (await db.prepare('SELECT id FROM player_profiles WHERE lower(name) = ? AND club_id = ?').get(lowerName, user.id)) as PlayerProfileIdRow | undefined;
+        let profileId = profile?.id;
+        if (!profileId) {
+            profileId = randomUUID();
+            (await db.prepare('INSERT INTO player_profiles (id, name, club_id) VALUES (?, ?, ?)').run(profileId, name.trim(), user.id));
+        }
+        (await db.prepare('INSERT INTO players (id, tournament_id, name, phone, rank, profile_id) VALUES (?, ?, ?, ?, ?, ?)').run(randomUUID(), tournamentId, name.trim(), phone, rank, profileId));
+        return null;
+    })();
+    if (blocked)
+        return { error: blocked };
     revalidatePath(`/tournament/${tournamentId}`);
     return { success: true };
 }
@@ -532,10 +626,22 @@ export async function bulkAddPlayers(tournamentId: string, playersText: string) 
         return { error: `Danh sách chưa đúng định dạng. ${detail}. Định dạng: Tên,SĐT,Hạng` };
     }
     const result = (await (await db.transaction(async () => {
+        const t = (await db.prepare('SELECT max_players FROM tournaments WHERE id = ? FOR UPDATE').get(tournamentId)) as { max_players: number | null } | undefined;
         const existingPlayers = (await db.prepare('SELECT name FROM players WHERE tournament_id = ?').all(tournamentId)) as {
             name: string;
         }[];
         const existingNames = new Set(existingPlayers.map(p => p.name.toLowerCase()));
+        if (t?.max_players) {
+            // Đếm trước số cơ thủ MỚI (bỏ trùng tên) – vượt tối đa thì từ chối cả danh sách
+            const fresh = new Set(parsedRows.map(r => r.name.toLowerCase()).filter(n => !existingNames.has(n)));
+            const registered = await countRealPlayers(tournamentId);
+            if (registered + fresh.size > t.max_players) {
+                const left = Math.max(0, t.max_players - registered);
+                return { error: registered >= t.max_players
+                        ? `Đã đủ ${registered}/${t.max_players} – nâng số tối đa trong Sửa thông tin giải.`
+                        : `Danh sách có ${fresh.size} cơ thủ mới nhưng chỉ còn ${left} chỗ (đã đăng ký ${registered}/${t.max_players}) – nâng số tối đa trong Sửa thông tin giải.` };
+            }
+        }
         let added = 0;
         let duplicates = 0;
         const seenInBatch = new Set<string>();
@@ -557,7 +663,9 @@ export async function bulkAddPlayers(tournamentId: string, playersText: string) 
             }
         }
         return { added, duplicates };
-    })()));
+    })())) as { added: number; duplicates: number } | { error: string };
+    if ('error' in result)
+        return { error: result.error };
     revalidatePath(`/tournament/${tournamentId}`);
     return { success: true, ...result };
 }

@@ -240,6 +240,14 @@ async function initialize() {
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ;
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ;
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS venue_id TEXT REFERENCES club_venues(id) ON DELETE SET NULL;
+
+      -- FEAT-2: số cơ thủ tối đa + nội dung thi đấu (chỉ thêm, NULL = giải cũ chưa khai báo)
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS max_players INTEGER;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS game_type TEXT;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS rank_from TEXT;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS rank_to TEXT;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS break_rule TEXT;
+      ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS race_to INTEGER;
     `);
 
     if (process.env.NODE_ENV !== 'production') {

@@ -1,6 +1,7 @@
 import { getMyVenueOptions, getTournaments } from '../actions';
 import { TournamentScheduleInfo } from '../components/TournamentScheduleInfo';
 import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { CompetitionLabel } from '../components/CompetitionLabel';
 import Link from 'next/link';
 import { CreateTournamentForm } from '../components/CreateTournamentForm';
 import { DeleteTournamentButton } from './components/DeleteTournamentButton';
@@ -149,7 +150,8 @@ export default async function Dashboard() {
               <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word', minWidth: 0 }}>{t.name}</h3>
               <span className={`badge badge-${t.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{getTournamentStatusLabel(t.status)}</span>
             </div>
-            <div style={{ margin: '-0.45rem 0 0' }}>
+            <div style={{ margin: '-0.45rem 0 0', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <CompetitionLabel tournament={t} />
               <TournamentScheduleInfo tournament={t} />
             </div>
 

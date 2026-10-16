@@ -3,6 +3,7 @@ import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo'
 import { ScheduleEditor } from '@/app/components/ScheduleEditor';
 import { toVnLocalInput } from '@/lib/datetime';
 import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { CompetitionLabel } from '@/app/components/CompetitionLabel';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
@@ -40,11 +41,17 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
               <span className={`badge badge-${tournament.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{getTournamentStatusLabel(tournament.status)}</span>
             </div>
             <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', order: 2 }}>
-              <TournamentScheduleInfo tournament={tournament} compact={false} fontSize="0.92rem" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 0 }}>
+                <CompetitionLabel tournament={tournament} />
+                <TournamentScheduleInfo tournament={tournament} compact={false} fontSize="0.92rem" />
+              </div>
               <ScheduleEditor
                 tournamentId={tournament.id}
                 options={venueOptions}
                 defaults={{ starts_at: toVnLocalInput(tournament.starts_at), ends_at: toVnLocalInput(tournament.ends_at), venue_id: tournament.venue_id ?? null }}
+                competition={{ max_players: tournament.max_players, game_type: tournament.game_type, rank_from: tournament.rank_from, rank_to: tournament.rank_to, break_rule: tournament.break_rule, race_to: tournament.race_to }}
+                isRegistering={tournament.status === 'draft'}
+                registeredCount={players.filter(p => !p.id.startsWith('BYE_')).length}
               />
             </div>
             <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -74,7 +81,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
       {results && <PodiumBanner results={results} />}
 
       {tournament.status === 'draft' ? (
-        <PlayerManager tournamentId={tournament.id} initialPlayers={players} />
+        <PlayerManager tournamentId={tournament.id} initialPlayers={players} maxPlayers={tournament.max_players ?? null} />
       ) : (
         <BracketView
           tournamentId={tournament.id}

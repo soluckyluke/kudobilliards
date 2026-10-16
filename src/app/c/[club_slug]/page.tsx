@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getRankBadge } from '@/lib/elo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
 import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { CompetitionLabel } from '@/app/components/CompetitionLabel';
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 type ClubRow = {
     id: string;
@@ -36,6 +37,7 @@ export default async function ClubProfilePage({ params }: {
     // Get tournaments of this club
     const tournaments = (await (await db.prepare(`
     SELECT t.id, t.name, t.status, t.thumbnail_url, t.format, t.created_at, t.starts_at, t.ends_at,
+      t.max_players, t.game_type, t.rank_from, t.rank_to, t.break_rule, t.race_to,
       v.name AS venue_name, CASE WHEN v.id IS NOT NULL THEN v.address ELSE ? END AS venue_address
     FROM tournaments t
     LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id
@@ -175,6 +177,7 @@ export default async function ClubProfilePage({ params }: {
                                 {t.status === 'active' ? '🔴 ' : ''}{getTournamentStatusLabel(t.status)}
                             </span>
                         </div>
+                        <CompetitionLabel tournament={t}/>
                         <TournamentScheduleInfo tournament={t} color="#9ca3af" fontSize="0.88rem"/>
                         {t.status === 'completed' && championMap.get(t.id) && (<div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
                                 <span>🏆</span>

@@ -38,6 +38,14 @@ const PHONE = /0[35789]\d{8}/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const IMAGE_EXT = /\.(png|jpe?g|svg|webp|gif|ico)$/i;
 const LABEL = { draft: 'Đang ghi danh', active: 'Đang diễn ra', completed: 'Đã kết thúc' };
+// Nhãn nội dung thi đấu – PHẢI giống src/lib/tournament-meta.ts (viết lại ở đây để script không phụ thuộc TypeScript)
+const GAME = { pool_9: 'Pool 9 Bi', pool_8: 'Pool 8 Bi', pool_10: 'Pool 10 Bi', carom_3c: 'Carom 3 Băng', carom_libre: 'Carom Libre', snooker: 'Snooker' };
+const BREAK = { alternate: 'Phá luân phiên', winner: 'Thắng phá', loser: 'Thua phá' };
+function competitionLabel(t) {
+  if (!GAME[t.game_type]) return null;
+  const rank = !t.rank_from && !t.rank_to ? 'Mở rộng' : t.rank_from === t.rank_to ? `Hạng ${t.rank_from}` : `Phân hạng ${t.rank_from}-${t.rank_to}`;
+  return [GAME[t.game_type], rank, BREAK[t.break_rule], t.race_to ? `Chạm ${t.race_to}` : null].filter(Boolean).join(' • ');
+}
 
 const results = [];
 const check = (id, pass, detail) => {
@@ -104,8 +112,9 @@ function privacy(id, html) {
 
     // 3. Mọi trang khán giả
     const tournaments = (await db.query(`
-      SELECT t.id, t.status, (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id AND p.id NOT LIKE 'BYE_%')::int AS players
-      FROM tournaments t ORDER BY t.created_at DESC`)).rows;
+      SELECT t.id, t.status, t.max_players, t.game_type, t.rank_from, t.rank_to, t.break_rule, t.race_to, u.club_name,
+        (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id AND p.id NOT LIKE 'BYE_%')::int AS players
+      FROM tournaments t LEFT JOIN users u ON u.id = t.owner_id ORDER BY t.created_at DESC`)).rows;
     for (const t of tournaments) {
       const short = t.id.slice(0, 12);
       const { status, html } = await get(`/tournament/${encodeURIComponent(t.id)}/view`);
@@ -116,6 +125,15 @@ function privacy(id, html) {
       check(`khán giả ${short}: số cơ thủ = DB`, m && Number(m[1]) === t.players, `trang ${m ? m[1] : '?'} · DB ${t.players}`);
       check(`khán giả ${short}: có cột Hạng`, /STT\s+Cơ thủ \(\d+\)\s+Hạng/.test(text), '');
       check(`khán giả ${short}: nhãn trạng thái`, text.includes(LABEL[t.status]), LABEL[t.status]);
+      if (t.club_name) check(`khán giả ${short}: đơn vị tổ chức`, text.includes('Đơn vị tổ chức') && text.includes(t.club_name), t.club_name);
+      if (t.status === 'draft' && t.max_players) {
+        check(`khán giả ${short}: đã đăng ký X/Y`, new RegExp(`Đã đăng ký\\s+${t.players}/${t.max_players}\\b`).test(text), `${t.players}/${t.max_players}`);
+      } else {
+        check(`khán giả ${short}: hiện "N cơ thủ"`, text.includes(`${t.players} cơ thủ`), `${t.players} cơ thủ`);
+      }
+      const comp = competitionLabel(t);
+      if (comp) check(`khán giả ${short}: nội dung thi đấu = DB`, text.includes(comp), comp);
+      else check(`khán giả ${short}: giải chưa khai báo nội dung → ẩn nhãn`, !/Pool \d+ Bi|Carom|Snooker/.test(text), '');
       privacy(`khán giả ${short}`, html);
     }
 

@@ -6,7 +6,7 @@ import { UserPlus, Trash2, GitMerge, FileText } from 'lucide-react';
 
 const PLAYER_RANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K'];
 
-export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: string, initialPlayers: Player[] }) {
+export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null }: { tournamentId: string, initialPlayers: Player[], maxPlayers?: number | null }) {
   const [isPending, setIsPending] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -139,7 +139,7 @@ export function PlayerManager({ tournamentId, initialPlayers }: { tournamentId: 
       <div className="glass-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>
-            Người tham gia ({initialPlayers.length})
+            Người tham gia ({maxPlayers ? `${initialPlayers.length}/${maxPlayers}` : initialPlayers.length})
           </h2>
           <button 
             onClick={handleGenerate}

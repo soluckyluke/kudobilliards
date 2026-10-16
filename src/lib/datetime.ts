@@ -70,29 +70,42 @@ export function toVnLocalInput(value: DateInput): string {
   return new Date(date.getTime() + VN_OFFSET_MS).toISOString().slice(0, 16);
 }
 
-function vnParts(date: Date) {
+const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const WEEKDAY_LONG = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+export type WeekdayStyle = 'short' | 'long';
+
+function vnParts(date: Date, weekday: WeekdayStyle) {
+  // Dịch sang giờ VN rồi đọc bằng getUTC* → đúng ngày/thứ VN bất kể múi giờ máy
   const shifted = new Date(date.getTime() + VN_OFFSET_MS);
   const pad = (n: number) => String(n).padStart(2, '0');
   return {
     time: `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`,
     dayMonth: `${pad(shifted.getUTCDate())}/${pad(shifted.getUTCMonth() + 1)}`,
     year: shifted.getUTCFullYear(),
+    wd: (weekday === 'long' ? WEEKDAY_LONG : WEEKDAY_SHORT)[shifted.getUTCDay()],
   };
 }
 
+/** Thứ theo giờ VN: "T3" (short) hoặc "Thứ Ba" (long). */
+export function weekdayVN(value: DateInput, style: WeekdayStyle = 'short'): string | null {
+  const date = parseDateTime(value);
+  return date ? vnParts(date, style).wd : null;
+}
+
 /**
- * Lịch giải theo giờ VN:
- * cùng ngày → "19:00 – 23:00 · 20/10/2026"; khác ngày → "19:00 20/10 → 22:00 21/10/2026";
- * khác năm → "19:00 31/12/2026 → 01:00 01/01/2027"; chưa có → null.
+ * Lịch giải theo giờ VN, có thứ:
+ * short – cùng ngày "19:00 – 23:00 · T3, 20/10/2026"; khác ngày "19:00 T3 20/10 → 22:00 T4 21/10/2026"
+ * long  – cùng ngày "19:00 – 23:00 · Thứ Ba, 20/10/2026"; khác ngày "19:00 Thứ Ba 20/10 → 22:00 Thứ Tư 21/10/2026"
+ * khác năm → ghi năm cả hai đầu; chưa có lịch → null.
  */
-export function formatScheduleVN(startsAt: DateInput, endsAt: DateInput): string | null {
+export function formatScheduleVN(startsAt: DateInput, endsAt: DateInput, weekday: WeekdayStyle = 'short'): string | null {
   const start = parseDateTime(startsAt);
   if (!start) return null;
-  const s = vnParts(start);
+  const s = vnParts(start, weekday);
   const end = parseDateTime(endsAt);
-  if (!end) return `${s.time} · ${s.dayMonth}/${s.year}`;
-  const e = vnParts(end);
-  if (s.dayMonth === e.dayMonth && s.year === e.year) return `${s.time} – ${e.time} · ${s.dayMonth}/${s.year}`;
-  if (s.year === e.year) return `${s.time} ${s.dayMonth} → ${e.time} ${e.dayMonth}/${e.year}`;
-  return `${s.time} ${s.dayMonth}/${s.year} → ${e.time} ${e.dayMonth}/${e.year}`;
+  if (!end) return `${s.time} · ${s.wd}, ${s.dayMonth}/${s.year}`;
+  const e = vnParts(end, weekday);
+  if (s.dayMonth === e.dayMonth && s.year === e.year) return `${s.time} – ${e.time} · ${s.wd}, ${s.dayMonth}/${s.year}`;
+  if (s.year === e.year) return `${s.time} ${s.wd} ${s.dayMonth} → ${e.time} ${e.wd} ${e.dayMonth}/${e.year}`;
+  return `${s.time} ${s.wd} ${s.dayMonth}/${s.year} → ${e.time} ${e.wd} ${e.dayMonth}/${e.year}`;
 }

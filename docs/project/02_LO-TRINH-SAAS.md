@@ -49,8 +49,8 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 | FEAT-1 | Lịch + địa điểm giải, nhiều cơ sở CLB | ✅ 16/10 | Online 924fd48; 18/18 quy tắc, múi giờ đúng |
 | HOTFIX-GHIDANH | Hiện lại giải Đang ghi danh trên trang chủ, nhãn/đếm trạng thái | ✅ 16/10 | Online 56d9de2; trang chủ có 515c58c3 "Đang ghi danh" |
 | QUY-TRINH | Bảng nghiệp vụ 04 + business-check + bảng "người dùng thấy gì khác" | ✅ 16/10 | business-check bắt được lỗi giấu giải (5 FAIL trên bản cũ) |
-| FEAT-2 | Thứ trong lịch, đơn vị tổ chức, số cơ thủ tối đa, nội dung thi đấu | 🟡 16/10 (local, chờ deploy) | 26/26 quy tắc, business-check 138/138 |
-| UI-COMPACT | Giao diện điện thoại gọn (< 640px) | 🟡 16/10 (local, chờ deploy) | Vùng nội dung ≥ 90% (trừ danh sách cơ thủ 83%), 0/120 đo UI-1 xấu đi |
+| FEAT-2 | Thứ trong lịch, đơn vị tổ chức, số cơ thủ tối đa, nội dung thi đấu | ✅ 16/10 (online) | Deploy 20261016T091622Z; migration +6 cột; dữ liệu không giảm; business-check không hồi quy |
+| UI-COMPACT | Giao diện điện thoại gọn (< 640px) | ✅ 16/10 (online) | Playwright online 390×844: bố cục đạt, console 0 lỗi/0 cảnh báo |
 | SAAS-1 | CLB xóa giải Đang ghi danh · Free 5 giải trọn đời · VIP 30 ngày + nhắc 3 ngày | ⬜ | Theo 04_NGHIEP-VU mục 7 |
 | UI-2 | Trang khán giả điện thoại: R05 + bảng xếp hạng chung cuộc, R07, R08 (đếm LIVE đã sửa ở HOTFIX-GHIDANH) | ⬜ | Tab Top không tràn, cột HẠNG 100% trong màn hình |
 | FIX-2 | Sửa kết quả an toàn: A06 A03 A09 A02 A08 A10 | ⬜ | Kịch bản S1–S17 đạt, Elo đúng |

@@ -181,7 +181,7 @@ export default async function ClubProfilePage({ params }: {
                         </div>
 
                         <div>
-                          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, wordBreak: 'break-word', color: '#f8fafc', margin: 0, minWidth: 0, lineHeight: 1.35 }}>
+                          <h3 className="kudo-card-title">
                             {t.name}
                           </h3>
                         </div>

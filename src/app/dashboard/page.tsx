@@ -148,7 +148,7 @@ export default async function Dashboard() {
             </div>
 
             <div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, wordBreak: 'break-word', minWidth: 0, color: '#f8fafc', lineHeight: 1.35 }}>
+              <h3 className="kudo-card-title">
                 {t.name}
               </h3>
             </div>

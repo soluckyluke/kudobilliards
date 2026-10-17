@@ -679,6 +679,20 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   50% { opacity: 0.38; transform: scale(0.72); }
 }
 
+.kudo-card-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 0;
+  color: #f8fafc;
+  line-height: 1.35;
+  height: 2.7em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
 .kudo-card-meta {
   display: flex;
   flex-direction: column;

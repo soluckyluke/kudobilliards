@@ -534,11 +534,12 @@ export default async function HomePage() {
           font-size: 0.92rem;
           font-weight: 700;
           line-height: 1.3;
-          min-height: 2.6em;
+          height: 2.6em;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
+          word-break: break-word;
         }
         .lp-tournament-meta {
           display: grid;

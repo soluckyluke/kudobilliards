@@ -142,8 +142,8 @@ button {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  border-radius: 16px;
-  padding: 1.5rem;
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
 }
 
 .match-block {
@@ -157,19 +157,21 @@ button {
 }
 
 .title {
-  font-size: 2.5rem;
-  font-weight: 800;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
   background: linear-gradient(135deg, #60a5fa, #34d399);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.35rem;
   letter-spacing: -0.02em;
 }
 
 .subtitle {
   color: var(--text-secondary);
-  font-size: 1.1rem;
-  margin-bottom: 2rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  margin-bottom: 1.25rem;
 }
 
 .btn {
@@ -398,15 +400,92 @@ button {
   }
 }
 
-/* ── UI-HOTFIX: bảng danh sách cơ thủ trang khán giả ──────────────────────── */
-.kudo-player-table { min-width: 520px; }
+/* ── UI-HOTFIX: bảng danh sách cơ thủ & xếp hạng trang khán giả ──────────────────────── */
+.kudo-player-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+}
+.kudo-player-table .kudo-pt-stt { width: 44px; text-align: center; }
+.kudo-player-table .kudo-pt-rank { width: 72px; text-align: center; }
+.kudo-player-table .kudo-pt-name { overflow-wrap: anywhere; word-break: break-word; }
+.kudo-player-table .kudo-pt-profile { display: none !important; }
+
+.kudo-player-search-input {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+  color: #f8fafc;
+  padding: 0.45rem 2.2rem 0.45rem 0.85rem;
+  font-size: 0.88rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+.kudo-player-search-input:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.25);
+}
+.kudo-player-search-input::placeholder {
+  color: #64748b;
+}
+
+/* ── UI: Top cơ thủ trang khán giả (realtime + chung cuộc) ─────────────────── */
+.kudo-standings-row {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr) 56px 140px;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.32);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  color: #f8fafc;
+}
+.kudo-standings-row.is-pending {
+  background: rgba(15, 23, 42, 0.42);
+  border: 1px dashed rgba(125, 211, 252, 0.28);
+  color: #e2e8f0;
+}
+.kudo-standings-source {
+  color: #94a3b8;
+  text-align: right;
+  font-size: 0.74rem;
+}
+
+.kudo-official-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+}
 
 @media (max-width: 639px) {
   .kudo-player-table { min-width: 0; }
   .kudo-player-table .kudo-pt-stt { width: 36px !important; padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
-  .kudo-player-table .kudo-pt-rank { width: 64px !important; padding-left: 0.25rem !important; padding-right: 0.25rem !important; }
-  .kudo-player-table .kudo-pt-profile { display: none; }
+  .kudo-player-table .kudo-pt-rank { width: 56px !important; padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
   .kudo-player-table .kudo-pt-name { overflow-wrap: anywhere; word-break: break-word; }
+
+  .kudo-standings-row {
+    grid-template-columns: 66px minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+    padding: 0.6rem 0.65rem;
+  }
+  .kudo-standings-source {
+    grid-column: 2 / -1;
+    text-align: left !important;
+    font-size: 0.72rem !important;
+    margin-top: -2px;
+  }
+
+  .kudo-official-table th:first-child,
+  .kudo-official-table td:first-child { width: 72px !important; padding: 0.5rem 0.35rem !important; font-size: 0.78rem !important; }
+  .kudo-official-table th:nth-child(2),
+  .kudo-official-table td:nth-child(2) { padding: 0.5rem 0.4rem !important; font-size: 0.8rem !important; }
+  .kudo-official-table th:nth-child(3),
+  .kudo-official-table td:nth-child(3) { width: 50px !important; padding: 0.5rem 0.25rem !important; }
+  .kudo-official-table th:nth-child(4),
+  .kudo-official-table td:nth-child(4) { width: 92px !important; padding: 0.5rem 0.35rem !important; font-size: 0.74rem !important; }
 }
 
 /* ── UI-COMPACT: mật độ giao diện điện thoại (CHỈ < 640px; iPad/PC/TV không đổi) ─────────
@@ -471,8 +550,8 @@ button {
   .kudo-pub-tab { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.35rem !important; gap: 0.3rem !important; font-size: 0.82rem !important; white-space: nowrap; }
   .kudo-pub-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
   .kudo-tab-full { display: none; }
-  .kudo-tab-short { display: inline !important; }
-  .kudo-info-row { grid-template-columns: 20px minmax(0, 0.9fr) minmax(0, 1.25fr) !important; gap: 0.5rem !important; }
+  .kudo-info-row { grid-template-columns: 20px 110px 1fr !important; gap: 0.45rem !important; }
+  .kudo-info-row > * { min-width: 0; overflow-wrap: break-word; word-break: break-word; }
 
   /* Không làm nhỏ chữ phụ hơn trước (small trước = 13.33px) */
   small { font-size: 13.5px; }
@@ -494,3 +573,120 @@ button {
 }
 /* Nhãn ngắn của tab trang khán giả chỉ hiện trên điện thoại */
 .kudo-tab-short { display: none; }
+
+/* Màn hình siêu nhỏ (iPhone SE 1st gen, màn hình phụ gập <= 375px) */
+@media (max-width: 375px) {
+  .kudo-info-row {
+    grid-template-columns: 18px 100px 1fr !important;
+    gap: 0.35rem !important;
+  }
+  .kudo-pub-header {
+    padding: 8px 10px !important;
+  }
+}
+
+/* ==========================================================================
+   KUDO TOURNAMENT CARD & STATUS BADGE (Đồng bộ hiển thị danh sách giải đấu)
+   ========================================================================== */
+.kudo-card-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.kudo-card-thumb.is-completed {
+  filter: grayscale(0.88);
+  transition: filter 0.22s ease;
+}
+.glass-panel:hover .kudo-card-thumb.is-completed,
+.kudo-card-thumb.is-completed:hover {
+  filter: grayscale(0);
+}
+
+.kudo-status-badge {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.6rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 22px;
+  padding: 0.15rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.kudo-status-badge.is-draft {
+  background: rgba(22, 163, 74, 0.95);
+  color: #f0fdf4;
+  border-color: rgba(220, 252, 231, 0.45);
+}
+.kudo-status-badge.is-active {
+  background: rgba(220, 38, 38, 0.95);
+  color: #fff1f2;
+  border-color: rgba(254, 226, 226, 0.45);
+}
+.kudo-status-badge.is-active::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  animation: kudoLiveDotPulse 1.1s infinite ease-in-out;
+}
+.kudo-status-badge.is-completed {
+  background: rgba(71, 85, 105, 0.94);
+  color: #f8fafc;
+  border-color: rgba(226, 232, 240, 0.35);
+}
+
+@keyframes kudoLiveDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.38; transform: scale(0.72); }
+}
+
+.kudo-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  margin-top: 0.15rem;
+}
+.kudo-card-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.kudo-card-meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.kudo-card-meta-value {
+  color: #f1f5f9;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+

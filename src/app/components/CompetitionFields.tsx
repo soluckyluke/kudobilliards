@@ -11,7 +11,7 @@ export function validateCompetitionForm(formData: FormData, minPlayers = MAX_PLA
   if (!formData.get('max_players') || !Number.isInteger(max) || max < MAX_PLAYERS_MIN || max > MAX_PLAYERS_MAX)
     return `Số cơ thủ tối đa phải từ ${MAX_PLAYERS_MIN} đến ${MAX_PLAYERS_MAX}`;
   if (max < minPlayers) return `Đã có ${minPlayers} cơ thủ đăng ký – số tối đa không được thấp hơn ${minPlayers}`;
-  if (!formData.get('game_type')) return 'Bạn cần chọn môn thi đấu';
+  if (!formData.get('game_type')) return 'Bạn cần chọn nội dung thi đấu';
   if (!formData.get('rank_open')) {
     const from = String(formData.get('rank_from') || '');
     const to = String(formData.get('rank_to') || '');
@@ -72,9 +72,9 @@ export function CompetitionFields({
           {registeredCount > 0 && <small style={{ color: '#94a3b8' }}>Đã có {registeredCount} cơ thủ đăng ký</small>}
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
-          <label htmlFor="game_type" className="input-label" style={label}>Môn thi đấu</label>
+          <label htmlFor="game_type" className="input-label" style={label}>Nội dung thi đấu</label>
           <select id="game_type" name="game_type" className="input-field" required defaultValue={defaults?.game_type ?? ''} onChange={onChange} style={{ width: '100%', ...err }}>
-            <option value="" disabled>Chọn môn...</option>
+            <option value="" disabled>Chọn nội dung...</option>
             {GAME_TYPES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
           </select>
         </div>

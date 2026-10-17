@@ -1,8 +1,9 @@
 import { getMyVenueOptions, getTournaments } from '../actions';
 import { TournamentScheduleInfo } from '../components/TournamentScheduleInfo';
-import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { getTournamentStatusLabel, getTournamentFormatLabel } from '@/lib/tournament-status';
 import { CompetitionLabel } from '../components/CompetitionLabel';
 import Link from 'next/link';
+import { Trophy, Users } from 'lucide-react';
 import { CreateTournamentForm } from '../components/CreateTournamentForm';
 import { DeleteTournamentButton } from './components/DeleteTournamentButton';
 import { getCurrentUser, logout } from '@/lib/auth';
@@ -134,28 +135,46 @@ export default async function Dashboard() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
         {tournaments.map(t => (
-          <div key={t.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div key={t.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div
-              aria-hidden="true"
+              className={`kudo-card-thumb ${t.status === 'completed' ? 'is-completed' : ''}`}
               style={{
-                aspectRatio: '16 / 9',
-                borderRadius: '8px',
-                backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.42)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                border: '1px solid rgba(148,163,184,0.16)',
+                backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.52)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
               }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 600, wordBreak: 'break-word', minWidth: 0 }}>{t.name}</h3>
-              <span className={`badge badge-${t.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{getTournamentStatusLabel(t.status)}</span>
-            </div>
-            <div style={{ margin: '-0.45rem 0 0', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <CompetitionLabel tournament={t} />
-              <TournamentScheduleInfo tournament={t} />
+            >
+              <span className={`kudo-status-badge is-${t.status}`}>
+                {getTournamentStatusLabel(t.status)}
+              </span>
             </div>
 
-            <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--glass-border)', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
+            <div>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, wordBreak: 'break-word', minWidth: 0, color: '#f8fafc', lineHeight: 1.35 }}>
+                {t.name}
+              </h3>
+            </div>
+
+            <div className="kudo-card-meta">
+              <div className="kudo-card-meta-row">
+                <span className="kudo-card-meta-label">
+                  <Trophy size={14} aria-hidden="true" />
+                  Thể lệ
+                </span>
+                <span className="kudo-card-meta-value">{getTournamentFormatLabel(t.format)}</span>
+              </div>
+              <div className="kudo-card-meta-row">
+                <span className="kudo-card-meta-label">
+                  <Users size={14} aria-hidden="true" />
+                  Cơ thủ
+                </span>
+                <span className="kudo-card-meta-value">
+                  {t.max_players ? `${t.player_count || 0}/${t.max_players}` : (t.player_count ?? 0)}
+                </span>
+              </div>
+              <CompetitionLabel tournament={t} fontSize="0.78rem" />
+              <TournamentScheduleInfo tournament={t} fontSize="0.82rem" />
+            </div>
+
+            <div style={{ marginTop: 'auto', paddingTop: '0.85rem', borderTop: '1px solid var(--glass-border)', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
               <Link href={`/tournament/${t.id}`} className="btn btn-secondary" style={{ width: '100%' }}>
                 {t.status === 'draft' ? 'Quản lý cài đặt' : 'Xem sơ đồ nhánh'}
               </Link>

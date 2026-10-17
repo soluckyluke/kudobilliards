@@ -4,19 +4,10 @@ import { ArrowDown, CircleUserRound, Eye, LayoutDashboard, Rocket, Trophy, Users
 import Link from 'next/link';
 import { KudoBrandLogo } from '@/app/components/KudoBrandLogo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
-import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { getTournamentStatusLabel, getTournamentFormatLabel } from '@/lib/tournament-status';
 import { CompetitionLabel } from '@/app/components/CompetitionLabel';
 
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
-
-
-function getTournamentFormatLabel(format: string) {
-  if (format === 'single_elimination') return '1 mạng';
-  if (format === 'double_elimination') return '2 mạng';
-  if (format === 'double_to_single_top4') return '2 mạng đến Top 8';
-  if (format === 'double_to_single_top16') return '2 mạng đến Top 16';
-  return 'Giải đấu';
-}
 
 export default async function HomePage() {
   const [user, recentTournaments] = await Promise.all([
@@ -487,14 +478,14 @@ export default async function HomePage() {
           display: inline-flex;
           align-items: center;
           gap: 0.35rem;
-          min-height: 24px;
-          padding: 0.18rem 0.55rem;
+          min-height: 22px;
+          padding: 0.15rem 0.52rem;
           border-radius: 999px;
           background: rgba(14,165,233,0.92);
           border: 1px solid rgba(255,255,255,0.42);
           color: #ffffff;
           font-size: 0.68rem;
-          font-weight: 900;
+          font-weight: 650;
           backdrop-filter: blur(8px);
         }
         .lp-tournament-status.is-draft {
@@ -508,8 +499,8 @@ export default async function HomePage() {
         }
         .lp-tournament-status.is-active::before {
           content: "";
-          width: 6px;
-          height: 6px;
+          width: 5px;
+          height: 5px;
           border-radius: 50%;
           background: #fff;
           box-shadow: 0 0 8px rgba(255,255,255,0.9);
@@ -535,15 +526,15 @@ export default async function HomePage() {
           display: flex;
           flex: 1;
           flex-direction: column;
-          gap: 0.7rem;
-          padding: 0.9rem;
+          gap: 0.5rem;
+          padding: 0.75rem;
         }
         .lp-tournament-name {
           color: #0f172a;
-          font-size: 0.94rem;
-          font-weight: 850;
-          line-height: 1.35;
-          min-height: 2.55em;
+          font-size: 0.92rem;
+          font-weight: 700;
+          line-height: 1.3;
+          min-height: 2.6em;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
@@ -551,7 +542,7 @@ export default async function HomePage() {
         }
         .lp-tournament-meta {
           display: grid;
-          gap: 0.45rem;
+          gap: 0.35rem;
           margin-top: auto;
           color: #475569;
           font-size: 0.76rem;
@@ -560,7 +551,7 @@ export default async function HomePage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 0.65rem;
+          gap: 0.5rem;
           min-width: 0;
         }
         .lp-tournament-meta-label {
@@ -568,12 +559,12 @@ export default async function HomePage() {
           align-items: center;
           gap: 0.32rem;
           min-width: 0;
-          color: #94a3b8;
           color: #64748b;
+          font-weight: 400;
         }
         .lp-tournament-meta-value {
           color: #0f172a;
-          font-weight: 800;
+          font-weight: 500;
           text-align: right;
           white-space: nowrap;
         }
@@ -1158,7 +1149,9 @@ export default async function HomePage() {
                           <Users size={14} aria-hidden="true" />
                           Cơ thủ
                         </span>
-                        <span className="lp-tournament-meta-value">{tournament.player_count}</span>
+                        <span className="lp-tournament-meta-value">
+                          {tournament.max_players ? `${tournament.player_count || 0}/${tournament.max_players}` : (tournament.player_count ?? 0)}
+                        </span>
                       </div>
                       <CompetitionLabel tournament={tournament} fontSize="0.76rem" tone="light" />
                       <TournamentScheduleInfo tournament={tournament} fontSize="0.8rem" />

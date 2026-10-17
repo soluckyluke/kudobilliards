@@ -10,14 +10,14 @@ export function CompetitionLabel({ tournament, fontSize = '0.82rem', tone = 'dar
       alignSelf: 'flex-start',
       display: 'inline-block',
       maxWidth: '100%',
-      padding: '0.22rem 0.6rem',
+      padding: '0.15rem 0.5rem',
       borderRadius: '6px',
       background: tone === 'light' ? 'rgba(250,204,21,0.2)' : 'rgba(250,204,21,0.1)',
       border: `1px solid ${tone === 'light' ? 'rgba(161,98,7,0.35)' : 'rgba(250,204,21,0.3)'}`,
       color: tone === 'light' ? '#713f12' : '#fde68a',
-      fontWeight: 700,
+      fontWeight: 500,
       fontSize,
-      lineHeight: 1.4,
+      lineHeight: 1.3,
       overflowWrap: 'anywhere',
     }}>
       🎱 {text}

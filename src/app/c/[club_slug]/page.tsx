@@ -1,9 +1,10 @@
 import db from '@/lib/db';
 import { Tournament } from '@/app/actions';
 import Link from 'next/link';
+import { Trophy, Users } from 'lucide-react';
 import { getRankBadge } from '@/lib/elo';
 import { TournamentScheduleInfo } from '@/app/components/TournamentScheduleInfo';
-import { getTournamentStatusLabel } from '@/lib/tournament-status';
+import { getTournamentStatusLabel, getTournamentFormatLabel } from '@/lib/tournament-status';
 import { CompetitionLabel } from '@/app/components/CompetitionLabel';
 const DEFAULT_TOURNAMENT_THUMBNAIL = '/tournament-default.png';
 type ClubRow = {
@@ -38,6 +39,12 @@ export default async function ClubProfilePage({ params }: {
     const tournaments = (await (await db.prepare(`
     SELECT t.id, t.name, t.status, t.thumbnail_url, t.format, t.created_at, t.starts_at, t.ends_at,
       t.max_players, t.game_type, t.rank_from, t.rank_to, t.break_rule, t.race_to,
+      (
+        SELECT COUNT(*)
+        FROM players p
+        WHERE p.tournament_id = t.id
+          AND p.id NOT LIKE 'BYE_%'
+      ) AS player_count,
       v.name AS venue_name, CASE WHEN v.id IS NOT NULL THEN v.address ELSE ? END AS venue_address
     FROM tournaments t
     LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id
@@ -158,34 +165,55 @@ export default async function ClubProfilePage({ params }: {
                 {tournaments.map(t => (<div key={t.id} className="glass-panel" style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '1rem',
-                    transition: 'transform 0.2s',
-                    cursor: 'pointer',
-                    border: t.status === 'active' ? '1px solid rgba(76, 175, 80, 0.4)' : '1px solid #333'
+                    gap: '0.85rem',
+                    transition: 'transform 0.2s, border-color 0.2s',
+                    border: t.status === 'active' ? '1px solid rgba(220, 38, 38, 0.45)' : '1px solid rgba(255, 255, 255, 0.08)'
                 }}>
-                        <div aria-hidden="true" style={{
-                    aspectRatio: '16 / 9',
-                    borderRadius: '8px',
-                    backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.46)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    border: '1px solid rgba(148,163,184,0.16)',
-                }}/>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                            <h3 style={{ fontSize: '1.25rem', fontWeight: 600, wordBreak: 'break-word', color: '#fff', margin: 0, minWidth: 0 }}>{t.name}</h3>
-                            <span className={`badge badge-${t.status}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                {t.status === 'active' ? '🔴 ' : ''}{getTournamentStatusLabel(t.status)}
-                            </span>
+                        <div
+                          className={`kudo-card-thumb ${t.status === 'completed' ? 'is-completed' : ''}`}
+                          style={{
+                            backgroundImage: `linear-gradient(180deg, rgba(15,23,42,0.08), rgba(15,23,42,0.52)), url("${t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL}")`,
+                          }}
+                        >
+                          <span className={`kudo-status-badge is-${t.status}`}>
+                            {getTournamentStatusLabel(t.status)}
+                          </span>
                         </div>
-                        <CompetitionLabel tournament={t}/>
-                        <TournamentScheduleInfo tournament={t} color="#9ca3af" fontSize="0.88rem"/>
+
+                        <div>
+                          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, wordBreak: 'break-word', color: '#f8fafc', margin: 0, minWidth: 0, lineHeight: 1.35 }}>
+                            {t.name}
+                          </h3>
+                        </div>
+
+                        <div className="kudo-card-meta">
+                          <div className="kudo-card-meta-row">
+                            <span className="kudo-card-meta-label">
+                              <Trophy size={14} aria-hidden="true" />
+                              Thể lệ
+                            </span>
+                            <span className="kudo-card-meta-value">{getTournamentFormatLabel(t.format)}</span>
+                          </div>
+                          <div className="kudo-card-meta-row">
+                            <span className="kudo-card-meta-label">
+                              <Users size={14} aria-hidden="true" />
+                              Cơ thủ
+                            </span>
+                            <span className="kudo-card-meta-value">
+                              {t.max_players ? `${t.player_count || 0}/${t.max_players}` : (t.player_count ?? 0)}
+                            </span>
+                          </div>
+                          <CompetitionLabel tournament={t} fontSize="0.78rem" />
+                          <TournamentScheduleInfo tournament={t} color="#9ca3af" fontSize="0.82rem" />
+                        </div>
+
                         {t.status === 'completed' && championMap.get(t.id) && (<div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', borderRadius: '6px', padding: '0.35rem 0.7rem', fontSize: '0.85rem' }}>
                                 <span>🏆</span>
-                                <span style={{ color: '#FFD700', fontWeight: 700 }}>{championMap.get(t.id)}</span>
+                                <span style={{ color: '#FFD700', fontWeight: 700 }}>Quán quân: {championMap.get(t.id)}</span>
                             </div>)}
                         
-                        <div style={{ marginTop: '0.5rem' }}>
-                            <Link href={`/tournament/${t.id}`} className={t.status === 'active' ? "btn btn-primary" : "btn btn-secondary"} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '0.8rem 0' }}>
+                        <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                            <Link href={`/tournament/${t.id}/view`} className={t.status === 'active' ? "btn btn-primary" : "btn btn-secondary"} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '0.65rem 0' }}>
                                 Xem sơ đồ nhánh
                             </Link>
                         </div>

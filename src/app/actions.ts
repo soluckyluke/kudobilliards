@@ -97,6 +97,8 @@ export type Tournament = {
     /** Đơn vị tổ chức (JOIN users – chỉ tên + slug, không id/email) */
     club_name?: string | null;
     club_slug?: string | null;
+    /** Số lượng cơ thủ hiện tại của giải (không tính BYE) */
+    player_count?: number;
 };
 // Lấy địa điểm hiện tại của giải: cơ sở phụ (đúng CLB) hoặc địa chỉ cơ sở chính
 const VENUE_JOIN = 'LEFT JOIN club_venues v ON v.id = t.venue_id AND v.club_id = t.owner_id LEFT JOIN users ou ON ou.id = t.owner_id';
@@ -217,11 +219,24 @@ export async function getTournaments(): Promise<Tournament[]> {
     if (!user)
         return [];
     if (user.role === 'super_admin') {
-        const stmnt = db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} ORDER BY t.created_at DESC`);
+        const stmnt = db.prepare(`
+            SELECT t.*,
+              (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id AND p.id NOT LIKE 'BYE_%') AS player_count,
+              ${VENUE_COLUMNS}
+            FROM tournaments t ${VENUE_JOIN}
+            ORDER BY t.created_at DESC
+        `);
         return await stmnt.all() as Tournament[];
     }
     else {
-        const stmnt = db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} WHERE t.owner_id = ? ORDER BY t.created_at DESC`);
+        const stmnt = db.prepare(`
+            SELECT t.*,
+              (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id AND p.id NOT LIKE 'BYE_%') AS player_count,
+              ${VENUE_COLUMNS}
+            FROM tournaments t ${VENUE_JOIN}
+            WHERE t.owner_id = ?
+            ORDER BY t.created_at DESC
+        `);
         return await stmnt.all(user.id) as Tournament[];
     }
 }
@@ -264,7 +279,13 @@ export async function canManageTournament(tournament_id: string) {
     return Boolean(t && t.owner_id === user.id);
 }
 export async function getTournament(id: string): Promise<Tournament | undefined> {
-    return (await (await db.prepare(`SELECT t.*, ${VENUE_COLUMNS} FROM tournaments t ${VENUE_JOIN} WHERE t.id = ?`).get(id))) as Tournament;
+    return (await (await db.prepare(`
+        SELECT t.*,
+          (SELECT COUNT(*) FROM players p WHERE p.tournament_id = t.id AND p.id NOT LIKE 'BYE_%') AS player_count,
+          ${VENUE_COLUMNS}
+        FROM tournaments t ${VENUE_JOIN}
+        WHERE t.id = ?
+    `).get(id))) as Tournament;
 }
 export async function getPlayers(tournamentId: string): Promise<Player[]> {
     await requireOwnership(tournamentId);
@@ -373,9 +394,9 @@ function parseCompetitionInput(formData: FormData): { error: string } | Competit
         return { error: `Số cơ thủ tối đa phải từ ${MAX_PLAYERS_MIN} đến ${MAX_PLAYERS_MAX}.` };
     const gameType = str('game_type');
     if (!gameType)
-        return { error: 'Vui lòng chọn môn thi đấu.' };
+        return { error: 'Vui lòng chọn nội dung thi đấu.' };
     if (!GAME_TYPES.some(g => g.value === gameType))
-        return { error: 'Môn thi đấu không hợp lệ.' };
+        return { error: 'Nội dung thi đấu không hợp lệ.' };
     const rankOpen = ['1', 'true', 'on'].includes(str('rank_open'));
     let rankFrom: string | null = null;
     let rankTo: string | null = null;

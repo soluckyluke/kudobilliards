@@ -10,7 +10,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { CalendarDays, Info, MapPin, Search, ShieldCheck, Ticket, Trophy, UserCircle, Users } from 'lucide-react';
 import { formatScheduleVN } from '@/lib/datetime';
 import { formatVenueText, googleMapsUrl } from './TournamentScheduleInfo';
-import { CompetitionLabel } from './CompetitionLabel';
+import { breakRuleLabel, gameTypeLabel, rankRangeLabel } from '@/lib/tournament-meta';
 import { Building2 } from 'lucide-react';
 
 type PublicTab = 'overview' | 'bracket' | 'top';
@@ -181,6 +181,27 @@ export function PublicTournamentOverview({
     return 'Thể lệ thi đấu';
   }
 
+  function renderTournamentRules() {
+    const game = gameTypeLabel(tournament.game_type);
+    const hasRankInformation = Boolean(tournament.rank_from || tournament.rank_to || game);
+    const primary = [
+      game,
+      hasRankInformation ? rankRangeLabel(tournament.rank_from, tournament.rank_to) : null,
+      getFormatLabel(),
+    ].filter(Boolean).join(' · ');
+    const secondary = [
+      breakRuleLabel(tournament.break_rule),
+      tournament.race_to ? `Chạm ${tournament.race_to}` : null,
+    ].filter(Boolean).join(' · ');
+
+    return (
+      <span style={{ display: 'flex', flexDirection: 'column', gap: secondary ? '0.15rem' : 0, overflowWrap: 'anywhere' }}>
+        <span>{primary}</span>
+        {secondary && <span style={{ color: '#bae6fd', fontSize: '0.8rem', fontWeight: 500 }}>{secondary}</span>}
+      </span>
+    );
+  }
+
   // Đang ghi danh + có số tối đa: "Đã đăng ký 15/24" + thanh tiến độ; còn lại: "24 cơ thủ"
   function renderPlayerCount() {
     const count = publicPlayers.length;
@@ -188,10 +209,13 @@ export function PublicTournamentOverview({
     if (tournament.status !== 'draft' || !max) return `${count} cơ thủ`;
     const pct = Math.min(100, Math.round((count / max) * 100));
     return (
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-        <span>{`${count}/${max}`}{count >= max ? ' · Đã đủ' : ` · còn ${max - count} chỗ`}</span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        <span>
+          <span style={{ fontWeight: 600 }}>{`${count}/${max}`}</span>
+          <span style={{ color: '#94a3b8', fontWeight: 400 }}>{count >= max ? ' · Đã đủ' : ` · còn ${max - count} chỗ`}</span>
+        </span>
         <span role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={max} aria-label={`Đã đăng ký ${count}/${max}`}
-          style={{ display: 'block', height: '8px', borderRadius: '999px', background: 'rgba(148,163,184,0.25)', overflow: 'hidden' }}>
+          style={{ display: 'block', height: '6px', borderRadius: '999px', background: 'rgba(148,163,184,0.25)', overflow: 'hidden' }}>
           <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: '999px', background: count >= max ? '#f59e0b' : '#22c55e' }} />
         </span>
       </span>
@@ -215,15 +239,15 @@ export function PublicTournamentOverview({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minWidth: '34px',
-        height: '24px',
-        padding: '0 0.5rem',
+        minWidth: '32px',
+        height: '22px',
+        padding: '0 0.45rem',
         borderRadius: '999px',
         background: player.rank ? 'rgba(14,165,233,0.16)' : 'rgba(148,163,184,0.12)',
         border: `1px solid ${player.rank ? 'rgba(56,189,248,0.34)' : 'rgba(148,163,184,0.2)'}`,
         color: player.rank ? '#7dd3fc' : '#94a3b8',
-        fontSize: '0.75rem',
-        fontWeight: 900,
+        fontSize: '0.72rem',
+        fontWeight: 650,
         lineHeight: 1,
       }}>
         {rank}
@@ -260,7 +284,7 @@ export function PublicTournamentOverview({
             padding: '0.45rem 0.75rem',
             borderRadius: '4px',
             fontSize: '0.8rem',
-            fontWeight: 900,
+            fontWeight: 650,
           }}>
             {getStatusLabel()}
           </div>
@@ -289,14 +313,14 @@ export function PublicTournamentOverview({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  minHeight: '44px',
+                  minHeight: '40px',
                   borderRadius: '6px',
                   border: selected ? '1px solid rgba(125,211,252,0.72)' : '1px solid rgba(56,189,248,0.25)',
                   background: selected ? '#0ea5e9' : '#0b8fe8',
                   color: '#fff',
-                  padding: '0.65rem 1rem',
-                  fontWeight: 900,
-                  fontSize: '0.88rem',
+                  padding: '0.45rem 0.85rem',
+                  fontWeight: 650,
+                  fontSize: '0.84rem',
                   cursor: 'pointer',
                   boxShadow: selected ? '0 8px 20px rgba(14,165,233,0.22)' : 'none',
                 }}
@@ -318,21 +342,21 @@ export function PublicTournamentOverview({
         background: '#102947',
         border: '1px solid rgba(59,130,246,0.16)',
         borderRadius: '8px',
-        padding: '0.75rem',
+        padding: '0.85rem',
         minWidth: 0,
       }}>
         <h2 style={{
           color: '#1da1ff',
           textAlign: 'center',
-          margin: '0 0 0.65rem',
-          fontSize: 'clamp(1.15rem, 3vw, 1.85rem)',
-          fontWeight: 900,
+          margin: '0 0 0.55rem',
+          fontSize: 'clamp(1.05rem, 2.2vw, 1.35rem)',
+          fontWeight: 700,
         }}>
           DANH SÁCH CƠ THỦ
         </h2>
 
-        <div style={{ position: 'relative', maxWidth: '380px', margin: '0 0 0.65rem auto' }}>
-          <Search size={16} color="#0f172a" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+        <div style={{ position: 'relative', width: '100%', maxWidth: '380px', margin: '0 0 0.65rem auto' }}>
+          <Search size={16} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
           <input
             type="text"
             placeholder="Nhập tên cơ thủ..."
@@ -341,57 +365,43 @@ export function PublicTournamentOverview({
               setSearchQuery(event.target.value);
               setPlayerPage(1);
             }}
-            style={{
-              width: '100%',
-              minHeight: '34px',
-              borderRadius: '6px',
-              border: '1px solid rgba(226,232,240,0.7)',
-              background: '#f8fafc',
-              color: '#0f172a',
-              padding: '0.45rem 2.1rem 0.45rem 0.7rem',
-              fontSize: '0.8rem',
-              outline: 'none',
-            }}
+            className="kudo-player-search-input"
           />
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table className="kudo-player-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table className="kudo-player-table">
             <thead>
-              <tr style={{ color: '#1da1ff', fontSize: '0.76rem' }}>
-                <th className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '54px' }}>STT</th>
-                <th style={{ textAlign: 'left', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)' }}>Cơ thủ ({publicPlayers.length})</th>
-                <th className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '118px' }}>Hạng</th>
-                <th className="kudo-pt-profile" style={{ textAlign: 'center', padding: '0.48rem', borderBottom: '1px solid rgba(125,211,252,0.35)', width: '76px' }}>Profile</th>
+              <tr style={{ color: '#1da1ff', fontSize: '0.76rem', fontWeight: 600 }}>
+                <th className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.38rem 0.45rem', borderBottom: '1px solid rgba(125,211,252,0.35)' }}>STT</th>
+                <th style={{ textAlign: 'left', padding: '0.38rem 0.45rem', borderBottom: '1px solid rgba(125,211,252,0.35)' }}>Cơ thủ ({publicPlayers.length})</th>
+                <th className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.38rem 0.45rem', borderBottom: '1px solid rgba(125,211,252,0.35)' }}>Hạng</th>
               </tr>
             </thead>
             <tbody>
               {pagedPlayers.map((player, index) => (
                 <tr key={player.id} style={{ borderBottom: '1px solid rgba(125,211,252,0.25)' }}>
-                  <td className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.48rem', color: '#f8fafc', fontSize: '0.78rem' }}>{(safePlayerPage - 1) * PLAYERS_PER_PAGE + index + 1}</td>
-                  <td className="kudo-pt-name" style={{ padding: '0.48rem', color: '#f8fafc', fontWeight: 800, fontSize: '0.8rem' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem' }}>
-                      <UserCircle size={20} color="#93c5fd" style={{ flexShrink: 0 }} />
-                      {player.name}
+                  <td className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.38rem 0.45rem', color: '#f8fafc', fontSize: '0.78rem' }}>{(safePlayerPage - 1) * PLAYERS_PER_PAGE + index + 1}</td>
+                  <td className="kudo-pt-name" style={{ padding: '0.38rem 0.45rem', color: '#f8fafc', fontWeight: 500, fontSize: '0.84rem' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem', minWidth: 0, maxWidth: '100%' }}>
+                      <UserCircle size={18} color="#93c5fd" style={{ flexShrink: 0 }} />
+                      <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.3 }}>{player.name}</span>
                     </span>
                   </td>
-                  <td className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.48rem', color: '#dbeafe', fontWeight: 700, fontSize: '0.76rem' }}>{renderRankBadge(player)}</td>
-                  <td className="kudo-pt-profile" style={{ textAlign: 'center', padding: '0.48rem', color: '#e2e8f0' }}>
-                    <Info size={17} />
-                  </td>
+                  <td className="kudo-pt-rank" style={{ textAlign: 'center', padding: '0.38rem 0.45rem' }}>{renderRankBadge(player)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           {publicPlayers.length === 0 && (
-            <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>
+            <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1.25rem' }}>
               Chưa có cơ thủ nào ghi danh.
             </div>
           )}
 
           {publicPlayers.length > 0 && filteredPlayers.length === 0 && (
-            <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>
+            <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1.25rem' }}>
               Không tìm thấy cơ thủ phù hợp.
             </div>
           )}
@@ -403,27 +413,30 @@ export function PublicTournamentOverview({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '0.6rem',
-            marginTop: '0.65rem',
+            marginTop: '0.75rem',
             color: '#cbd5e1',
-            fontSize: '0.74rem',
+            fontSize: '0.76rem',
             flexWrap: 'wrap',
           }}>
             <span>
               Trang {safePlayerPage}/{totalPlayerPages} · Hiển thị {pagedPlayers.length}/{filteredPlayers.length}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <button
                 type="button"
                 onClick={() => setPlayerPage(page => Math.max(1, page - 1))}
                 disabled={safePlayerPage === 1}
+                className="kudo-tap"
                 style={{
-                  minHeight: '30px',
-                  padding: '0.3rem 0.65rem',
-                  borderRadius: '4px',
+                  minHeight: '34px',
+                  minWidth: '56px',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '6px',
                   border: '1px solid rgba(125,211,252,0.24)',
                   background: safePlayerPage === 1 ? 'rgba(148,163,184,0.08)' : 'rgba(14,165,233,0.16)',
                   color: safePlayerPage === 1 ? '#64748b' : '#dbeafe',
-                  fontWeight: 800,
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   cursor: safePlayerPage === 1 ? 'not-allowed' : 'pointer',
                 }}
               >
@@ -433,14 +446,17 @@ export function PublicTournamentOverview({
                 type="button"
                 onClick={() => setPlayerPage(page => Math.min(totalPlayerPages, page + 1))}
                 disabled={safePlayerPage === totalPlayerPages}
+                className="kudo-tap"
                 style={{
-                  minHeight: '30px',
-                  padding: '0.3rem 0.65rem',
-                  borderRadius: '4px',
+                  minHeight: '34px',
+                  minWidth: '56px',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '6px',
                   border: '1px solid rgba(125,211,252,0.24)',
                   background: safePlayerPage === totalPlayerPages ? 'rgba(148,163,184,0.08)' : 'rgba(14,165,233,0.16)',
                   color: safePlayerPage === totalPlayerPages ? '#64748b' : '#dbeafe',
-                  fontWeight: 800,
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   cursor: safePlayerPage === totalPlayerPages ? 'not-allowed' : 'pointer',
                 }}
               >
@@ -458,14 +474,14 @@ export function PublicTournamentOverview({
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
-        gap: '1.25rem',
+        gap: '1rem',
         alignItems: 'start',
       }}>
         <section className="kudo-card" style={{
           background: '#102947',
           border: '1px solid rgba(59,130,246,0.16)',
           borderRadius: '8px',
-          padding: '1rem',
+          padding: '0.85rem 1rem',
         }}>
           <div style={{
             aspectRatio: '16 / 8.6',
@@ -474,52 +490,51 @@ export function PublicTournamentOverview({
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             border: '1px solid rgba(226,232,240,0.14)',
-            marginBottom: '0.8rem',
+            marginBottom: '0.75rem',
           }} />
 
           <div style={{
-            padding: '0.8rem 0.85rem',
-            marginBottom: '0.95rem',
+            padding: '0.65rem 0.75rem',
+            marginBottom: '0.85rem',
             borderRadius: '6px',
             background: 'linear-gradient(135deg, rgba(14,165,233,0.18), rgba(15,23,42,0.24))',
             border: '1px solid rgba(125,211,252,0.22)',
           }}>
             <div style={{
               color: '#7dd3fc',
-              fontSize: '0.68rem',
-              fontWeight: 900,
+              fontSize: '0.65rem',
+              fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
-              marginBottom: '0.28rem',
+              marginBottom: '0.2rem',
             }}>
               Tên giải đấu
             </div>
             <h1 style={{
               margin: 0,
               color: '#f8fafc',
-              fontSize: 'clamp(1.05rem, 2.4vw, 1.45rem)',
-              lineHeight: 1.22,
-              fontWeight: 900,
+              fontSize: 'clamp(1.05rem, 2.2vw, 1.35rem)',
+              lineHeight: 1.25,
+              fontWeight: 700,
+              overflowWrap: 'anywhere',
+              wordBreak: 'break-word',
             }}>
               {tournament.name}
             </h1>
             <div style={{
-              marginTop: '0.5rem',
+              marginTop: '0.45rem',
               display: 'inline-flex',
               alignItems: 'center',
               minHeight: '22px',
-              padding: '0.18rem 0.55rem',
+              padding: '0.15rem 0.52rem',
               borderRadius: '999px',
               background: 'rgba(14,165,233,0.16)',
               border: '1px solid rgba(56,189,248,0.26)',
               color: '#bfdbfe',
-              fontSize: '0.7rem',
-              fontWeight: 800,
+              fontSize: '0.68rem',
+              fontWeight: 650,
             }}>
               {getStatusLabel()}
-            </div>
-            <div style={{ marginTop: '0.55rem' }}>
-              <CompetitionLabel tournament={tournament} />
             </div>
           </div>
 
@@ -529,14 +544,14 @@ export function PublicTournamentOverview({
             alignItems: 'center',
             gap: '1rem',
             borderBottom: '1px solid rgba(125,211,252,0.26)',
-            paddingBottom: '0.8rem',
-            marginBottom: '1rem',
+            paddingBottom: '0.55rem',
+            marginBottom: '0.75rem',
           }}>
-            <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1rem', fontWeight: 900 }}>Thông tin chi tiết</h2>
-            <Info size={22} color="#e2e8f0" />
+            <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '0.98rem', fontWeight: 700 }}>Thông tin chi tiết</h2>
+            <Info size={20} color="#e2e8f0" />
           </div>
 
-          <div style={{ display: 'grid', gap: '0.9rem' }}>
+          <div style={{ display: 'grid', gap: '0.6rem' }}>
             {[
               { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: formatScheduleVN(tournament.starts_at, tournament.ends_at, 'long') ?? 'Chưa cập nhật lịch' },
               ...(tournament.club_name ? [{
@@ -550,14 +565,14 @@ export function PublicTournamentOverview({
                 icon: <MapPin size={18} />,
                 label: 'Địa điểm',
                 value: (
-                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.45rem' }}>
+                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
                     <span style={{ overflowWrap: 'anywhere' }}>{venueText}</span>
                     <a
                       href={googleMapsUrl(tournament.venue_address!.trim())}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="kudo-tap"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.8rem', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.45)', background: 'rgba(14,165,233,0.14)', color: '#7dd3fc', fontWeight: 800, fontSize: '0.82rem', textDecoration: 'none' }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.18rem 0.65rem', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.4)', background: 'rgba(14,165,233,0.12)', color: '#7dd3fc', fontWeight: 500, fontSize: '0.76rem', textDecoration: 'none' }}
                     >
                       🧭 Chỉ đường
                     </a>
@@ -565,7 +580,7 @@ export function PublicTournamentOverview({
                 ),
               }] : []),
               { icon: <Users size={18} />, label: tournament.status === 'draft' && tournament.max_players ? 'Đã đăng ký' : 'Số cơ thủ', value: renderPlayerCount() },
-              { icon: <Trophy size={18} />, label: 'Thể lệ thi đấu', value: getFormatLabel() },
+              { icon: <Trophy size={18} />, label: 'Thể lệ thi đấu', value: renderTournamentRules() },
               { icon: <Ticket size={18} />, label: 'Wild Card dự phòng', value: `${tournament.wildcard_slots || 0} suất` },
               { icon: <ShieldCheck size={18} />, label: 'Trạng thái', value: getStatusLabel() },
             ].map(item => (
@@ -574,14 +589,15 @@ export function PublicTournamentOverview({
                 className="kudo-info-row"
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '24px minmax(120px, 1fr) minmax(130px, 1.2fr)',
-                  gap: '0.75rem',
-                  alignItems: 'start',
+                  gridTemplateColumns: '20px 115px 1fr',
+                  gap: '0.55rem',
+                  alignItems: 'baseline',
+                  lineHeight: 1.35,
                 }}
               >
                 <span style={{ color: '#0ea5e9', display: 'inline-flex', alignItems: 'center' }}>{item.icon}</span>
-                <span style={{ color: '#cbd5e1' }}>{item.label}</span>
-                <strong style={{ color: '#f8fafc', lineHeight: 1.35 }}>{item.value}</strong>
+                <span style={{ color: '#94a3b8', fontSize: '0.86rem', fontWeight: 400 }}>{item.label}</span>
+                <div style={{ color: '#f1f5f9', fontSize: '0.88rem', fontWeight: 400, lineHeight: 1.35, minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</div>
               </div>
             ))}
           </div>
@@ -612,7 +628,7 @@ export function PublicTournamentOverview({
           marginBottom: '0.55rem',
           flexWrap: 'wrap',
         }}>
-          <h2 style={{ fontSize: '0.9rem', color: '#f87171', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 900 }}>
+          <h2 style={{ fontSize: '0.9rem', color: '#f87171', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700 }}>
             <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ef4444', animation: 'pulse 1.2s infinite', boxShadow: '0 0 10px rgba(239,68,68,0.8)' }} />
             TRỰC TIẾP ({liveMatches.length})
           </h2>
@@ -627,7 +643,7 @@ export function PublicTournamentOverview({
             border: '1px solid rgba(248,113,113,0.35)',
             color: '#fecaca',
             fontSize: '0.68rem',
-            fontWeight: 900,
+            fontWeight: 650,
             textTransform: 'uppercase',
             animation: 'pulse 1.5s infinite',
           }}>
@@ -651,13 +667,13 @@ export function PublicTournamentOverview({
                 border: '1px solid rgba(148,163,184,0.12)',
               }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.22rem', minWidth: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 700, fontSize: '0.78rem', lineHeight: 1.25 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 500, fontSize: '0.78rem', lineHeight: 1.25 }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getPlayerName(match.player1_id)}</span>
-                    <span style={{ color: '#4ade80', fontWeight: 900, minWidth: '1.2rem', textAlign: 'right' }}>{match.score1}</span>
+                    <span style={{ color: '#4ade80', fontWeight: 700, minWidth: '1.2rem', textAlign: 'right' }}>{match.score1}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 700, fontSize: '0.78rem', lineHeight: 1.25 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 500, fontSize: '0.78rem', lineHeight: 1.25 }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getPlayerName(match.player2_id)}</span>
-                    <span style={{ color: '#4ade80', fontWeight: 900, minWidth: '1.2rem', textAlign: 'right' }}>{match.score2}</span>
+                    <span style={{ color: '#4ade80', fontWeight: 700, minWidth: '1.2rem', textAlign: 'right' }}>{match.score2}</span>
                   </div>
                 </div>
                 <div style={{
@@ -667,7 +683,7 @@ export function PublicTournamentOverview({
                   fontSize: '0.7rem',
                   textAlign: 'center',
                   minWidth: '42px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                 }}>
                   {table?.name || 'Bàn ?'}
                 </div>
@@ -682,10 +698,47 @@ export function PublicTournamentOverview({
   function renderBracketTab() {
     if (tournament.status === 'draft') {
       return (
-        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1.25rem' }}>
-          <h2 style={{ margin: '0 0 0.75rem', color: '#1da1ff', fontSize: '1.6rem', fontWeight: 900 }}>Sơ đồ giải đấu</h2>
-          <p style={{ margin: 0, color: '#cbd5e1', lineHeight: 1.6 }}>
-            Sơ đồ sẽ hiển thị sau khi ban tổ chức hoàn tất ghi danh và bắt đầu giải.
+        <section className="kudo-card" style={{
+          background: '#102947',
+          border: '1px solid rgba(59,130,246,0.16)',
+          borderRadius: '8px',
+          padding: '2.5rem 1.25rem',
+          textAlign: 'center',
+          maxWidth: '640px',
+          margin: '1.5rem auto',
+        }}>
+          <div style={{
+            width: '56px',
+            height: '56px',
+            borderRadius: '50%',
+            background: 'rgba(14,165,233,0.12)',
+            border: '1px solid rgba(56,189,248,0.28)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: '0.85rem',
+          }}>
+            <Trophy size={28} color="#38bdf8" />
+          </div>
+          <h2 style={{ margin: '0 0 0.45rem', color: '#1da1ff', fontSize: 'clamp(1.2rem, 3vw, 1.55rem)', fontWeight: 700 }}>
+            Sơ đồ giải đấu
+          </h2>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0.2rem 0.65rem',
+            borderRadius: '999px',
+            background: 'rgba(14,165,233,0.14)',
+            border: '1px solid rgba(56,189,248,0.28)',
+            color: '#7dd3fc',
+            fontSize: '0.76rem',
+            fontWeight: 600,
+            marginBottom: '0.85rem',
+          }}>
+            Đang ghi danh · Chưa chia nhánh
+          </div>
+          <p style={{ margin: 0, color: '#cbd5e1', lineHeight: 1.6, fontSize: '0.88rem' }}>
+            Sơ đồ nhánh đấu sẽ được tự động hiển thị tại đây ngay sau khi ban tổ chức hoàn tất ghi danh và bấm bắt đầu giải.
           </p>
         </section>
       );
@@ -698,7 +751,7 @@ export function PublicTournamentOverview({
           <h3 style={{ fontSize: '1.1rem', color: '#fff', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', paddingLeft: '0.5rem' }}>
             <Trophy size={18} color="#4caf50" /> Toàn cảnh sơ đồ
           </h3>
-          <div style={{ overflowX: 'auto', background: '#242424', padding: '0', borderRadius: '8px', border: '1px solid #333' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', background: '#242424', padding: '0', borderRadius: '8px', border: '1px solid #333' }}>
             <BracketView tournamentId={tournament.id} matches={matches} players={players} tables={tables} readOnly={true} format={tournament.format} />
           </div>
         </div>
@@ -726,79 +779,59 @@ export function PublicTournamentOverview({
 
     function renderRealtimeRanking() {
       return (
-        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
+        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '0.85rem 1rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
             gap: '1rem',
-            marginBottom: '0.9rem',
+            marginBottom: '0.75rem',
             flexWrap: 'wrap',
           }}>
             <div>
-              <h2 style={{ margin: 0, color: '#1da1ff', fontSize: 'clamp(1.25rem, 3vw, 1.75rem)', fontWeight: 900 }}>Top cơ thủ realtime</h2>
-              <p style={{ margin: '0.35rem 0 0', color: '#cbd5e1', lineHeight: 1.55, fontSize: '0.86rem' }}>
+              <h2 style={{ margin: 0, color: '#1da1ff', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', fontWeight: 700 }}>Top cơ thủ realtime</h2>
+              <p style={{ margin: '0.25rem 0 0', color: '#cbd5e1', lineHeight: 1.4, fontSize: '0.84rem' }}>
                 Bảng này cập nhật theo các trận đã có kết quả. Những vị trí còn thi đấu tiếp sẽ được giữ trạng thái chưa xác định.
               </p>
             </div>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
-              minHeight: '28px',
-              padding: '0.25rem 0.65rem',
+              minHeight: '26px',
+              padding: '0.2rem 0.6rem',
               borderRadius: '999px',
               background: 'rgba(14,165,233,0.14)',
               border: '1px solid rgba(56,189,248,0.28)',
               color: '#bae6fd',
-              fontSize: '0.75rem',
-              fontWeight: 900,
+              fontSize: '0.72rem',
+              fontWeight: 650,
               whiteSpace: 'nowrap',
             }}>
               {realtimeStandings.totalPlayers} cơ thủ
             </span>
           </div>
 
-          <div style={{ display: 'grid', gap: '0.45rem' }}>
+          <div style={{ display: 'grid', gap: '0.4rem' }}>
             {pendingLabel && (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '100px minmax(0, 1fr) 84px 130px',
-                gap: '0.75rem',
-                alignItems: 'center',
-                padding: '0.75rem 0.85rem',
-                borderRadius: '6px',
-                background: 'rgba(15,23,42,0.42)',
-                border: '1px dashed rgba(125,211,252,0.28)',
-                color: '#e2e8f0',
-              }}>
-                <strong style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>{pendingLabel}</strong>
-                <span style={{ minWidth: 0, fontWeight: 800 }}>Chưa xác định</span>
+              <div className="kudo-standings-row is-pending">
+                <strong style={{ color: '#7dd3fc', fontSize: '0.82rem', fontWeight: 650 }}>{pendingLabel}</strong>
+                <span style={{ minWidth: 0, fontWeight: 500 }}>Chưa xác định</span>
                 <span style={{ color: '#64748b', textAlign: 'center', fontSize: '0.76rem' }}>-</span>
-                <span style={{ color: '#94a3b8', textAlign: 'right', fontSize: '0.76rem' }}>Đang thi đấu</span>
+                <span className="kudo-standings-source">Đang thi đấu</span>
               </div>
             )}
 
             {realtimeStandings.eliminated.map(entry => (
               <div
                 key={entry.player.id}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '100px minmax(0, 1fr) 84px 130px',
-                  gap: '0.75rem',
-                  alignItems: 'center',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '6px',
-                  background: 'rgba(15,23,42,0.32)',
-                  border: '1px solid rgba(148,163,184,0.14)',
-                  color: '#f8fafc',
-                }}
+                className="kudo-standings-row"
               >
-                <strong style={{ color: '#fbbf24', fontSize: '0.82rem' }}>Top {entry.rank}</strong>
-                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 800 }}>
+                <strong style={{ color: '#fbbf24', fontSize: '0.82rem', fontWeight: 650 }}>Top {entry.rank}</strong>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>
                   {entry.player.name}
                 </span>
                 <span style={{ textAlign: 'center' }}>{renderRankBadge(entry.player)}</span>
-                <span style={{ color: '#94a3b8', textAlign: 'right', fontSize: '0.74rem' }}>{entry.source}</span>
+                <span className="kudo-standings-source">{entry.source}</span>
               </div>
             ))}
 
@@ -814,46 +847,46 @@ export function PublicTournamentOverview({
 
     function renderOfficialRanking() {
       return (
-        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '1rem' }}>
+        <section className="kudo-card" style={{ background: '#102947', border: '1px solid rgba(59,130,246,0.16)', borderRadius: '8px', padding: '0.85rem 1rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
             gap: '1rem',
-            marginBottom: '0.9rem',
+            marginBottom: '0.75rem',
             flexWrap: 'wrap',
           }}>
             <div>
-              <h2 style={{ margin: 0, color: '#1da1ff', fontSize: 'clamp(1.2rem, 3vw, 1.65rem)', fontWeight: 900 }}>Bảng xếp hạng chung cuộc</h2>
-              <p style={{ margin: '0.35rem 0 0', color: '#cbd5e1', lineHeight: 1.55, fontSize: '0.86rem' }}>
+              <h2 style={{ margin: 0, color: '#1da1ff', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', fontWeight: 700 }}>Bảng xếp hạng chung cuộc</h2>
+              <p style={{ margin: '0.25rem 0 0', color: '#cbd5e1', lineHeight: 1.4, fontSize: '0.84rem' }}>
                 Danh sách top cơ thủ sau khi giải đấu đã xác định kết quả cuối cùng.
               </p>
             </div>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
-              minHeight: '28px',
-              padding: '0.25rem 0.65rem',
+              minHeight: '26px',
+              padding: '0.2rem 0.6rem',
               borderRadius: '999px',
               background: 'rgba(34,197,94,0.14)',
               border: '1px solid rgba(74,222,128,0.28)',
               color: '#bbf7d0',
-              fontSize: '0.75rem',
-              fontWeight: 900,
+              fontSize: '0.72rem',
+              fontWeight: 650,
               whiteSpace: 'nowrap',
             }}>
               Đã kết thúc
             </span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '620px' }}>
+          <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table className="kudo-official-table">
               <thead>
-                <tr style={{ color: '#7dd3fc', fontSize: '0.76rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <th style={{ textAlign: 'left', padding: '0.65rem 0.75rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '140px' }}>Thứ hạng</th>
-                  <th style={{ textAlign: 'left', padding: '0.65rem 0.75rem', borderBottom: '1px solid rgba(125,211,252,0.3)' }}>Cơ thủ</th>
-                  <th style={{ textAlign: 'center', padding: '0.65rem 0.75rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '110px' }}>Hạng</th>
-                  <th style={{ textAlign: 'right', padding: '0.65rem 0.75rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '180px' }}>Kết quả</th>
+                <tr style={{ color: '#7dd3fc', fontSize: '0.74rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>
+                  <th style={{ textAlign: 'left', padding: '0.45rem 0.6rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '110px' }}>Thứ hạng</th>
+                  <th style={{ textAlign: 'left', padding: '0.45rem 0.6rem', borderBottom: '1px solid rgba(125,211,252,0.3)' }}>Cơ thủ</th>
+                  <th style={{ textAlign: 'center', padding: '0.45rem 0.6rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '70px' }}>Hạng</th>
+                  <th style={{ textAlign: 'right', padding: '0.45rem 0.6rem', borderBottom: '1px solid rgba(125,211,252,0.3)', width: '130px' }}>Kết quả</th>
                 </tr>
               </thead>
               <tbody>
@@ -864,19 +897,19 @@ export function PublicTournamentOverview({
                       borderBottom: '1px solid rgba(125,211,252,0.18)',
                       background: isMedal ? 'rgba(251,191,36,0.06)' : 'transparent',
                     }}>
-                      <td style={{ padding: '0.62rem 0.75rem', color: isMedal ? '#fbbf24' : '#bfdbfe', fontWeight: 900, fontSize: '0.84rem' }}>
+                      <td style={{ padding: '0.45rem 0.6rem', color: isMedal ? '#fbbf24' : '#bfdbfe', fontWeight: 650, fontSize: '0.82rem' }}>
                         {entry.rankLabel}
                       </td>
-                      <td style={{ padding: '0.62rem 0.75rem', color: '#f8fafc', fontWeight: 850, fontSize: '0.84rem' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                          <UserCircle size={19} color={isMedal ? '#fbbf24' : '#93c5fd'} />
-                          {entry.player.name}
+                      <td style={{ padding: '0.45rem 0.6rem', color: '#f8fafc', fontWeight: 500, fontSize: '0.82rem' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                          <UserCircle size={18} color={isMedal ? '#fbbf24' : '#93c5fd'} />
+                          <span style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{entry.player.name}</span>
                         </span>
                       </td>
-                      <td style={{ padding: '0.62rem 0.75rem', color: '#dbeafe', textAlign: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
+                      <td style={{ padding: '0.45rem 0.6rem', color: '#dbeafe', textAlign: 'center', fontSize: '0.78rem' }}>
                         {renderRankBadge(entry.player)}
                       </td>
-                      <td style={{ padding: '0.62rem 0.75rem', color: '#94a3b8', textAlign: 'right', fontSize: '0.78rem', fontWeight: 750 }}>
+                      <td style={{ padding: '0.45rem 0.6rem', color: '#94a3b8', textAlign: 'right', fontSize: '0.76rem', fontWeight: 400 }}>
                         {entry.source}
                       </td>
                     </tr>
@@ -898,7 +931,7 @@ export function PublicTournamentOverview({
   }
 
   return (
-    <div style={{ background: '#17191d', minHeight: '100vh', color: '#fff', fontFamily: 'sans-serif' }}>
+    <div style={{ background: 'var(--bg-color)', minHeight: '100vh', color: '#fff', fontFamily: 'inherit' }}>
       {renderHeader()}
 
       <main className="kudo-pub-main" style={{ padding: '1.5rem clamp(1rem, 4vw, 3rem)', maxWidth: '1480px', margin: '0 auto' }}>

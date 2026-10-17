@@ -74,6 +74,7 @@
   - Mỗi đợt 2–8 người (src/app/actions.ts:1363-1366).
 - **Cơ sở CLB** (FEAT-1): `users.club_address` = **cơ sở chính**; bảng `club_venues` = các cơ sở khác. Giải có `venue_id` NULL = tổ chức tại cơ sở chính. Địa chỉ hiển thị luôn lấy giá trị hiện tại (JOIN), không chép vào bảng giải (src/lib/public-tournament.ts:8-9). Không xóa được cơ sở đang có giải (src/app/actions.ts:431-443).
 - **Lịch giải:** `starts_at`/`ends_at` bắt buộc khi tạo giải mới, ô nhập hiểu là **giờ Việt Nam** (src/lib/datetime.ts – parseVnLocalInput). Giải cũ chưa có lịch hiện "Chưa cập nhật lịch".
+- **Nội dung thi đấu:** BTC chọn khi tạo/sửa giải đang ghi danh: 9 Bi, 10 Bi, 8 Ball, Carom 3 Băng, Carom Libre hoặc Snooker. Trang khán giả ghép thành một thông tin dễ đọc, ví dụ **“9 Bi · Hạng H, I · 2 mạng đến Top 8”**; luật phá và số ván chạm hiển thị ở dòng phụ. Giải cũ thiếu một trường vẫn hiển thị các phần dữ liệu còn có, không làm mất thông tin thể lệ.
 - Ghi chú: form tạo giải không còn nút `double_elimination` thuần (src/app/components/CreateTournamentForm.tsx:263-268); chữ "Loại trực tiếp kép" đang dùng ở form (Top 8) và trang khán giả (2 mạng thuần).
 - ✅ **Đã chốt 16/10:** tên và thể lệ **giữ như hiện tại**.
 

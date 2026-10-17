@@ -1,9 +1,9 @@
 // Nội dung thi đấu của giải (FEAT-2) – dùng chung server + trình duyệt. Xem docs/project/04_NGHIEP-VU.md.
 
 export const GAME_TYPES = [
-  { value: 'pool_9', label: 'Pool 9 Bi' },
-  { value: 'pool_8', label: 'Pool 8 Bi' },
-  { value: 'pool_10', label: 'Pool 10 Bi' },
+  { value: 'pool_9', label: '9 Bi' },
+  { value: 'pool_10', label: '10 Bi' },
+  { value: 'pool_8', label: '8 Ball' },
   { value: 'carom_3c', label: 'Carom 3 Băng' },
   { value: 'carom_libre', label: 'Carom Libre' },
   { value: 'snooker', label: 'Snooker' },
@@ -37,14 +37,15 @@ const labelOf = (list: readonly { value: string; label: string }[], value?: stri
 export const gameTypeLabel = (value?: string | null) => labelOf(GAME_TYPES, value);
 export const breakRuleLabel = (value?: string | null) => labelOf(BREAK_RULES, value);
 
-/** "Mở rộng" (cả hai trống) · "Hạng H" (trùng) · "Phân hạng H-I" */
+/** "Mở rộng" (cả hai trống) · "Hạng H" (trùng) · "Hạng H, I" */
 export function rankRangeLabel(from?: string | null, to?: string | null): string {
   if (!from && !to) return 'Mở rộng';
   if (from && to && from === to) return `Hạng ${from}`;
-  return `Phân hạng ${from || to}-${to || from}`;
+  if (!from || !to) return `Hạng ${from || to}`;
+  return `Hạng ${from}, ${to}`;
 }
 
-/** "Pool 9 Bi • Phân hạng H-I • Phá luân phiên • Chạm 7" · giải cũ chưa có môn → null (ẩn). */
+/** "9 Bi • Hạng H, I • Phá luân phiên • Chạm 7" · giải cũ chưa có nội dung → null (ẩn). */
 export function competitionLabel(t: CompetitionFields): string | null {
   const game = gameTypeLabel(t.game_type);
   if (!game) return null;

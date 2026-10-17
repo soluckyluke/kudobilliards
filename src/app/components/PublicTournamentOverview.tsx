@@ -473,7 +473,7 @@ export function PublicTournamentOverview({
     return (
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))',
         gap: '1rem',
         alignItems: 'start',
       }}>
@@ -589,15 +589,15 @@ export function PublicTournamentOverview({
                 className="kudo-info-row"
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '20px 115px 1fr',
-                  gap: '0.55rem',
+                  gridTemplateColumns: '18px max-content 1fr',
+                  gap: '0.6rem',
                   alignItems: 'baseline',
                   lineHeight: 1.35,
                 }}
               >
                 <span style={{ color: '#0ea5e9', display: 'inline-flex', alignItems: 'center' }}>{item.icon}</span>
-                <span style={{ color: '#94a3b8', fontSize: '0.86rem', fontWeight: 400 }}>{item.label}</span>
-                <div style={{ color: '#f1f5f9', fontSize: '0.88rem', fontWeight: 400, lineHeight: 1.35, minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</div>
+                <span className="kudo-info-label" style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 400, whiteSpace: 'nowrap' }}>{item.label}</span>
+                <div className="kudo-info-value" style={{ color: '#f1f5f9', fontSize: '0.86rem', fontWeight: 400, lineHeight: 1.35, minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</div>
               </div>
             ))}
           </div>

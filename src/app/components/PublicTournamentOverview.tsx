@@ -195,9 +195,9 @@ export function PublicTournamentOverview({
     ].filter(Boolean).join(' · ');
 
     return (
-      <span style={{ display: 'flex', flexDirection: 'column', gap: secondary ? '0.15rem' : 0, overflowWrap: 'anywhere' }}>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: secondary ? '0.18rem' : 0, textAlign: 'right', overflowWrap: 'anywhere' }}>
         <span>{primary}</span>
-        {secondary && <span style={{ color: '#bae6fd', fontSize: '0.8rem', fontWeight: 500 }}>{secondary}</span>}
+        {secondary && <span style={{ color: '#7dd3fc', fontSize: '0.8rem', fontWeight: 500 }}>{secondary}</span>}
       </span>
     );
   }
@@ -209,13 +209,13 @@ export function PublicTournamentOverview({
     if (tournament.status !== 'draft' || !max) return `${count} cơ thủ`;
     const pct = Math.min(100, Math.round((count / max) * 100));
     return (
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.3rem', textAlign: 'right' }}>
         <span>
           <span style={{ fontWeight: 600 }}>{`${count}/${max}`}</span>
           <span style={{ color: '#94a3b8', fontWeight: 400 }}>{count >= max ? ' · Đã đủ' : ` · còn ${max - count} chỗ`}</span>
         </span>
         <span role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={max} aria-label={`Đã đăng ký ${count}/${max}`}
-          style={{ display: 'block', height: '6px', borderRadius: '999px', background: 'rgba(148,163,184,0.25)', overflow: 'hidden' }}>
+          style={{ display: 'block', width: '130px', height: '6px', borderRadius: '999px', background: 'rgba(148,163,184,0.25)', overflow: 'hidden' }}>
           <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: '999px', background: count >= max ? '#f59e0b' : '#22c55e' }} />
         </span>
       </span>
@@ -551,28 +551,28 @@ export function PublicTournamentOverview({
             <Info size={20} color="#e2e8f0" />
           </div>
 
-          <div style={{ display: 'grid', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
             {[
-              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: formatScheduleVN(tournament.starts_at, tournament.ends_at, 'long') ?? 'Chưa cập nhật lịch' },
+              { icon: <CalendarDays size={18} />, label: 'Thời gian diễn ra', value: <span style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{formatScheduleVN(tournament.starts_at, tournament.ends_at, 'long') ?? 'Chưa cập nhật lịch'}</span> },
               ...(tournament.club_name ? [{
                 icon: <Building2 size={18} />,
                 label: 'Đơn vị tổ chức',
                 value: tournament.club_slug
-                  ? <Link href={`/c/${tournament.club_slug}`} style={{ color: '#7dd3fc', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{tournament.club_name}</Link>
-                  : <span style={{ overflowWrap: 'anywhere' }}>{tournament.club_name}</span>,
+                  ? <Link href={`/c/${tournament.club_slug}`} style={{ color: '#7dd3fc', textDecoration: 'underline', overflowWrap: 'anywhere', textAlign: 'right' }}>{tournament.club_name}</Link>
+                  : <span style={{ overflowWrap: 'anywhere', textAlign: 'right' }}>{tournament.club_name}</span>,
               }] : []),
               ...(venueText ? [{
                 icon: <MapPin size={18} />,
                 label: 'Địa điểm',
                 value: (
-                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
+                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem', textAlign: 'right' }}>
                     <span style={{ overflowWrap: 'anywhere' }}>{venueText}</span>
                     <a
                       href={googleMapsUrl(tournament.venue_address!.trim())}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="kudo-tap"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.18rem 0.65rem', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.4)', background: 'rgba(14,165,233,0.12)', color: '#7dd3fc', fontWeight: 500, fontSize: '0.76rem', textDecoration: 'none' }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.18rem 0.65rem', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.4)', background: 'rgba(14,165,233,0.12)', color: '#7dd3fc', fontWeight: 500, fontSize: '0.76rem', textDecoration: 'none', alignSelf: 'flex-end' }}
                     >
                       🧭 Chỉ đường
                     </a>
@@ -581,23 +581,32 @@ export function PublicTournamentOverview({
               }] : []),
               { icon: <Users size={18} />, label: tournament.status === 'draft' && tournament.max_players ? 'Đã đăng ký' : 'Số cơ thủ', value: renderPlayerCount() },
               { icon: <Trophy size={18} />, label: 'Thể lệ thi đấu', value: renderTournamentRules() },
-              { icon: <Ticket size={18} />, label: 'Wild Card dự phòng', value: `${tournament.wildcard_slots || 0} suất` },
-              { icon: <ShieldCheck size={18} />, label: 'Trạng thái', value: getStatusLabel() },
-            ].map(item => (
+              { icon: <Ticket size={18} />, label: 'Wild Card dự phòng', value: <span style={{ textAlign: 'right', fontWeight: 500 }}>{`${tournament.wildcard_slots || 0} suất`}</span> },
+              { icon: <ShieldCheck size={18} />, label: 'Trạng thái', value: <span style={{ textAlign: 'right', fontWeight: 500 }}>{getStatusLabel()}</span> },
+            ].map((item, idx, arr) => (
               <div
                 key={item.label}
                 className="kudo-info-row"
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: '18px max-content 1fr',
-                  gap: '0.6rem',
-                  alignItems: 'baseline',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: '1rem',
+                  padding: '0.62rem 0',
+                  borderBottom: idx < arr.length - 1 ? '1px solid rgba(148, 163, 184, 0.1)' : 'none',
                   lineHeight: 1.35,
                 }}
               >
-                <span style={{ color: '#0ea5e9', display: 'inline-flex', alignItems: 'center' }}>{item.icon}</span>
-                <span className="kudo-info-label" style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 400, whiteSpace: 'nowrap' }}>{item.label}</span>
-                <div className="kudo-info-value" style={{ color: '#f1f5f9', fontSize: '0.86rem', fontWeight: 400, lineHeight: 1.35, minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</div>
+                {/* Khu vực 1: Trái (Icon + Nhãn) */}
+                <div className="kudo-info-left" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
+                  <span style={{ color: '#0ea5e9', display: 'inline-flex', alignItems: 'center' }}>{item.icon}</span>
+                  <span className="kudo-info-label" style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 400, whiteSpace: 'nowrap' }}>{item.label}</span>
+                </div>
+
+                {/* Khu vực 2: Phải (Giá trị căn lề phải - right aligned) */}
+                <div className="kudo-info-value" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right', minWidth: 0, flex: 1, color: '#f1f5f9', fontSize: '0.88rem', fontWeight: 400, lineHeight: 1.35 }}>
+                  {item.value}
+                </div>
               </div>
             ))}
           </div>

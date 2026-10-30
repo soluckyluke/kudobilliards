@@ -2,10 +2,11 @@
 import db from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { randomInt, randomUUID } from 'crypto';
-import { getCurrentUser, hashPassword, login } from '@/lib/auth';
+import { getCurrentUser, hashPassword, verifyPassword, login } from '@/lib/auth';
 import { resolvePendingByes } from '@/lib/byes';
 import { parseVnLocalInput } from '@/lib/datetime';
 import { BREAK_RULES, GAME_TYPES, MAX_PLAYERS_MAX, MAX_PLAYERS_MIN, RACE_TO_MAX, RACE_TO_MIN, RANK_ORDER } from '@/lib/tournament-meta';
+import { getStandardSeedOrder } from '@/lib/knockout-draw';
 import path from 'path';
 import { mkdir, writeFile } from 'fs/promises';
 export type TournamentFormat = 'single_elimination' | 'double_elimination' | 'double_to_single_top4' | 'double_to_single_top16';
@@ -429,19 +430,67 @@ function parseCompetitionInput(formData: FormData): { error: string } | Competit
 async function countRealPlayers(tournamentId: string) {
     return ((await db.prepare("SELECT COUNT(*) AS count FROM players WHERE tournament_id = ? AND id NOT LIKE 'BYE_%'").get(tournamentId)) as CountRow).count;
 }
-/** "Sửa thông tin giải": lịch + địa điểm sửa lúc nào cũng được; số tối đa + nội dung thi đấu chỉ khi Đang ghi danh. */
+/** "Sửa thông tin giải": thể lệ được đổi trước trận đầu tiên; khi đã có trận thì khóa sơ đồ. */
 export async function updateTournamentInfo(tournamentId: string, formData: FormData) {
     await requireOwnership(tournamentId);
-    const t = (await db.prepare('SELECT owner_id, status FROM tournaments WHERE id = ?').get(tournamentId)) as (OwnerRow & { status: string }) | undefined;
+    const t = (await db.prepare('SELECT owner_id, status, format, wildcard_slots, thumbnail_url FROM tournaments WHERE id = ?').get(tournamentId)) as (OwnerRow & { status: string; format: TournamentFormat; wildcard_slots: number; thumbnail_url: string | null }) | undefined;
     if (!t)
         return { error: 'Không tìm thấy giải đấu.' };
+    const existingMatches = (await db.prepare('SELECT status, winner_id, player1_id, player2_id FROM matches WHERE tournament_id = ?').all(tournamentId)) as Array<Pick<Match, 'status' | 'winner_id' | 'player1_id' | 'player2_id'>>;
+    const hasStartedMatch = existingMatches.some(match => {
+        const isByeMatch = match.player1_id?.startsWith('BYE_') || match.player2_id?.startsWith('BYE_');
+        return match.status === 'playing' || (!isByeMatch && match.winner_id !== null);
+    });
+    const canEditFormatBeforeStart = t.status === 'draft' || (t.status === 'active' && !hasStartedMatch);
+    const shouldRebuildBracket = t.status === 'active' && existingMatches.length > 0 && !hasStartedMatch;
+    const name = formData.has('name') ? String(formData.get('name') || '').trim() : null;
+    if (formData.has('name') && (!name || name.length > 200)) {
+        return { error: 'Tên giải đấu không được để trống và tối đa 200 ký tự.' };
+    }
+    const allowedFormats: TournamentFormat[] = ['single_elimination', 'double_elimination', 'double_to_single_top4', 'double_to_single_top16'];
+    const requestedFormat = formData.has('format') ? String(formData.get('format') || '') as TournamentFormat : t.format;
+    if (formData.has('format') && !allowedFormats.includes(requestedFormat)) {
+        return { error: 'Thể lệ thi đấu không hợp lệ.' };
+    }
+    if (formData.has('format') && requestedFormat !== t.format) {
+        if (!canEditFormatBeforeStart)
+            return { error: 'Giải đã bắt đầu – thể lệ và sơ đồ thi đấu đã được khóa.' };
+    }
+    const requestedWildcardSlots = Number(formData.has('wildcard_slots') ? formData.get('wildcard_slots') : t.wildcard_slots);
+    if (!Number.isInteger(requestedWildcardSlots) || requestedWildcardSlots < 0 || requestedWildcardSlots > 2) {
+        return { error: 'Số suất Wild Card không hợp lệ.' };
+    }
+    const wildcardSlots = isHybridTournamentFormat(requestedFormat) ? requestedWildcardSlots : 0;
+    const thumbnailEntry = formData.get('thumbnail');
+    const hasNewThumbnail = thumbnailEntry instanceof File && thumbnailEntry.size > 0;
+    const thumbnail = hasNewThumbnail
+        ? await saveTournamentThumbnail(thumbnailEntry, tournamentId)
+        : { thumbnailUrl: t.thumbnail_url || DEFAULT_TOURNAMENT_THUMBNAIL };
+    if (thumbnail.error)
+        return { error: thumbnail.error };
     const schedule = await parseScheduleInput(formData, t.owner_id);
     if ('error' in schedule)
         return { error: schedule.error };
     if (t.status !== 'draft') {
         if (COMPETITION_KEYS.some(key => formData.has(key)))
-            return { error: 'Giải đã bắt đầu – chỉ sửa được lịch và địa điểm. Số cơ thủ tối đa và nội dung thi đấu đã khóa.' };
-        await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ? WHERE id = ?').run(schedule.startsAt, schedule.endsAt, schedule.venueId, tournamentId);
+            return { error: 'Giải đã tạo sơ đồ – chỉ được đổi thể lệ trước trận đầu tiên; số cơ thủ và nội dung thi đấu đã khóa.' };
+        const formatRequested = formData.has('format') || formData.has('wildcard_slots');
+        if (formatRequested && !canEditFormatBeforeStart)
+            return { error: 'Giải đã bắt đầu – thể lệ và sơ đồ thi đấu đã được khóa.' };
+        const formatChanged = requestedFormat !== t.format || wildcardSlots !== t.wildcard_slots;
+        await db.transaction(async () => {
+            if (shouldRebuildBracket && formatChanged) {
+                await db.prepare('DELETE FROM matches WHERE tournament_id = ?').run(tournamentId);
+                await db.prepare('DELETE FROM wildcard_groups WHERE tournament_id = ?').run(tournamentId);
+            }
+            await db.prepare('UPDATE tournaments SET name = COALESCE(?, name), thumbnail_url = ?, starts_at = ?, ends_at = ?, venue_id = ?, format = ?, wildcard_slots = ? WHERE id = ?')
+                .run(name, thumbnail.thumbnailUrl, schedule.startsAt, schedule.endsAt, schedule.venueId, requestedFormat, wildcardSlots, tournamentId);
+        });
+        if (shouldRebuildBracket && formatChanged) {
+            const regenerated = await generateBracket(tournamentId, true);
+            if ('error' in regenerated)
+                return regenerated;
+        }
     }
     else {
         const competition = parseCompetitionInput(formData);
@@ -452,8 +501,8 @@ export async function updateTournamentInfo(tournamentId: string, formData: FormD
             const registered = await countRealPlayers(tournamentId);
             if (competition.maxPlayers < registered)
                 return { error: `Đã có ${registered} cơ thủ đăng ký – số tối đa không được thấp hơn ${registered}.` };
-            await db.prepare('UPDATE tournaments SET starts_at = ?, ends_at = ?, venue_id = ?, max_players = ?, game_type = ?, rank_from = ?, rank_to = ?, break_rule = ?, race_to = ? WHERE id = ?')
-                .run(schedule.startsAt, schedule.endsAt, schedule.venueId, competition.maxPlayers, competition.gameType, competition.rankFrom, competition.rankTo, competition.breakRule, competition.raceTo, tournamentId);
+            await db.prepare('UPDATE tournaments SET name = COALESCE(?, name), thumbnail_url = ?, starts_at = ?, ends_at = ?, venue_id = ?, max_players = ?, game_type = ?, rank_from = ?, rank_to = ?, break_rule = ?, race_to = ?, format = ?, wildcard_slots = ? WHERE id = ?')
+                .run(name, thumbnail.thumbnailUrl, schedule.startsAt, schedule.endsAt, schedule.venueId, competition.maxPlayers, competition.gameType, competition.rankFrom, competition.rankTo, competition.breakRule, competition.raceTo, requestedFormat, wildcardSlots, tournamentId);
             return null;
         })();
         if (result)
@@ -585,6 +634,52 @@ export async function updateClubProfile(formData: FormData) {
         return { error: 'Đã xảy ra lỗi hệ thống' };
     }
 }
+export async function changePassword(formData: FormData) {
+    const user = await getCurrentUser();
+    if (!user) {
+        return { error: 'Vui lòng đăng nhập lại để tiếp tục.' };
+    }
+
+    const currentPassword = ((formData.get('current_password') as string) || '').trim();
+    const newPassword = ((formData.get('new_password') as string) || '').trim();
+    const confirmPassword = ((formData.get('confirm_password') as string) || '').trim();
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        return { error: 'Vui lòng điền đầy đủ các thông tin mật khẩu.' };
+    }
+
+    if (newPassword.length < 8) {
+        return { error: 'Mật khẩu mới phải có ít nhất 8 ký tự.' };
+    }
+
+    if (newPassword !== confirmPassword) {
+        return { error: 'Mật khẩu mới và mật khẩu xác nhận không khớp.' };
+    }
+
+    if (currentPassword === newPassword) {
+        return { error: 'Mật khẩu mới không được trùng với mật khẩu hiện tại.' };
+    }
+
+    try {
+        const dbUser = (await db.prepare('SELECT password FROM users WHERE id = ?').get(user.id)) as { password?: string } | undefined;
+        if (!dbUser || !dbUser.password) {
+            return { error: 'Không tìm thấy thông tin tài khoản người dùng.' };
+        }
+
+        const isMatch = await verifyPassword(currentPassword, dbUser.password);
+        if (!isMatch) {
+            return { error: 'Mật khẩu hiện tại không chính xác.' };
+        }
+
+        const hashed = await hashPassword(newPassword);
+        await db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hashed, user.id);
+
+        revalidatePath('/dashboard/profile');
+        return { success: true };
+    } catch {
+        return { error: 'Đã xảy ra lỗi hệ thống khi đổi mật khẩu. Vui lòng thử lại.' };
+    }
+}
 export async function addPlayer(tournamentId: string, formData: FormData) {
     await requireOwnership(tournamentId);
     const user = await getCurrentUser();
@@ -712,6 +807,34 @@ export async function updatePlayerName(tournamentId: string, playerId: string, n
     revalidatePath(`/tournament/${tournamentId}`);
     return { success: true };
 }
+export async function updatePlayerInfo(tournamentId: string, playerId: string, input: {
+    name: string;
+    phone: string;
+    rank: string;
+}) {
+    await requireOwnership(tournamentId);
+    const tournament = (await db.prepare('SELECT status FROM tournaments WHERE id = ?').get(tournamentId)) as { status: string } | undefined;
+    if (!tournament)
+        return { error: 'Không tìm thấy giải đấu.' };
+    if (tournament.status !== 'draft')
+        return { error: 'Chỉ được sửa thông tin cơ thủ trước khi tạo sơ đồ nhánh.' };
+
+    const name = input.name.trim();
+    const phone = input.phone.trim() || null;
+    const rank = normalizePlayerRank(input.rank);
+    if (!name)
+        return { error: 'Vui lòng nhập tên cơ thủ.' };
+    if (!rank)
+        return { error: 'Vui lòng chọn hạng cơ thủ hợp lệ.' };
+
+    const player = (await db.prepare('SELECT id FROM players WHERE id = ? AND tournament_id = ?').get(playerId, tournamentId)) as { id: string } | undefined;
+    if (!player)
+        return { error: 'Không tìm thấy cơ thủ trong giải đấu.' };
+
+    await db.prepare('UPDATE players SET name = ?, phone = ?, rank = ? WHERE id = ? AND tournament_id = ?').run(name, phone, rank, playerId, tournamentId);
+    revalidatePath(`/tournament/${tournamentId}`);
+    return { success: true };
+}
 export async function updatePlayerSeed(tournamentId: string, playerId: string, seed: number | null) {
     await requireOwnership(tournamentId);
     const tournament = (await (await db.prepare('SELECT status FROM tournaments WHERE id = ?').get(tournamentId))) as Tournament | undefined;
@@ -757,19 +880,6 @@ function getNextPowerOf2(n: number) {
     while (count < n)
         count *= 2;
     return count;
-}
-function getStandardSeedOrder(powerOf2: number): number[] {
-    if (powerOf2 <= 1)
-        return [1];
-    let matches = [1, 2];
-    for (let p = 2; p < powerOf2; p *= 2) {
-        const nextMatches: number[] = [];
-        for (const seed of matches) {
-            nextMatches.push(seed, p * 2 + 1 - seed);
-        }
-        matches = nextMatches;
-    }
-    return matches;
 }
 function shuffleInPlace<T>(items: T[]) {
     for (let i = items.length - 1; i > 0; i--) {

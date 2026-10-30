@@ -161,7 +161,7 @@ export default async function ClubProfilePage({ params }: {
         
         {tournaments.length === 0 ? (<div className="glass-panel" style={{ textAlign: 'center', padding: '3rem' }}>
                <p style={{ color: '#888', fontSize: '1.1rem' }}>Câu lạc bộ này chưa tổ chức giải đấu nào.</p>
-            </div>) : (<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
+            </div>) : (<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(350px, 100%), 1fr))', gap: '1.5rem' }}>
                 {tournaments.map(t => (<div key={t.id} className="glass-panel" style={{
                     display: 'flex',
                     flexDirection: 'column',

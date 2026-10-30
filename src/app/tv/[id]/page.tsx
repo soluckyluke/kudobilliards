@@ -45,7 +45,7 @@ export default async function TvBoardPage({ params }: {
         </div>
       </div>);
     }
-    return (<div style={{ minHeight: '100vh', background: '#000', padding: '2rem', overflowX: 'auto', fontFamily: 'sans-serif' }}>
+    return (<div className="kudo-tv-shell" style={{ minHeight: '100vh', background: '#000', padding: '2rem', overflowX: 'auto', fontFamily: 'sans-serif' }}>
       <AutoRefresher intervalSeconds={5}/>
 
       {/* Header cho Màn hình Tivi */}
@@ -67,7 +67,7 @@ export default async function TvBoardPage({ params }: {
       {/* Partial results banner — shown above bracket once bronze is confirmed */}
       {results && <PodiumBanner results={results} tvMode={true}/>}
 
-      <div style={{ transform: 'scale(1.2)', transformOrigin: 'top left', paddingBottom: '10rem' }}>
+      <div className="kudo-tv-bracket" style={{ transform: 'scale(1.2)', transformOrigin: 'top left', paddingBottom: '10rem' }}>
           <BracketView tournamentId={id} matches={matches} players={players} tables={tables} readOnly={true} format={tournament.format}/>
       </div>
 

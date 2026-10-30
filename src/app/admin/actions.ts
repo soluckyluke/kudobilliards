@@ -10,11 +10,13 @@ async function requireSuperAdmin() {
 }
 export async function getUsers() {
     await requireSuperAdmin();
-    const stmnt = db.prepare('SELECT id, email, role, created_at FROM users ORDER BY created_at DESC');
+    const stmnt = db.prepare('SELECT id, email, role, club_name, subscription_tier, created_at FROM users ORDER BY created_at DESC');
     return await stmnt.all() as {
         id: string;
         email: string;
         role: string;
+        club_name: string | null;
+        subscription_tier: string | null;
         created_at: string;
     }[];
 }
@@ -50,6 +52,29 @@ export async function deleteUser(id: string) {
     await db.prepare("DELETE FROM users WHERE id = ? AND role != 'super_admin'").run(id);
     revalidatePath('/admin');
     return { success: true };
+}
+export async function resetUserPassword(userId: string, newPassword: string) {
+    await requireSuperAdmin();
+    const trimmed = (newPassword || '').trim();
+    if (!userId) return { error: 'Thiếu mã người dùng' };
+    if (!trimmed || trimmed.length < 8) {
+        return { error: 'Mật khẩu mới phải có ít nhất 8 ký tự' };
+    }
+    const targetUser = (await db.prepare('SELECT id, role, email FROM users WHERE id = ?').get(userId)) as { id: string; role: string; email: string } | undefined;
+    if (!targetUser) {
+        return { error: 'Không tìm thấy người dùng' };
+    }
+    if (targetUser.role === 'super_admin') {
+        return { error: 'Không thể reset mật khẩu của tài khoản Super Admin qua tính năng này' };
+    }
+    try {
+        const hashedP = await hashPassword(trimmed);
+        await db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hashedP, userId);
+        revalidatePath('/admin');
+        return { success: true };
+    } catch {
+        return { error: 'Đã xảy ra lỗi hệ thống khi cập nhật mật khẩu' };
+    }
 }
 export type VipRequest = {
     id: string;

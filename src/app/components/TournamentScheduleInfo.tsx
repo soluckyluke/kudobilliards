@@ -33,7 +33,7 @@ export function TournamentScheduleInfo({
   tournament,
   compact = true,
   showDirections = false,
-  color = 'var(--text-muted)',
+  color = '#94a3b8',
   fontSize = '0.85rem',
 }: {
   tournament: ScheduleFields;

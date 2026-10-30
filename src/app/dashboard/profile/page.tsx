@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ProfileForm } from './components/ProfileForm';
 import { VenueManager } from './components/VenueManager';
+import { ChangePasswordForm } from './components/ChangePasswordForm';
 import db from '@/lib/db';
 
 export default async function ProfilePage() {
@@ -118,6 +119,15 @@ export default async function ProfilePage() {
           Thêm các chi nhánh khác của quán để chọn nơi tổ chức khi tạo giải. Địa chỉ cơ sở chính nhập ở mục phía trên.
         </p>
         <VenueManager venues={venues} />
+      </div>
+
+      {/* Đổi mật khẩu tài khoản CLB */}
+      <div id="doi-mat-khau" className="glass-panel" style={{ marginTop: '2rem' }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: '0.4rem', fontWeight: 600 }}>Đổi Mật Khẩu</h2>
+        <p style={{ color: '#888', fontSize: '0.9rem', margin: '0 0 1.25rem' }}>
+          Đổi mật khẩu bảo vệ tài khoản quản trị CLB. Mật khẩu mới cần tối thiểu 8 ký tự.
+        </p>
+        <ChangePasswordForm userEmail={user.email} />
       </div>
     </div>
   );

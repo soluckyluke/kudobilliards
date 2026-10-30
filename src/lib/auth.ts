@@ -121,7 +121,6 @@ export async function getCurrentUser() {
         role: string;
     } | undefined;
     if (!user) {
-        cookieStore.delete('kudo_auth');
         return null;
     }
     return {

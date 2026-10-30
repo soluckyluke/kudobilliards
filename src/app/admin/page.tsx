@@ -3,6 +3,7 @@ import { getCurrentUser, logout } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { CreateUserForm } from './components/CreateUserForm';
+import { ResetPasswordButton } from './components/ResetPasswordButton';
 
 function fmtDate(dt: string) {
     return new Date(dt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -38,7 +39,7 @@ export default async function AdminDashboard() {
     return (
         <div className="kudo-m-flat" style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', fontFamily: 'sans-serif', color: '#fff' }}>
             {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
+            <div className="kudo-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div>
                         <h1 className="title" style={{ marginBottom: '0.2rem' }}>Quản Trị Hệ Thống</h1>
@@ -74,31 +75,44 @@ export default async function AdminDashboard() {
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
                                 <tr style={{ background: '#333', color: '#aaa', fontSize: '0.85rem' }}>
-                                    <th style={{ padding: '1rem' }}>Email</th>
-                                    <th style={{ padding: '1rem' }}>Vai trò</th>
-                                    <th style={{ padding: '1rem', textAlign: 'right' }}>Hành động</th>
+                                    <th style={{ padding: '0.85rem 1rem' }}>CLB / Email</th>
+                                    <th style={{ padding: '0.85rem 1rem' }}>Vai trò</th>
+                                    <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Hành động</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {users.map(u => (
                                     <tr key={u.id} style={{ borderBottom: '1px solid #333' }}>
-                                        <td style={{ padding: '1rem', fontWeight: 500 }}>{u.email}</td>
-                                        <td style={{ padding: '1rem' }}>
-                                            <span style={{ padding: '0.25rem 0.75rem', borderRadius: '4px', fontSize: '0.85rem', background: u.role === 'super_admin' ? 'rgba(76,175,80,0.1)' : 'rgba(59,130,246,0.1)', color: u.role === 'super_admin' ? '#4CAF50' : '#3b82f6' }}>
+                                        <td style={{ padding: '0.85rem 1rem' }}>
+                                            <div style={{ fontWeight: 600, color: '#f1f5f9' }}>{u.club_name || '—'}</div>
+                                            <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '0.15rem' }}>{u.email}</div>
+                                        </td>
+                                        <td style={{ padding: '0.85rem 1rem' }}>
+                                            <span style={{ padding: '0.25rem 0.65rem', borderRadius: '4px', fontSize: '0.8rem', background: u.role === 'super_admin' ? 'rgba(76,175,80,0.12)' : 'rgba(59,130,246,0.12)', color: u.role === 'super_admin' ? '#4CAF50' : '#38bdf8', fontWeight: 600 }}>
                                                 {u.role.toUpperCase()}
                                             </span>
-                                        </td>
-                                        <td style={{ padding: '1rem', textAlign: 'right' }}>
-                                            {u.role !== 'super_admin' && (
-                                                <form action={async () => {
-                                                    'use server';
-                                                    await deleteUser(u.id);
-                                                }}>
-                                                    <button className="btn" style={{ padding: '0.3rem 0.8rem', background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', fontSize: '0.85rem', cursor: 'pointer' }}>
-                                                        Xóa
-                                                    </button>
-                                                </form>
+                                            {u.subscription_tier === 'vip' && (
+                                                <span style={{ marginLeft: '0.4rem', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem', background: 'rgba(255,215,0,0.15)', color: '#FFD700', fontWeight: 700 }}>
+                                                    VIP
+                                                </span>
                                             )}
+                                        </td>
+                                        <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem' }}>
+                                                {u.role !== 'super_admin' && (
+                                                    <>
+                                                        <ResetPasswordButton userId={u.id} userEmail={u.email} clubName={u.club_name} />
+                                                        <form action={async () => {
+                                                            'use server';
+                                                            await deleteUser(u.id);
+                                                        }}>
+                                                            <button className="btn" style={{ padding: '0.3rem 0.8rem', background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '4px', fontSize: '0.85rem', cursor: 'pointer' }}>
+                                                                Xóa
+                                                            </button>
+                                                        </form>
+                                                    </>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

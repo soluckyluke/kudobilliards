@@ -2,10 +2,14 @@
 
 import { type Match, type PublicPlayer, type Table, type WildcardGroup, type TournamentFormat, type MatchPhase, resetAndRegenerateBracket, swapPlayers, type MatchAudit, getMatchAudits, updatePlayerName } from '@/app/actions';
 import { updateMatch, startMatch, editMatchResult } from '@/app/actions-match';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Trophy, Shuffle, AlertTriangle, Clock, Edit2, Users, Check, X, Swords } from 'lucide-react';
 import { WildCardModal } from '@/app/components/WildCardModal';
 import { formatDateTimeVN, formatTimeVN } from '@/lib/datetime';
+import { KnockoutSeedFields } from './KnockoutSeedFields';
+import { changeKnockoutDraw } from '@/app/actions-knockout';
+import { getKnockoutSlots, knockoutDrawLockReason } from '@/lib/knockout-draw';
 
 const SLOT_BASE = 56; // Matching image scaling compactness
 
@@ -17,6 +21,11 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   const [isPending, setIsPending] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [drawPending, startDrawTransition] = useTransition();
+  const [drawMessage, setDrawMessage] = useState<{ error?: string; warning?: string; success?: boolean } | null>(null);
+  const drawInFlight = useRef(false);
+  const dragClickUntil = useRef(0);
+  const router = useRouter();
   const [auditLogs, setAuditLogs] = useState<MatchAudit[]>([]);
   const [editReason, setEditReason] = useState<string>('');
   
@@ -70,6 +79,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      return matches.filter(m => (m.phase || 'main') === visiblePhase);
   }, [matches, isHybridFormat, visiblePhase]);
   const isHybridKnockout = isHybridFormat && visiblePhase === 'knockout';
+  const knockoutLockReason = hybridKnockoutSize ? knockoutDrawLockReason(visibleMatches, hybridKnockoutSize) : null;
+  const canEditKnockout = !readOnly && isHybridKnockout && !knockoutLockReason;
   const isDoubleLike = format === 'double_elimination' || (isHybridFormat && !isHybridKnockout);
   const isSingleLike = format === 'single_elimination' || isHybridKnockout;
 
@@ -137,7 +148,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   }
 
   function handleMatchClick(match: Match) {
-    if (readOnly) return;
+    if (readOnly || drawPending || performance.now() < dragClickUntil.current) return;
     const isByeMatch = match.player1_id?.startsWith('BYE_') || match.player2_id?.startsWith('BYE_');
     if (match.player1_id && match.player2_id && !isByeMatch) {
       setSelectedMatch(match);
@@ -165,8 +176,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
       if (!selectedMatch || !selectedMatch.winner_id) return false;
       const next1 = matches.find(m => m.id === selectedMatch.next_match_id);
       const next2 = matches.find(m => m.id === selectedMatch.loser_drop_match_id);
-      if (next1 && (next1.score1 > 0 || next1.score2 > 0 || next1.winner_id)) return true;
-      if (next2 && (next2.score1 > 0 || next2.score2 > 0 || next2.winner_id)) return true;
+      if (next1 && (next1.status === 'playing' || next1.score1 > 0 || next1.score2 > 0 || next1.winner_id)) return true;
+      if (next2 && (next2.status === 'playing' || next2.score1 > 0 || next2.score2 > 0 || next2.winner_id)) return true;
       return false;
   }, [selectedMatch, matches]);
 
@@ -187,7 +198,12 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
            return;
        }
     } else {
-       await updateMatch(tournamentId, selectedMatch.id, score1, score2, winnerId);
+       const res = await updateMatch(tournamentId, selectedMatch.id, score1, score2, winnerId) as any;
+       if (res && res.error) {
+          alert(res.error);
+          setIsPending(false);
+          return;
+       }
     }
     setIsPending(false);
     setSelectedMatch(null);
@@ -201,6 +217,25 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
      if (res && res.error) {
         alert(res.error);
      }
+  }
+
+  function handleKnockoutDraw(mode: 'random' | 'manual', sourceId?: string, targetId?: string) {
+    if (!canEditKnockout || isPending || drawPending || drawInFlight.current) return;
+    drawInFlight.current = true;
+    setDrawMessage(null);
+    setSelectedMatch(null);
+    const expectedSlots = getKnockoutSlots(visibleMatches);
+    startDrawTransition(async () => {
+      try {
+        const result = await changeKnockoutDraw(tournamentId, { mode, expectedSlots, sourceId, targetId });
+        setDrawMessage(result);
+        router.refresh();
+      } catch {
+        setDrawMessage({ error: 'Không thể xác nhận cập nhật. Vui lòng tải lại trang để kiểm tra sơ đồ.' });
+      } finally {
+        drawInFlight.current = false;
+      }
+    });
   }
 
   async function handleSavePlayerName(playerId: string) {
@@ -240,24 +275,29 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
   }
 
   // Component rendering a specific player's row inside the match box
-  function renderPlayerRow(playerId: string | null, playerStr: string, seed: string, rank: string | null, score: number, showScore: boolean, isWinner: boolean, isLoser: boolean, isTop: boolean) {
+  function renderPlayerRow(playerId: string | null, playerStr: string, seed: string, rank: string | null, score: number, showScore: boolean, isWinner: boolean, isLoser: boolean, isTop: boolean, openingKnockout: boolean) {
       const isBye = playerId?.startsWith('BYE_');
-      const isDraggable = canShuffle && playerId && !isBye && !isPending;
+      const isDraggable = (isHybridKnockout ? canEditKnockout && openingKnockout : canShuffle) && playerId && !isBye && !isPending && !drawPending;
       const isDraggingThis = draggingId === playerId;
       const isDragOver = dragOverId === playerId;
       const shouldShowRank = Boolean(rank && !isBye);
 
       return (
          <div 
+            data-player-id={playerId ?? undefined}
             draggable={isDraggable ? true : undefined}
+            title={isDraggable ? 'Kéo thả lên cơ thủ khác để hoán đổi vị trí' : undefined}
             onDragStart={(e) => {
                if (!isDraggable || !playerId) return;
                e.dataTransfer.setData('text/plain', playerId);
+               e.dataTransfer.effectAllowed = 'move';
+               dragClickUntil.current = Infinity;
                setDraggingId(playerId);
             }}
             onDragOver={(e) => {
-               if (!isDraggable || draggingId === playerId) return;
+               if (!isDraggable || !draggingId || draggingId === playerId) return;
                e.preventDefault();
+               e.dataTransfer.dropEffect = 'move';
                setDragOverId(playerId);
             }}
             onDragLeave={() => {
@@ -266,10 +306,15 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
             onDrop={async (e) => {
                if (!isDraggable || !playerId) return;
                e.preventDefault();
+               e.stopPropagation();
                setDragOverId(null);
                setDraggingId(null);
                const sourceId = e.dataTransfer.getData('text/plain');
-               if (sourceId && sourceId !== playerId) {
+               if (sourceId && sourceId === draggingId && sourceId !== playerId) {
+                  if (isHybridKnockout) {
+                     handleKnockoutDraw('manual', sourceId, playerId);
+                     return;
+                  }
                   setIsPending(true);
                   const res = await swapPlayers(tournamentId, sourceId, playerId) as any;
                   setIsPending(false);
@@ -279,6 +324,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                }
             }}
             onDragEnd={() => {
+               dragClickUntil.current = performance.now() + 300;
                setDraggingId(null);
                setDragOverId(null);
             }}
@@ -390,6 +436,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
             <div 
               onClick={() => handleMatchClick(m)}
               className="match-block"
+              data-match-id={m.id}
               style={{
                 backgroundColor: '#5a5a5a',
                 borderRadius: '4px',
@@ -404,8 +451,8 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                 border: matchBorder
               }}
             >
-              {renderPlayerRow(m.player1_id, p1.name, p1.seed, p1.rank, m.score1, hasPlayed, p1Winner, p1Loser, true)}
-              {renderPlayerRow(m.player2_id, p2.name, p2.seed, p2.rank, m.score2, hasPlayed, p2Winner, p2Loser, false)}
+              {renderPlayerRow(m.player1_id, p1.name, p1.seed, p1.rank, m.score1, hasPlayed, p1Winner, p1Loser, true, m.round === 1)}
+              {renderPlayerRow(m.player2_id, p2.name, p2.seed, p2.rank, m.score2, hasPlayed, p2Winner, p2Loser, false, m.round === 1)}
             </div>
             
             {/* Match Number Label (overridding the connection line directly to the left) */}
@@ -632,7 +679,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
         
         total++;
         if (m.winner_id) completed++;
-        else if (m.player1_id && m.player2_id && !m.winner_id) liveCount++;
+        else if (m.status === 'playing') liveCount++;
      }
      return { total, completed, liveCount };
   }, [visibleMatches]);
@@ -906,7 +953,12 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                     </span>
                  </div>
                  
-                 {canShuffle && (
+                 {isHybridKnockout && hybridKnockoutSize && (
+                    <button type="button" onClick={() => handleKnockoutDraw('random')} disabled={!canEditKnockout || isPending || drawPending} className="btn btn-secondary kudo-tap" title={knockoutLockReason ?? 'Xáo trộn chặng 2 theo hạt giống đã chọn'} style={{ padding: '0.25rem 0.75rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                       <Shuffle size={14} /> {drawPending ? 'Đang cập nhật...' : 'Xáo trộn'}
+                    </button>
+                 )}
+                 {canShuffle && !isHybridKnockout && (
                     <button
                        onClick={handleShuffle}
                        disabled={isPending}
@@ -958,6 +1010,11 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                  )}
               </div>
           </div>
+          {isHybridKnockout && drawMessage && (
+             <div role={drawMessage.error ? 'alert' : 'status'} style={{ color: drawMessage.error ? '#fca5a5' : drawMessage.warning ? '#fcd34d' : '#86efac', fontSize: '0.85rem' }}>
+                {drawMessage.error ?? drawMessage.warning ?? 'Đã cập nhật sơ đồ chặng 2.'}
+             </div>
+          )}
           {tables.length > 0 && (
           <div style={{ borderTop: '1px solid #4a4a4a', paddingTop: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
              {tables.map(t => (
@@ -1278,7 +1335,7 @@ export function BracketView({ tournamentId, matches, players, tables = [], readO
                    <h3 style={{ fontSize: '1.2rem', color: '#fff', fontWeight: 600, margin: 0 }}>Danh sách cơ thủ ({players.filter(p => !p.id.startsWith('BYE_')).length})</h3>
                    <button onClick={() => setShowPlayerList(false)} className="kudo-icon-btn" style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer' }}><X size={20} /></button>
                 </div>
-                
+                {canEditKnockout && <KnockoutSeedFields tournamentId={tournamentId} />}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', overflowY: 'auto', paddingRight: '0.5rem', flex: 1 }}>
                    {players.filter(p => !p.id.startsWith('BYE_')).map(p => (
                       <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)' }}>

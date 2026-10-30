@@ -27,6 +27,10 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
 
   const results = await getTournamentResults(id);
   const venueOptions = await getTournamentVenueOptions(id);
+  const hasStartedMatch = matches.some(match => {
+    const isByeMatch = match.player1_id?.startsWith('BYE_') || match.player2_id?.startsWith('BYE_');
+    return match.status === 'playing' || (!isByeMatch && match.winner_id !== null);
+  });
 
   return (
     <AppShell>
@@ -52,6 +56,11 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                 competition={{ max_players: tournament.max_players, game_type: tournament.game_type, rank_from: tournament.rank_from, rank_to: tournament.rank_to, break_rule: tournament.break_rule, race_to: tournament.race_to }}
                 isRegistering={tournament.status === 'draft'}
                 registeredCount={players.filter(p => !p.id.startsWith('BYE_')).length}
+                tournamentName={tournament.name}
+                thumbnailUrl={tournament.thumbnail_url}
+                format={tournament.format}
+                wildcardSlots={tournament.wildcard_slots}
+                canEditFormat={(tournament.status === 'draft' || tournament.status === 'active') && !hasStartedMatch}
               />
             </div>
             <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>

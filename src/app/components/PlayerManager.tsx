@@ -1,8 +1,8 @@
 'use client';
 
-import { Player, addPlayer, bulkAddPlayers, removePlayer, generateBracket, updatePlayerSeed } from '@/app/actions';
+import { Player, addPlayer, bulkAddPlayers, removePlayer, generateBracket, updatePlayerInfo, updatePlayerSeed } from '@/app/actions';
 import { useState, useRef } from 'react';
-import { UserPlus, Trash2, GitMerge, FileText } from 'lucide-react';
+import { UserPlus, Trash2, GitMerge, FileText, Edit2, Save, X } from 'lucide-react';
 
 const PLAYER_RANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K'];
 
@@ -11,6 +11,10 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
   const [isGenerating, setIsGenerating] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [bulkText, setBulkText] = useState('');
+  const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editRank, setEditRank] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
 
   async function handleAddPlayer(formData: FormData) {
@@ -28,6 +32,35 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
     setIsPending(true);
     await removePlayer(tournamentId, playerId);
     setIsPending(false);
+  }
+
+  function startEditing(player: Player) {
+    setEditingPlayerId(player.id);
+    setEditName(player.name);
+    setEditPhone(player.phone || '');
+    setEditRank(player.rank || '');
+  }
+
+  function cancelEditing() {
+    setEditingPlayerId(null);
+    setEditName('');
+    setEditPhone('');
+    setEditRank('');
+  }
+
+  async function handleSaveInfo(playerId: string) {
+    setIsPending(true);
+    const res = await updatePlayerInfo(tournamentId, playerId, {
+      name: editName,
+      phone: editPhone,
+      rank: editRank,
+    });
+    setIsPending(false);
+    if (res?.error) {
+      alert(res.error);
+      return;
+    }
+    cancelEditing();
   }
 
   async function handleBulkSubmit() {
@@ -160,32 +193,55 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
           <ul className="kudo-player-list" style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.25rem', maxHeight: '65vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
             {initialPlayers.map(p => (
               <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.75rem', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', border: '1px solid var(--glass-border)', gap: '0.5rem' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#9ca3af', fontSize: '0.72rem', marginTop: '0.12rem', flexWrap: 'wrap' }}>
-                    <span>Hạng: <strong style={{ color: '#f8fafc' }}>{p.rank || 'N/A'}</strong></span>
-                    {p.phone && <span>SĐT: {p.phone}</span>}
+                {editingPlayerId === p.id ? (
+                  <div className="kudo-player-edit" aria-label={`Sửa thông tin ${p.name}`}>
+                    <div className="kudo-player-edit-fields">
+                      <input className="input-field" value={editName} onChange={e => setEditName(e.target.value)} aria-label="Tên cơ thủ" placeholder="Tên cơ thủ" disabled={isPending || isGenerating} />
+                      <input className="input-field" type="tel" value={editPhone} onChange={e => setEditPhone(e.target.value)} aria-label="Số điện thoại" placeholder="Số điện thoại" disabled={isPending || isGenerating} />
+                      <select className="input-field" value={editRank} onChange={e => setEditRank(e.target.value)} aria-label="Hạng cơ thủ" disabled={isPending || isGenerating}>
+                        <option value="" disabled>Hạng</option>
+                        {PLAYER_RANKS.map(rank => <option key={rank} value={rank}>{rank}</option>)}
+                      </select>
+                    </div>
+                    <div className="kudo-player-edit-actions">
+                      <button type="button" className="btn btn-primary" onClick={() => handleSaveInfo(p.id)} disabled={isPending || isGenerating} title="Lưu thông tin cơ thủ" aria-label="Lưu thông tin cơ thủ"><Save size={14} /> Lưu</button>
+                      <button type="button" className="btn btn-secondary" onClick={cancelEditing} disabled={isPending || isGenerating} title="Hủy sửa" aria-label="Hủy sửa"><X size={14} /> Hủy</button>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#9ca3af', fontSize: '0.72rem', marginTop: '0.12rem', flexWrap: 'wrap' }}>
+                      <span>Hạng: <strong style={{ color: '#f8fafc' }}>{p.rank || 'N/A'}</strong></span>
+                      {p.phone && <span>SĐT: {p.phone}</span>}
+                    </div>
+                  </div>
+                )}
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="Hạt giống"
-                    defaultValue={p.seed_locked ? p.seed || '' : ''}
-                    onBlur={(e) => handleSeedBlur(p, e.currentTarget)}
-                    disabled={isPending || isGenerating}
-                    style={{
-                      width: '80px',
-                      padding: '0.25rem 0.5rem',
-                      borderRadius: '4px',
-                      border: p.seed_locked ? '1px solid #4ade80' : '1px solid #444',
-                      background: '#1c1c1c',
-                      color: '#fff',
-                      fontSize: '0.8rem'
-                    }}
-                    title="Nhập số để khóa hạt giống; để trống nếu muốn hệ thống tự xáo trộn."
-                  />
+                  <div className="kudo-seed-editor">
+                    <label htmlFor={`seed-${p.id}`}>Hạt giống</label>
+                    <input
+                      id={`seed-${p.id}`}
+                      type="number"
+                      min="1"
+                      placeholder="Tự động"
+                      defaultValue={p.seed_locked ? p.seed || '' : ''}
+                      onBlur={(e) => handleSeedBlur(p, e.currentTarget)}
+                      disabled={isPending || isGenerating}
+                      className={p.seed_locked ? 'is-locked' : ''}
+                      title="Nhập số để khóa hạt giống; để trống nếu muốn hệ thống tự xáo trộn."
+                    />
+                  </div>
+                  <button
+                    onClick={() => startEditing(p)}
+                    disabled={isPending || isGenerating || editingPlayerId !== null}
+                    className="btn btn-secondary"
+                    style={{ padding: '0.3rem 0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    title={`Sửa thông tin ${p.name}`}
+                    aria-label={`Sửa thông tin ${p.name}`}
+                  >
+                    <Edit2 size={14} />
+                  </button>
                   <button 
                     onClick={() => handleRemove(p.id)}
                     disabled={isPending || isGenerating}

@@ -615,12 +615,14 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 /* Màn hình siêu nhỏ (iPhone SE 1st gen, màn hình phụ gập <= 375px) */
 @media (max-width: 375px) {
   .kudo-info-row {
+    display: flex !important;
+    grid-template-columns: none !important;
     gap: 0.5rem !important;
     padding: 0.45rem 0 !important;
   }
   .kudo-info-label {
     font-size: 0.76rem !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
   }
   .kudo-info-value {
     font-size: 0.8rem !important;
@@ -628,6 +630,40 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   .kudo-pub-header {
     padding: 8px 10px !important;
   }
+}
+
+/* Không để tiêu đề/email và nút điều khiển đẩy ngang ở màn hình hẹp. */
+@media (max-width: 639px) {
+  .kudo-dashboard-header,
+  .kudo-admin-header {
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+  }
+  .kudo-dashboard-header > div:last-child,
+  .kudo-admin-header > div:last-child {
+    width: 100%;
+    justify-content: flex-start !important;
+    gap: 0.5rem !important;
+  }
+  .kudo-dashboard-header > div:last-child > *,
+  .kudo-admin-header > div:last-child > * {
+    max-width: 100%;
+  }
+  .kudo-info-row {
+    min-width: 0 !important;
+  }
+  .kudo-info-value {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+/* TV board: màn hình 2K/4K dùng thêm diện tích nhưng vẫn giữ bracket cuộn được. */
+@media (min-width: 2560px) {
+  .kudo-tv-shell .kudo-tv-bracket { zoom: 1.35; }
+}
+@media (min-width: 3200px) {
+  .kudo-tv-shell .kudo-tv-bracket { zoom: 1.6; }
 }
 
 /* ==========================================================================
@@ -749,3 +785,87 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   white-space: nowrap;
 }
 
+.kudo-seed-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.kudo-seed-editor label {
+  color: #a1a1aa;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.kudo-seed-editor input {
+  width: 78px;
+  min-width: 78px;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid #444;
+  background: #1c1c1c;
+  color: #fff;
+  font-size: 0.8rem;
+}
+.kudo-seed-editor input.is-locked {
+  border-color: #4ade80;
+}
+.kudo-player-edit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.kudo-player-edit-fields {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(150px, 1.5fr) minmax(115px, 1fr) 76px;
+  gap: 0.4rem;
+}
+.kudo-player-edit-fields .input-field {
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.78rem;
+}
+.kudo-player-edit-actions {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.kudo-player-edit-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.72rem;
+}
+@media (max-width: 720px) {
+  .kudo-player-edit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .kudo-player-edit-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 0.7fr) 64px;
+  }
+}
+@media (max-width: 520px) {
+  .kudo-player-edit-fields {
+    grid-template-columns: 1fr;
+  }
+  .kudo-seed-editor label {
+    display: none;
+  }
+}
+
+
+/* Stage-2 seeding reuses the existing player list. */
+.kudo-knockout-seeds { flex-shrink: 0; max-height: 40vh; overflow-y: auto; margin-bottom: 12px; border-bottom: 1px solid #484848; padding-bottom: 10px; }
+.kudo-knockout-seeds summary { cursor: pointer; font-size: .9rem; color: #fcd34d; padding: 6px 0; }
+.kudo-knockout-seed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+.kudo-knockout-seed-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 0; font-size: .8rem; border-bottom: 1px solid #393939; }
+.kudo-knockout-seed-grid label span { min-width: 0; overflow-wrap: anywhere; }
+.kudo-knockout-seed-grid select { flex-shrink: 0; width: 66px; min-height: 36px; padding: 4px; border: 1px solid #555; border-radius: 4px; background: #222; color: #fff; }
+@media (max-width: 520px) {
+  .kudo-knockout-seed-grid { grid-template-columns: minmax(0, 1fr); }
+}

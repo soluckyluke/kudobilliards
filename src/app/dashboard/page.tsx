@@ -4,7 +4,7 @@ import { getTournamentStatusLabel, getTournamentFormatLabel } from '@/lib/tourna
 import { CompetitionLabel } from '../components/CompetitionLabel';
 import Link from 'next/link';
 import { Trophy, Users } from 'lucide-react';
-import { CreateTournamentForm } from '../components/CreateTournamentForm';
+import { CreateTournamentSection } from './components/CreateTournamentSection';
 import { DeleteTournamentButton } from './components/DeleteTournamentButton';
 import { getCurrentUser, logout } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -41,7 +41,7 @@ export default async function Dashboard() {
   return (
     <div>
       {/* Top bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
+      <div className="kudo-dashboard-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid #333', paddingBottom: '1rem' }}>
         <div>
           <h1 className="title" style={{ marginBottom: '0.2rem' }}>Bảng điều khiển</h1>
           <p className="subtitle" style={{ margin: 0 }}>
@@ -54,6 +54,9 @@ export default async function Dashboard() {
           </div>
           <Link href="/dashboard/profile" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
             Cài Đặt Quán
+          </Link>
+          <Link href="/dashboard/profile#doi-mat-khau" className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
+            Đổi Mật Khẩu
           </Link>
           <form action={handleLogout}>
             <button type="submit" className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
@@ -108,17 +111,7 @@ export default async function Dashboard() {
         </div>
       )}
 
-      <section style={{ marginBottom: '2rem' }}>
-        <div style={{ margin: '0 auto 1rem', maxWidth: '760px', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, margin: 0 }}>Tạo giải đấu</h2>
-          <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
-            Khởi tạo thông tin cơ bản, thể lệ thi đấu và ảnh đại diện cho giải.
-          </p>
-        </div>
-        <div className="glass-panel" style={{ maxWidth: '760px', margin: '0 auto' }}>
-          <CreateTournamentForm venueOptions={venueOptions} />
-        </div>
-      </section>
+      <CreateTournamentSection venueOptions={venueOptions} />
 
       <section>
         <div style={{ marginBottom: '1rem' }}>
@@ -133,7 +126,7 @@ export default async function Dashboard() {
             <p style={{ color: 'var(--text-muted)' }}>Không tìm thấy giải đấu. Hãy tạo một giải để bắt đầu.</p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: '1.5rem' }}>
         {tournaments.map(t => (
           <div key={t.id} className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div
@@ -147,7 +140,7 @@ export default async function Dashboard() {
               </span>
             </div>
 
-            <div>
+            <div style={{ paddingBottom: '0.85rem', borderBottom: '1px solid var(--glass-border)' }}>
               <h3 className="kudo-card-title">
                 {t.name}
               </h3>
@@ -174,7 +167,7 @@ export default async function Dashboard() {
               <TournamentScheduleInfo tournament={t} fontSize="0.82rem" />
             </div>
 
-            <div style={{ marginTop: 'auto', paddingTop: '0.85rem', borderTop: '1px solid var(--glass-border)', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
+            <div style={{ marginTop: 'auto', display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
               <Link href={`/tournament/${t.id}`} className="btn btn-secondary" style={{ width: '100%' }}>
                 {t.status === 'draft' ? 'Quản lý cài đặt' : 'Xem sơ đồ nhánh'}
               </Link>

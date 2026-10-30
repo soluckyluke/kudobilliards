@@ -8,6 +8,43 @@ import { resolvePendingByes } from '@/lib/byes';
 async function getMatchInTournament(tournamentId: string, matchId: string) {
     return (await (await db.prepare('SELECT * FROM matches WHERE id = ? AND tournament_id = ?').get(matchId, tournamentId))) as any;
 }
+function isRealPlayerId(value: unknown): value is string {
+    return typeof value === 'string' && value.length > 0 && !value.startsWith('BYE_');
+}
+function validateFinishedMatch(match: any, score1: number, score2: number, winnerId: string) {
+    if (!isRealPlayerId(match.player1_id) || !isRealPlayerId(match.player2_id)) {
+        return 'Chỉ được nhập kết quả khi trận đấu đã đủ hai cơ thủ';
+    }
+    if (winnerId !== match.player1_id && winnerId !== match.player2_id) {
+        return 'Người thắng không thuộc cặp đấu này';
+    }
+    if (score1 === score2) {
+        return 'Tỉ số hòa không hợp lệ cho thể thức loại trực tiếp';
+    }
+    const winnerScore = winnerId === match.player1_id ? score1 : score2;
+    const loserScore = winnerId === match.player1_id ? score2 : score1;
+    if (winnerScore <= loserScore) {
+        return 'Người thắng phải có tỉ số cao hơn người thua';
+    }
+    return null;
+}
+async function adjustEloForResult(winnerId: string, loserId: string, direction: 1 | -1) {
+    if (!isRealPlayerId(winnerId) || !isRealPlayerId(loserId)) return;
+    const winnerPlayer = await db.prepare('SELECT profile_id FROM players WHERE id = ?').get(winnerId) as any;
+    const loserPlayer = await db.prepare('SELECT profile_id FROM players WHERE id = ?').get(loserId) as any;
+    if (!winnerPlayer?.profile_id || !loserPlayer?.profile_id) return;
+    const winnerProfile = await db.prepare('SELECT elo_rating FROM player_profiles WHERE id = ?').get(winnerPlayer.profile_id) as any;
+    const loserProfile = await db.prepare('SELECT elo_rating FROM player_profiles WHERE id = ?').get(loserPlayer.profile_id) as any;
+    if (!winnerProfile || !loserProfile) return;
+    const { winnerGain, loserLoss } = calculateEloUpdate(winnerProfile.elo_rating, loserProfile.elo_rating);
+    if (direction === 1) {
+        await db.prepare('UPDATE player_profiles SET elo_rating = elo_rating + ?, matches_played = matches_played + 1, wins = wins + 1 WHERE id = ?').run(winnerGain, winnerPlayer.profile_id);
+        await db.prepare('UPDATE player_profiles SET elo_rating = GREATEST(0, elo_rating + ?), matches_played = matches_played + 1 WHERE id = ?').run(loserLoss, loserPlayer.profile_id);
+    } else {
+        await db.prepare('UPDATE player_profiles SET elo_rating = GREATEST(0, elo_rating - ?), matches_played = GREATEST(0, matches_played - 1), wins = GREATEST(0, wins - 1) WHERE id = ?').run(winnerGain, winnerPlayer.profile_id);
+        await db.prepare('UPDATE player_profiles SET elo_rating = elo_rating - ?, matches_played = GREATEST(0, matches_played - 1) WHERE id = ?').run(loserLoss, loserPlayer.profile_id);
+    }
+}
 export async function startMatch(tournamentId: string, matchId: string, specificTableId?: string) {
     await requireOwnership(tournamentId);
     let errorMsg = null;
@@ -20,6 +57,10 @@ export async function startMatch(tournamentId: string, matchId: string, specific
         }
         if (match.status !== 'waiting') {
             errorMsg = 'Trận đấu không ở trạng thái chờ bắt đầu';
+            return;
+        }
+        if (!isRealPlayerId(match.player1_id) || !isRealPlayerId(match.player2_id)) {
+            errorMsg = 'Chưa đủ hai cơ thủ để bắt đầu trận đấu';
             return;
         }
         let tableId = specificTableId;
@@ -61,10 +102,6 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
             errorMsg = 'Không tìm thấy trận đấu trong giải này';
             return;
         }
-        if (winnerId !== match.player1_id && winnerId !== match.player2_id) {
-            errorMsg = 'Người thắng không thuộc cặp đấu này';
-            return;
-        }
         if (match.status === 'done') {
             errorMsg = 'Trận đấu đã có kết quả. Hãy dùng chức năng sửa kết quả.';
             return;
@@ -73,6 +110,8 @@ export async function updateMatch(tournamentId: string, matchId: string, score1:
             errorMsg = 'Tỉ số không hợp lệ';
             return;
         }
+        errorMsg = validateFinishedMatch(match, score1, score2, winnerId);
+        if (errorMsg) return;
         (await db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ?, ended_at = CURRENT_TIMESTAMP WHERE id = ? AND tournament_id = ?').run(score1, score2, winnerId, 'done', matchId, tournamentId));
         if (match.table_id) {
             (await db.prepare('UPDATE tables SET status = ? WHERE id = ? AND tournament_id = ?').run('available', match.table_id, tournamentId));
@@ -183,17 +222,29 @@ export async function editMatchResult(tournamentId: string, matchId: string, new
             errorMsg = 'Không tìm thấy trận đấu trong giải này';
             return;
         }
-        if (newWinnerId !== match.player1_id && newWinnerId !== match.player2_id) {
-            errorMsg = 'Người thắng không thuộc cặp đấu này';
+        const tournament = (await db.prepare('SELECT status, format FROM tournaments WHERE id = ?').get(tournamentId)) as any;
+        if (tournament?.status === 'completed') {
+            errorMsg = 'Giải đấu đã kết thúc, không thể sửa kết quả để bảo toàn bảng xếp hạng chung cuộc';
             return;
+        }
+        if (match.phase === 'qualification' && (tournament?.format === 'double_to_single_top4' || tournament?.format === 'double_to_single_top16')) {
+            const knockout = await db.prepare("SELECT id FROM matches WHERE tournament_id = ? AND COALESCE(phase, 'main') = 'knockout' LIMIT 1").get(tournamentId);
+            if (knockout) {
+                errorMsg = 'Chặng Top đã được tạo, không thể sửa kết quả vòng loại sau khi đã chuyển chặng';
+                return;
+            }
         }
         if (!Number.isFinite(newScore1) || !Number.isFinite(newScore2) || newScore1 < 0 || newScore2 < 0) {
             errorMsg = 'Tỉ số không hợp lệ';
             return;
         }
+        errorMsg = validateFinishedMatch(match, newScore1, newScore2, newWinnerId);
+        if (errorMsg) return;
         const oldScore1 = match.score1;
         const oldScore2 = match.score2;
         const oldWinnerId = match.winner_id;
+        const oldLoserId = oldWinnerId === match.player1_id ? match.player2_id : match.player1_id;
+        const newLoserId = newWinnerId === match.player1_id ? match.player2_id : match.player1_id;
         // Bỏ qua nếu không có thay đổi
         if (oldScore1 === newScore1 && oldScore2 === newScore2 && oldWinnerId === newWinnerId) {
             return;
@@ -207,6 +258,9 @@ export async function editMatchResult(tournamentId: string, matchId: string, new
         // Update score current match
         (await db.prepare('UPDATE matches SET score1 = ?, score2 = ?, winner_id = ?, status = ?, ended_at = CURRENT_TIMESTAMP WHERE id = ? AND tournament_id = ?')
             .run(newScore1, newScore2, newWinnerId, 'done', matchId, tournamentId));
+        if (match.table_id) {
+            await db.prepare('UPDATE tables SET status = ? WHERE id = ? AND tournament_id = ?').run('available', match.table_id, tournamentId);
+        }
         if (oldWinnerId !== newWinnerId) {
             // CẦN SCRUB DOWNSTREAM
             const recursiveClear = async (playerId: string, targetMatchId: string | null) => {
@@ -224,24 +278,23 @@ export async function editMatchResult(tournamentId: string, matchId: string, new
                     (await db.prepare('UPDATE matches SET player2_id = NULL WHERE id = ? AND tournament_id = ?').run(targetMatchId, tournamentId));
                     updated = true;
                 }
-                if (updated && (targetMatch.winner_id || targetMatch.score1 > 0 || targetMatch.score2 > 0)) {
-                    (await db.prepare('UPDATE matches SET winner_id = NULL, score1 = 0, score2 = 0, status = ? WHERE id = ? AND tournament_id = ?').run('waiting', targetMatchId, tournamentId));
+                if (updated && (targetMatch.winner_id || targetMatch.score1 > 0 || targetMatch.score2 > 0 || targetMatch.status === 'playing')) {
+                    (await db.prepare('UPDATE matches SET winner_id = NULL, score1 = 0, score2 = 0, status = ?, table_id = NULL, started_at = NULL, ended_at = NULL WHERE id = ? AND tournament_id = ?').run('waiting', targetMatchId, tournamentId));
                     if (targetMatch.table_id) {
                         (await db.prepare('UPDATE tables SET status = ? WHERE id = ? AND tournament_id = ?').run('available', targetMatch.table_id, tournamentId));
                     }
                     if (targetMatch.winner_id)
-                        recursiveClear(targetMatch.winner_id, targetMatch.next_match_id);
+                        await recursiveClear(targetMatch.winner_id, targetMatch.next_match_id);
                     const pLoserId = targetMatch.winner_id === targetMatch.player1_id ? targetMatch.player2_id : targetMatch.player1_id;
                     if (pLoserId && !pLoserId.startsWith('BYE_'))
-                        recursiveClear(pLoserId, targetMatch.loser_drop_match_id);
+                        await recursiveClear(pLoserId, targetMatch.loser_drop_match_id);
                 }
             };
             // Dọn dẹp người thắng và thua cũ ở các nhánh trong
             if (oldWinnerId)
-                recursiveClear(oldWinnerId, match.next_match_id);
-            const oldLoserId = oldWinnerId === match.player1_id ? match.player2_id : match.player1_id;
+                await recursiveClear(oldWinnerId, match.next_match_id);
             if (oldLoserId && !oldLoserId.startsWith('BYE_'))
-                recursiveClear(oldLoserId, match.loser_drop_match_id);
+                await recursiveClear(oldLoserId, match.loser_drop_match_id);
             // Bơm người thắng và thua mới vào
             const fillSlot = async (targetId: string, playerId: string, specificSlot?: 1 | 2) => {
                 const target = (await getMatchInTournament(tournamentId, targetId));
@@ -260,7 +313,6 @@ export async function editMatchResult(tournamentId: string, matchId: string, new
                     }
                 }
             };
-            const newLoserId = newWinnerId === match.player1_id ? match.player2_id : match.player1_id;
             if (match.next_match_id) {
                 const nextMatch = (await getMatchInTournament(tournamentId, match.next_match_id));
                 if (nextMatch) {
@@ -287,6 +339,12 @@ export async function editMatchResult(tournamentId: string, matchId: string, new
                     }
                 }
             }
+        }
+        // Giữ Elo/thống kê đồng bộ khi đổi người thắng. Đảo kết quả cũ trước,
+        // rồi áp dụng kết quả mới để tránh cộng dồn hai lần cho cùng một trận.
+        if (oldWinnerId && oldWinnerId !== newWinnerId && oldLoserId) {
+            await adjustEloForResult(oldWinnerId, oldLoserId, -1);
+            await adjustEloForResult(newWinnerId, newLoserId, 1);
         }
         // Ensure any stalled BYEs from cleared matches or new changes are resolved safely
         await resolvePendingByes(tournamentId);

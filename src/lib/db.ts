@@ -248,6 +248,19 @@ async function initialize() {
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS rank_to TEXT;
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS break_rule TEXT;
       ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS race_to INTEGER;
+
+      CREATE TABLE IF NOT EXISTS knockout_draw_audits (
+        id TEXT PRIMARY KEY,
+        tournament_id TEXT NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+        actor_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        mode TEXT NOT NULL,
+        seeds JSONB NOT NULL,
+        previous_slots JSONB NOT NULL,
+        slots JSONB NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_knockout_draw_audits_tournament
+        ON knockout_draw_audits(tournament_id, created_at DESC);
     `);
 
     if (process.env.NODE_ENV !== 'production') {

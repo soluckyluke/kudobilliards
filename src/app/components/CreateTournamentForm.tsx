@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { createTournament, type VenueOptions } from '../actions';
 import { ScheduleVenueFields, validateScheduleForm } from './ScheduleVenueFields';
-import { CompetitionFields, validateCompetitionForm } from './CompetitionFields';
+import { CompetitionFields, validateCompetitionForm, type FieldError } from './CompetitionFields';
 import { ImagePlus, Plus, Swords, ShieldAlert, Trophy, Ticket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -18,28 +18,32 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
   const [format, setFormat] = useState<Format | null>(null);
   const [wildcardSlots, setWildcardSlots] = useState<WildCardSlots>(0);
   const [thumbnailName, setThumbnailName] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; table_count?: string; format?: string; thumbnail?: string; schedule?: string; competition?: string }>({});
+  // Lỗi theo từng ô (name, table_count, format, thumbnail, starts_at, ends_at, max_players, game_type, rank, break_rule, race_to)
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
   const tableCountRef = useRef<HTMLInputElement>(null);
 
-  async function action(formData: FormData) {
+  const clearError = (field: string) => setErrors(e => (e[field] ? { ...e, [field]: undefined } : e));
+
+  // Dùng onSubmit + preventDefault (không dùng <form action>): React 19 tự xóa trắng form sau mỗi lần
+  // chạy form action, kể cả khi báo lỗi → người dùng mất hết dữ liệu đã nhập.
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     // --- Client-side validation ---
     const name = (formData.get('name') as string)?.trim();
     const tableCountStr = formData.get('table_count') as string;
     const tableCount = parseInt(tableCountStr);
     const thumbnail = formData.get('thumbnail');
 
-    const newErrors: typeof errors = {};
+    const fieldErrors: FieldError[] = [...validateScheduleForm(formData), ...validateCompetitionForm(formData)];
+    const newErrors: typeof errors = Object.fromEntries(fieldErrors.map(e => [e.field, e.message]));
 
     if (!name) newErrors.name = 'Bạn cần nhập tên giải đấu';
     if (!tableCountStr || isNaN(tableCount) || tableCount < 1)
       newErrors.table_count = 'Bạn cần nhập số bàn dành cho giải đấu';
     if (!format) newErrors.format = 'Bạn cần chọn thể lệ thi đấu';
-    const scheduleError = validateScheduleForm(formData);
-    if (scheduleError) newErrors.schedule = scheduleError;
-    const competitionError = validateCompetitionForm(formData);
-    if (competitionError) newErrors.competition = competitionError;
     if (thumbnail instanceof File && thumbnail.size > 0) {
       if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(thumbnail.type)) {
         newErrors.thumbnail = 'Ảnh chỉ hỗ trợ JPG, PNG, WebP hoặc GIF';
@@ -68,7 +72,7 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
   }
 
   return (
-    <form action={action} suppressHydrationWarning style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form onSubmit={handleSubmit} noValidate suppressHydrationWarning style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {/* Tournament Name */}
       <div className="input-group" style={{ marginBottom: 0 }}>
         <label htmlFor="name" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
@@ -82,7 +86,7 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
           className="input-field"
           placeholder="Nhập tên giải..."
           disabled={isPending}
-          onChange={() => errors.name && setErrors(e => ({ ...e, name: undefined }))}
+          onChange={() => clearError('name')}
           style={errors.name ? { borderColor: '#ef4444' } : {}}
         />
         {errors.name && (
@@ -106,7 +110,7 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
           placeholder="Nhập số bàn (vd: 4, 8)..."
           min="1"
           disabled={isPending}
-          onChange={() => errors.table_count && setErrors(e => ({ ...e, table_count: undefined }))}
+          onChange={() => clearError('table_count')}
           style={errors.table_count ? { borderColor: '#ef4444' } : {}}
         />
         {errors.table_count && (
@@ -120,15 +124,15 @@ export function CreateTournamentForm({ venueOptions }: { venueOptions: VenueOpti
       <ScheduleVenueFields
         options={venueOptions}
         disabled={isPending}
-        error={errors.schedule}
-        onChange={() => errors.schedule && setErrors(e => ({ ...e, schedule: undefined }))}
+        errors={errors}
+        onChange={clearError}
       />
 
       {/* Số cơ thủ tối đa + nội dung thi đấu */}
       <CompetitionFields
         disabled={isPending}
-        error={errors.competition}
-        onChange={() => errors.competition && setErrors(e => ({ ...e, competition: undefined }))}
+        errors={errors}
+        onChange={clearError}
       />
 
       {/* Tournament Thumbnail */}

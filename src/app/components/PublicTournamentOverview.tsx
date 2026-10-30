@@ -50,10 +50,10 @@ export function PublicTournamentOverview({
 
   const totalPlayerPages = Math.max(1, Math.ceil(filteredPlayers.length / PLAYERS_PER_PAGE));
   const safePlayerPage = Math.min(playerPage, totalPlayerPages);
-  const pagedPlayers = useMemo(() => {
-    const start = (safePlayerPage - 1) * PLAYERS_PER_PAGE;
-    return filteredPlayers.slice(start, start + PLAYERS_PER_PAGE);
-  }, [filteredPlayers, safePlayerPage]);
+  // Luôn render đủ danh sách; CSS (globals.css) chỉ ẩn dòng ngoài trang ở màn hình ≥1024px, dưới 1024px hiện tất cả + ẩn thanh phân trang.
+  const pageStart = (safePlayerPage - 1) * PLAYERS_PER_PAGE;
+  const pageEnd = pageStart + PLAYERS_PER_PAGE;
+  const pagedCount = Math.max(0, Math.min(pageEnd, filteredPlayers.length) - pageStart);
 
   const liveMatches = useMemo(() => matches.filter(match => match.status === 'playing'), [matches]);
 
@@ -379,9 +379,9 @@ export function PublicTournamentOverview({
               </tr>
             </thead>
             <tbody>
-              {pagedPlayers.map((player, index) => (
-                <tr key={player.id} style={{ borderBottom: '1px solid rgba(125,211,252,0.25)' }}>
-                  <td className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.38rem 0.45rem', color: '#f8fafc', fontSize: '0.78rem' }}>{(safePlayerPage - 1) * PLAYERS_PER_PAGE + index + 1}</td>
+              {filteredPlayers.map((player, index) => (
+                <tr key={player.id} className={index < pageStart || index >= pageEnd ? 'kudo-pt-offpage' : undefined} style={{ borderBottom: '1px solid rgba(125,211,252,0.25)' }}>
+                  <td className="kudo-pt-stt" style={{ textAlign: 'center', padding: '0.38rem 0.45rem', color: '#f8fafc', fontSize: '0.78rem' }}>{index + 1}</td>
                   <td className="kudo-pt-name" style={{ padding: '0.38rem 0.45rem', color: '#f8fafc', fontWeight: 500, fontSize: '0.84rem' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.42rem', minWidth: 0, maxWidth: '100%' }}>
                       <UserCircle size={18} color="#93c5fd" style={{ flexShrink: 0 }} />
@@ -408,7 +408,7 @@ export function PublicTournamentOverview({
         </div>
 
         {filteredPlayers.length > PLAYERS_PER_PAGE && (
-          <div style={{
+          <div className="kudo-pt-pager" style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -419,7 +419,7 @@ export function PublicTournamentOverview({
             flexWrap: 'wrap',
           }}>
             <span>
-              Trang {safePlayerPage}/{totalPlayerPages} · Hiển thị {pagedPlayers.length}/{filteredPlayers.length}
+              Trang {safePlayerPage}/{totalPlayerPages} · Hiển thị {pagedCount}/{filteredPlayers.length}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <button

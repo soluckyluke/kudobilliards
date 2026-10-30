@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ImagePlus, Settings2 } from 'lucide-react';
 import { updateTournamentInfo, type VenueOptions } from '@/app/actions';
 import { ScheduleVenueFields, validateScheduleForm } from './ScheduleVenueFields';
-import { CompetitionFields, validateCompetitionForm, type CompetitionDefaults } from './CompetitionFields';
+import { CompetitionFields, FieldErrorText, validateCompetitionForm, type CompetitionDefaults, type FieldError } from './CompetitionFields';
 
 /** Nút + cửa sổ "Sửa thông tin giải" (lịch, địa điểm, số cơ thủ tối đa, nội dung thi đấu). */
 export function ScheduleEditor({
@@ -38,20 +38,32 @@ export function ScheduleEditor({
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
   const [selectedFormat, setSelectedFormat] = useState(format);
   const [selectedWildcardSlots, setSelectedWildcardSlots] = useState(wildcardSlots);
 
   const hybrid = selectedFormat === 'double_to_single_top4' || selectedFormat === 'double_to_single_top16';
 
+  const clearError = (field: string) => {
+    setFieldErrors(e => (e[field] ? { ...e, [field]: undefined } : e));
+    if (error) setError(null);
+  };
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const clientError = validateScheduleForm(formData) || (isRegistering ? validateCompetitionForm(formData, Math.max(2, registeredCount)) : null);
-    if (clientError) {
-      setError(clientError);
+    const clientErrors: FieldError[] = [
+      ...(String(formData.get('name') || '').trim() ? [] : [{ field: 'name', message: 'Bạn cần nhập tên giải đấu' }]),
+      ...validateScheduleForm(formData),
+      ...(isRegistering ? validateCompetitionForm(formData, Math.max(2, registeredCount)) : []),
+    ];
+    if (clientErrors.length > 0) {
+      setFieldErrors(Object.fromEntries(clientErrors.map(err => [err.field, err.message])));
+      setError(null);
       return;
     }
     setPending(true);
+    setFieldErrors({});
     setError(null);
     const res = await updateTournamentInfo(tournamentId, formData);
     setPending(false);
@@ -65,7 +77,7 @@ export function ScheduleEditor({
 
   return (
     <>
-      <button type="button" className="btn btn-secondary kudo-tap" onClick={() => { setError(null); setSelectedFormat(format); setSelectedWildcardSlots(wildcardSlots); setOpen(true); }}
+      <button type="button" className="btn btn-secondary kudo-tap" onClick={() => { setError(null); setFieldErrors({}); setSelectedFormat(format); setSelectedWildcardSlots(wildcardSlots); setOpen(true); }}
         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
         <Settings2 size={16} /> Sửa thông tin giải
       </button>
@@ -75,12 +87,13 @@ export function ScheduleEditor({
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '1rem' }}
           onClick={e => { if (e.target === e.currentTarget && !pending) setOpen(false); }}
         >
-          <form onSubmit={handleSubmit} className="glass-panel kudo-modal" style={{ width: '100%', maxWidth: '620px', background: '#2e2e2e' }}>
+          <form onSubmit={handleSubmit} noValidate className="glass-panel kudo-modal" style={{ width: '100%', maxWidth: '620px', background: '#2e2e2e' }}>
             <h3 className="kudo-modal-head" style={{ fontSize: '1.2rem', marginBottom: '1rem', color: '#fff', fontWeight: 600 }}>Sửa thông tin giải</h3>
             <div className="kudo-modal-body" style={{ paddingBottom: '0.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div className="input-group" style={{ marginBottom: 0 }}>
                 <label htmlFor="edit_tournament_name" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Tên giải đấu</label>
-                <input id="edit_tournament_name" name="name" className="input-field" defaultValue={tournamentName} maxLength={200} disabled={pending} required />
+                <input id="edit_tournament_name" name="name" className="input-field" defaultValue={tournamentName} maxLength={200} disabled={pending} onChange={() => clearError('name')} style={fieldErrors.name ? { borderColor: '#ef4444' } : {}} />
+                <FieldErrorText message={fieldErrors.name} />
               </div>
               <div className="input-group" style={{ marginBottom: 0 }}>
                 <label htmlFor="edit_tournament_thumbnail" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Ảnh đại diện <span style={{ color: '#71717a', fontWeight: 400 }}>(không bắt buộc)</span></label>
@@ -91,10 +104,10 @@ export function ScheduleEditor({
                 <input id="edit_tournament_thumbnail" type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp,image/gif" disabled={pending} style={{ display: 'none' }} />
                 <small style={{ color: '#94a3b8' }}>JPG, PNG, WebP hoặc GIF · tối đa 3MB.</small>
               </div>
-              <ScheduleVenueFields options={options} defaults={defaults} disabled={pending} onChange={() => error && setError(null)} />
+              <ScheduleVenueFields options={options} defaults={defaults} disabled={pending} errors={fieldErrors} onChange={clearError} />
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1rem' }}>
                 <h4 style={{ margin: '0 0 0.75rem', color: '#f8fafc', fontSize: '1rem' }}>Số cơ thủ &amp; nội dung thi đấu</h4>
-                <CompetitionFields defaults={competition} disabled={pending} locked={!isRegistering} registeredCount={registeredCount} onChange={() => error && setError(null)} />
+                <CompetitionFields defaults={competition} disabled={pending} locked={!isRegistering} registeredCount={registeredCount} errors={fieldErrors} onChange={clearError} />
               </div>
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1rem' }}>
                 <h4 style={{ margin: '0 0 0.75rem', color: '#f8fafc', fontSize: '1rem' }}>Thể lệ và Wild Card</h4>

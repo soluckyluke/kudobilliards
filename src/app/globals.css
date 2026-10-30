@@ -430,6 +430,9 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 .kudo-player-table .kudo-pt-rank { width: 72px; text-align: center; }
 .kudo-player-table .kudo-pt-name { overflow-wrap: anywhere; word-break: break-word; }
 .kudo-player-table .kudo-pt-profile { display: none !important; }
+/* Danh sách cơ thủ (trang khán giả): ≥1024px phân trang 20/trang; <1024px hiện toàn bộ, ẩn thanh phân trang */
+@media (min-width: 1024px) { .kudo-player-table tr.kudo-pt-offpage { display: none; } }
+@media (max-width: 1023.98px) { .kudo-pt-pager { display: none !important; } }
 
 .kudo-player-search-input {
   width: 100%;

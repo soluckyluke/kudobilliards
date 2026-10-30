@@ -45,7 +45,7 @@ const BREAK = { alternate: 'Phá luân phiên', winner: 'Thắng phá', loser: '
 const FORMAT = { single_elimination: 'Loại trực tiếp - 1 mạng', double_elimination: 'Loại trực tiếp kép - 2 mạng', double_to_single_top4: '2 mạng đến Top 8', double_to_single_top16: '2 mạng đến Top 16' };
 function competitionParts(t) {
   const hasRank = Boolean(t.rank_from || t.rank_to || GAME[t.game_type]);
-  const rank = !hasRank ? null : !t.rank_from && !t.rank_to ? 'Mở rộng' : t.rank_from === t.rank_to ? `Hạng ${t.rank_from}` : `Hạng ${t.rank_from}, ${t.rank_to}`;
+  const rank = !hasRank ? null : !t.rank_from && !t.rank_to ? 'Mở rộng' : t.rank_from === t.rank_to ? `Hạng ${t.rank_from}` : `Hạng ${t.rank_from}–${t.rank_to}`;
   return [GAME[t.game_type], rank, FORMAT[t.format], BREAK[t.break_rule], t.race_to ? `Chạm ${t.race_to}` : null].filter(Boolean);
 }
 

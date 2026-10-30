@@ -37,15 +37,15 @@ const labelOf = (list: readonly { value: string; label: string }[], value?: stri
 export const gameTypeLabel = (value?: string | null) => labelOf(GAME_TYPES, value);
 export const breakRuleLabel = (value?: string | null) => labelOf(BREAK_RULES, value);
 
-/** "Mở rộng" (cả hai trống) · "Hạng H" (trùng) · "Hạng H, I" */
+/** "Mở rộng" (cả hai trống) · "Hạng H" (trùng) · "Hạng A–K" (từ hạng – đến hạng, gạch nối dài) */
 export function rankRangeLabel(from?: string | null, to?: string | null): string {
   if (!from && !to) return 'Mở rộng';
   if (from && to && from === to) return `Hạng ${from}`;
   if (!from || !to) return `Hạng ${from || to}`;
-  return `Hạng ${from}, ${to}`;
+  return `Hạng ${from}–${to}`;
 }
 
-/** "9 Bi • Hạng H, I • Phá luân phiên • Chạm 7" · giải cũ chưa có nội dung → null (ẩn). */
+/** "9 Bi • Hạng H–I • Phá luân phiên • Chạm 7" · giải cũ chưa có nội dung → null (ẩn). */
 export function competitionLabel(t: CompetitionFields): string | null {
   const game = gameTypeLabel(t.game_type);
   if (!game) return null;

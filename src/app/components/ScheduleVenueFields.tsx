@@ -2,31 +2,37 @@
 
 import Link from 'next/link';
 import type { VenueOptions } from '@/app/actions';
+import { FieldErrorText, type FieldError } from './CompetitionFields';
+
+export type ScheduleField = 'starts_at' | 'ends_at';
 
 /** Kiểm tra ở trình duyệt (server kiểm tra lại y hệt). Ô datetime-local cùng định dạng nên so chuỗi là đúng thứ tự. */
-export function validateScheduleForm(formData: FormData): string | null {
+export function validateScheduleForm(formData: FormData): FieldError<ScheduleField>[] {
   const startsAt = String(formData.get('starts_at') || '');
   const endsAt = String(formData.get('ends_at') || '');
-  if (!startsAt || !endsAt) return 'Bạn cần nhập thời gian bắt đầu và thời gian kết thúc (dự kiến)';
-  if (endsAt <= startsAt) return 'Thời gian kết thúc phải sau thời gian bắt đầu';
-  return null;
+  const errors: FieldError<ScheduleField>[] = [];
+  if (!startsAt) errors.push({ field: 'starts_at', message: 'Bạn cần nhập thời gian bắt đầu' });
+  if (!endsAt) errors.push({ field: 'ends_at', message: 'Bạn cần nhập thời gian kết thúc (dự kiến)' });
+  if (startsAt && endsAt && endsAt <= startsAt) errors.push({ field: 'ends_at', message: 'Thời gian kết thúc phải sau thời gian bắt đầu' });
+  return errors;
 }
 
 export function ScheduleVenueFields({
   options,
   defaults,
   disabled,
-  error,
+  errors = {},
   onChange,
 }: {
   options: VenueOptions;
   defaults?: { starts_at?: string; ends_at?: string; venue_id?: string | null };
   disabled?: boolean;
-  error?: string | null;
-  onChange?: () => void;
+  errors?: Partial<Record<ScheduleField, string>>;
+  /** Gọi khi người dùng sửa một ô → form xóa lỗi của đúng ô đó */
+  onChange?: (field: ScheduleField) => void;
 }) {
   const noAddress = !options.mainAddress && options.venues.length === 0;
-  const errorBorder = error ? { borderColor: '#ef4444' } : {};
+  const border = (field: ScheduleField) => (errors[field] ? { borderColor: '#ef4444' } : {});
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '0.75rem' }}>
@@ -34,23 +40,22 @@ export function ScheduleVenueFields({
           <label htmlFor="starts_at" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
             Thời gian bắt đầu
           </label>
-          <input type="datetime-local" id="starts_at" name="starts_at" className="input-field" required disabled={disabled}
-            defaultValue={defaults?.starts_at || ''} onChange={onChange} style={{ width: '100%', minWidth: 0, ...errorBorder }} />
+          <input type="datetime-local" id="starts_at" name="starts_at" className="input-field" disabled={disabled}
+            defaultValue={defaults?.starts_at || ''} onChange={() => onChange?.('starts_at')} style={{ width: '100%', minWidth: 0, ...border('starts_at') }} />
+          <FieldErrorText message={errors.starts_at} />
         </div>
         <div className="input-group" style={{ marginBottom: 0 }}>
           <label htmlFor="ends_at" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
             Thời gian kết thúc (dự kiến)
           </label>
-          <input type="datetime-local" id="ends_at" name="ends_at" className="input-field" required disabled={disabled}
-            defaultValue={defaults?.ends_at || ''} onChange={onChange} style={{ width: '100%', minWidth: 0, ...errorBorder }} />
+          <input type="datetime-local" id="ends_at" name="ends_at" className="input-field" disabled={disabled}
+            defaultValue={defaults?.ends_at || ''} onChange={() => onChange?.('ends_at')} style={{ width: '100%', minWidth: 0, ...border('ends_at') }} />
+          <FieldErrorText message={errors.ends_at} />
         </div>
       </div>
       <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '-0.5rem 0 0' }}>
         Giờ Việt Nam. Kết thúc ước lượng gần đúng là được.
       </p>
-      {error && (
-        <p style={{ color: '#ef4444', fontSize: '0.8rem', margin: '-0.5rem 0 0' }}>⚠ {error}</p>
-      )}
 
       <div className="input-group" style={{ marginBottom: 0 }}>
         <label htmlFor="venue_id" className="input-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>

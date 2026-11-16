@@ -1,68 +1,70 @@
 # 01 · TRẠNG THÁI HIỆN TẠI (handoff) – KudoBilliards / BiCup
 
-> Cập nhật: 2026-10-16 16:22 (sau deploy FEAT-2 + UI-COMPACT) · BẢN GỐC (Claude Code + Cowork cùng đọc/ghi). Ghi đè khi kết thúc phiên.
-> **Đọc kèm `docs/project/04_NGHIEP-VU.md` trước mọi việc** (CLAUDE.md mục 0).
+> Kết thúc phiên: **30/10/2026, 16:45, giờ Việt Nam**. Đọc file này, 04_NGHIEP-VU.md và 03_NHAT-KY-QUYET-DINH.md trước khi làm tiếp.
+> **ONLINE LÀ BẢN CHUẨN về code và dữ liệu. LOCAL CHỈ LÀ BẢN NHÁP TEST.** Không tự đưa database local lên production.
 
-## 1. Tóm tắt 30 giây
-- Sản phẩm: web app tổ chức giải billiards cho CLB/BTC, hướng SaaS. Online: https://bicup.kudo.net.vn – có người dùng thật.
-- **Online đang chạy:** nguồn local `ad8f1db`, deploy `20261016T091622Z`. PM2 `bicup` online, restart 7.
-- **Local = online về mã ứng dụng:** FEAT-2 (6a84c08) + UI-COMPACT (d01af31) + business-check đã deploy. Fingerprint 95/95 file khớp; file local thứ 96 là `src/.DS_Store` bị loại đúng chủ đích.
-- Việc kế tiếp: anh An kiểm tra FEAT-2 trên online; sau đó ưu tiên vá Next.js và khóa thao tác cơ thủ theo trạng thái giải.
+## 1. Tóm Tắt 30 Giây
+- Production https://bicup.kudo.net.vn chạy bản deploy **20261030T093451Z** (hoán đổi 16:37 ngày 30/10) = commit local `601a3f6`. BUILD_ID `jSBxXcUiWIVBUA1VfKIU5`. PM2 bicup online.
+- Đã lên online 30/10 (**FORM-UX**): form tạo/sửa giải báo lỗi đúng ô, báo mọi lỗi cùng lúc, **không còn xóa trắng dữ liệu khi lỗi**; chú thích "A là hạng cao nhất, K là hạng thấp nhất"; hiển thị **"Hạng A–K"** (trùng hạng "Hạng H"); trang khán giả <1024px hiện toàn bộ cơ thủ, ≥1024px phân trang 20/trang.
+- [Đã kiểm chứng sau deploy] business-check VPS **102/102 PASS**, dữ liệu không đổi, giải đang ghi danh "Lần 44" 19→19 cơ thủ, gián đoạn đo được ≈1,4 giây.
+- Git local: `94e5466` (baseline = online 20/10, đã kiểm chứng khớp 100% sha256) → `601a3f6` (thay đổi 30/10). **Chưa push.**
+- Đang có **giải thật ghi danh** (86dfef48 "Cộng đồng hạng H-I Xuân Phương – Lần 44"). Không sửa luồng ghi danh cho tới khi hết ghi danh.
 
-## 2. Bản đồ hệ thống
-| Mục | Giá trị |
+## 2. Bản Đồ Hệ Thống
+| Mục | Giá trị / trạng thái kiểm chứng |
 |---|---|
-| Code local | /Users/soluckyluke/Appsbox/Antigravityprojects/kudobilliards (git main, không push) |
-| Khóa SSH Claude | /Users/soluckyluke/Appsbox/claude-ssh/kudo_bicup_ed25519 (+ known_hosts) |
-| VPS | 103.237.144.234 · AlmaLinux 9.7 · ổ XFS có reflink (bản sao node_modules dùng chung khối – du báo to hơn thực tế) |
-| App online | /home/kudo/apps/bicup · PM2 `bicup` · cổng 3005 · Node 24.15.0 |
-| Bản cũ để rollback | prev-20261016T091622Z (bản ngay trước deploy) · prev-20261016T035634Z · prev-20261016T031044Z · prev-20261015T175833Z – 4 bản; chờ anh duyệt xóa bản cũ nhất |
-| DB production | PostgreSQL 13.23, db kudobilliards, user kudo_app (chủ 9 bảng + quyền CREATE schema public – Cowork kiểm 16/10) |
-| DB local | PostgreSQL 16, cổng 5436, db kudobilliards_local (9 giải), đã có cột FEAT-1 + FEAT-2. Superuser `kudo_local` chỉ qua socket `-h /tmp` |
-| Server dev của anh An | `next dev` cổng 3005 trên Mac – đang phản hồi HTTP 200; sao chép DB phải dùng pg_dump (không dùng TEMPLATE) |
-| Backup production | scripts/backup-kudo-project.sh → /home/kudo/backups/bicup/<tên>; mới nhất pre-deploy-20261016T091622Z, checksum OK |
-| Backup về Mac | `bash scripts/backup-to-mac.sh` → KudoBilliards_Backups/{vps,local}/<UTC> |
-| Kiểm tra nghiệp vụ | `node scripts/business-check.js <URL>` (chỉ đọc). Kết quả production lưu /home/kudo/backups/bicup/business-check/ |
-| Báo cáo | AUDIT-2026-10-15.md · RESPONSIVE-2026-10-15.md · 04_NGHIEP-VU.md · ảnh/số đo trong output/ (git bỏ qua) |
+| Code local | /Users/soluckyluke/Appsbox/Antigravityprojects/kudobilliards (HEAD `601a3f6`) |
+| Online | /home/kudo/apps/bicup, user kudo, PM2 bicup, cổng 3005, Node 24.15.0 |
+| VPS / SSH | 103.237.144.234:22, user kudo, khóa /Users/soluckyluke/Appsbox/claude-ssh/kudo_bicup_ed25519; known_hosts cùng thư mục. Không dùng root. Lưu ý: chạy ssh trong `bash <<'EOF'` + `ssh -n` (zsh không tách biến $SSHO; ssh nuốt stdin heredoc) |
+| Database online | PostgreSQL 13.23, database kudobilliards |
+| Database local | PostgreSQL 16, 127.0.0.1:5436/kudobilliards_local; đọc/ghi nhanh: `psql -h /tmp -p 5436 -U kudo_local -d kudobilliards_local` |
+| Local web | http://localhost:3005; xem bằng điện thoại cùng wifi: http://192.168.1.16:3005 (cần dòng allowedDevOrigins – xem mục 5) |
+| Rollback online | prev-20261030T093451Z (bản ngay trước deploy 30/10). Lệnh: `cd /home/kudo/apps; mv bicup releases/failed-20261030T093451Z && mv prev-20261030T093451Z bicup && pm2 restart bicup --update-env && pm2 save` |
+| Bản rollback khác còn giữ | prev-20261017T090402Z, bicup-prev-inline-draw-20261019T1626, bicup-prev-stage2-20261019T1540 |
+| Backup online | /home/kudo/backups/bicup/pre-deploy-20261030T093451Z (database.dump, project.tar.gz, runtime.tar.gz, checksum OK) + 22 bản cũ |
+| Backup local | /Users/soluckyluke/Appsbox/Antigravityprojects/KudoBilliards_Backups/local/20261030T090203Z/ (source.tar.gz 17 MB + git-history.bundle, trước khi commit) |
+| Mốc business-check | /home/kudo/backups/bicup/business-check/20261030T093451Z-{truoc,sau}.json (100/102 → 102/102) |
 
-## 3. Số liệu production (16/10/2026 16:18, database-status – [Đã đo])
-users 4 · tournaments 8 · player_profiles 314 · players 188 · tables 76 · wildcard_groups 4 · matches 399 · match_audits 6 · vip_requests 0.
-Giảm 10 → 8 giải sáng 16/10 là **do anh An xóa 2 giải demo** (04_NGHIEP-VU mục 7.0) – không phải sự cố.
+## 3. Số Liệu Production (đo lại khi đóng phiên)
+[Đã đo] **16:43:32 ngày 30/10/2026**: users 4 · tournaments 9 (8 đã kết thúc, 1 Đang ghi danh) · player_profiles 359 · players 231 (gồm BYE; 223 cơ thủ thật lúc 16:39) · tables 86 · wildcard_groups 4 · matches 518 · match_audits 8 · vip_requests 0.
+- Giải đang ghi danh: 86dfef48 "Lần 44", 19/32 cơ thủ, 9 Bi · Hạng H–I · 2 mạng đến Top 8 · Thắng phá · Chạm 7 (đo 16:39).
+- Quota user kudo: **4.069 MB / soft 5.120 MB / hard 5.632 MB**.
 
-## 4. Đã xong (15–16/10/2026)
-- **UI-COMPACT** (d01af31, ONLINE 16/10): giao diện điện thoại gọn (chỉ < 640px). [Đã đo] vùng nội dung ở 375px 63–89% → 91,5–96,8% (danh sách cơ thủ 83% – phía phải là ô hạt giống/nút xóa); mốc "Thời gian diễn ra" 682→581px, hàng cơ thủ đầu 1515→1264px, dashboard 477→408px, trận đầu 1422→1201px; 0/120 lượt đo UI-1 xấu đi. Playwright online 390×844: không vỡ bố cục, console 0 lỗi/0 cảnh báo.
-- **FEAT-2** (6a84c08, ONLINE 16/10): thứ trong lịch (T3 / Thứ Ba, đúng giờ VN), "Đơn vị tổ chức", số cơ thủ tối đa (chặn vượt khi thêm tay/nhập danh sách), nội dung thi đấu (môn · phân hạng · luật phá · chạm), nút "Sửa thông tin giải" (nội dung khóa khi đã bắt đầu). Migration +6 cột đã chạy. Deploy `20261016T091622Z`: build VPS đạt; dữ liệu không giảm; business-check 68/69 → 92/93, không mục PASS→FAIL (1 FAIL là phép dò nhãn cũ, trang thực tế hiển thị đúng).
-- **Quy trình chống sai** (5d370ed; quyết định #12): 04_NGHIEP-VU.md (6 quyết định đã chốt 16/10 – e97ee7b), CLAUDE.md mục 0, scripts/business-check.js (chỉ đọc; trên bản lỗi cũ bắt được 5 mục FAIL), skill kudo-deploy có bảng "NGƯỜI DÙNG SẼ THẤY GÌ KHÁC" + business-check Bước 0/6.
-- **HOTFIX-GHIDANH** (56d9de2, deploy 20261016T035634Z – ONLINE): trang chủ hiện lại giải "Đang ghi danh"; nhãn trạng thái tiếng Việt thống nhất; trang CLB 3 ô đếm. A26 trong AUDIT là phân loại sai.
-- Online từ trước: **FEAT-1** (924fd48 – lịch + địa điểm, nhiều cơ sở) · **UI-HOTFIX** (05ad52f – cột Hạng trên điện thoại) · **UI-1** (ac62b3c) · **FIX-1** (a1bc693 – ẩn SĐT trang công khai).
-- Dọn VPS: đã xóa 2 thư mục prev cũ (anh duyệt).
+## 4. Đã Xong
+- **FORM-UX (online 30/10):** 8 file – CompetitionFields.tsx, CreateTournamentForm.tsx, ScheduleVenueFields.tsx, ScheduleEditor.tsx, PublicTournamentOverview.tsx, globals.css, tournament-meta.ts, scripts/business-check.js. Không đổi database, actions.ts, PlayerManager.
+  - Local Playwright: T1–T5 đạt (hạng K→H chỉ 2 ô đỏ, giữ 10/10 ô dữ liệu; 3 ô trống đỏ cùng lúc; tạo giải hiện "Hạng A–K"; form sửa giải báo lỗi đúng ô và lưu được). Danh sách cơ thủ: 375/768/1023px hiện 39/39, 1024/1440px 20/trang, từ trang 2 thu về 375px hiện đủ, tìm kiếm đúng cả 2 chế độ.
+  - Production: trang khán giả 375px hiện đủ, 1440px phân trang; bản build có đúng chuỗi code mới. **Form tạo giải chưa test trên production** (cần tài khoản CLB).
+- **Deploy an toàn:** baseline `94e5466` khớp 100% 101 file code online (sha256); bản deploy = chép online + ghi đè đúng 8 file; giữ nguyên scripts thử nghiệm/ecosystem/docs online.
+- **Dọn quota:** VPS đã hết grace, ghi file bị chặn (`Disk quota exceeded`); anh An duyệt xóa 3 bản rollback 16–17/10 → 5.344 MB xuống 3.312 MB, ghi lại được.
+- **Git:** 2 commit local chia lớp (baseline online / thay đổi 30/10). Không commit docs, CLAUDE.md, ecosystem.config.cjs, 2 script thử nghiệm, next.config.ts dev.
 
-## 5. Đang dở dang
-- Giải cũ chưa có nội dung FEAT-2: chủ giải cần mở "Sửa thông tin giải" và điền số tối đa, môn, phân hạng, luật phá.
-- P0: Next.js 16.3.3 đang bị `npm audit` đánh dấu critical; cần nâng bản vá và chạy hồi quy trước deploy tiếp.
-- Toàn bộ lint chưa sạch: 78 lỗi, 8 cảnh báo; build/TypeScript vẫn đạt.
+## 5. Đang Dở / Điểm Dừng
+- Không có thao tác deploy/sửa code dở dang.
+- **Local ≠ online ở 1 chỗ:** next.config.ts có dòng `allowedDevOrigins: ['192.168.1.16']` (chỉ để xem dev server bằng điện thoại; chưa commit; **KHÔNG đưa lên online**, gỡ trước deploy). Ngoài ra code local (HEAD) = online.
+- Docs 01–04 + CLAUDE.md sửa local, chưa commit.
+- Dev server local (cổng 3005) và PostgreSQL local có thể vẫn đang chạy từ phiên này.
+- Dữ liệu test chỉ ở database local: tài khoản `uxtest…@local.test` (CLB Test UX), giải "Test UX T4", "Test UX V2-T5", "Giai cu T6" (3 cơ thủ, các trường FEAT-2 = NULL).
 
-## 6. Việc tiếp theo (theo thứ tự)
-1. Anh An kiểm tra FEAT-2 + UI-COMPACT trên online và điền nội dung cho giải 515c58c3 (Đang ghi danh).
-2. **P0 bảo mật:** nâng Next.js khỏi 16.3.3; đổi mật khẩu admin; HSTS; đăng ký lại webhook Telegram.
-3. Khóa server action thêm/xóa/đổi tên cơ thủ theo trạng thái giải, không chỉ dựa vào giao diện.
-4. **SAAS-1** (đã chốt 16/10): CLB tự xóa giải Đang ghi danh (có xác nhận) · Free tổng 5 giải trọn đời (giải ghi danh bị xóa không tính) · VIP 30 ngày + nhắc trước 3 ngày · anna tính 30 ngày từ ngày deploy SAAS-1.
-5. **UI-2**: tab Top cơ thủ tràn ngang 295px + bảng "Bảng xếp hạng chung cuộc" minWidth 620px (PublicTournamentOverview) · trang CLB tràn 7px (R07) · màn 320px (R08).
-6. **FIX-2** sửa kết quả trận: A06 A03 A09 A02 A08 A10.
+## 6. Việc Tiếp Theo
+1. **FORM-UX-PROD:** anh An đăng nhập production, mở form tạo giải, chọn hạng K→H, bấm Tạo → đúng là chỉ 2 ô hạng đỏ, dữ liệu giữ nguyên (không cần tạo giải thật).
+2. **PLAYER-FORM (sau khi giải Lần 44 hết ghi danh):** form "Thêm cơ thủ" (PlayerManager.tsx:114) cũng tự xóa dữ liệu khi server báo lỗi – sửa giống FORM-UX. Mức ảnh hưởng: trung bình–cao.
+3. **OLD-DRAFT-EDIT:** giải "Đang ghi danh" tạo trước 16/10 (thiếu số cơ thủ/nội dung/lịch) không lưu được nếu chỉ đổi tên – có từ 16/10. Anh An chọn: giữ (BTC điền bổ sung) hay nới server.
+4. **QUOTA:** lên lịch dọn định kỳ (22 backup ~1,4 GB, 4 bản rollback); mỗi deploy thêm ≈770 MB.
+5. Backlog cũ: SAAS-1, UI-2/UI-3, FIX-2, P0-2/P0-3/P0-6 (xem 02).
 
-## 7. Rủi ro đã biết
-- 🔴 Mật khẩu super admin production vẫn admin123 (đang hoãn – #8).
-- Next.js 16.3.3 có lỗ hổng critical/high theo `npm audit` ngày 16/10/2026 (A05).
-- VIP chưa có hết hạn (A04); Free hiện code = 3 giải – cả hai sửa ở SAAS-1.
-- Giải "Đang ghi danh" cũ, khi bấm "Sửa thông tin giải" (sau khi FEAT-2 lên), bắt buộc điền nội dung thi đấu.
-- scripts/test-postgres.js không chạy được vì DB local lệch snapshot (A17).
-- CSP còn unsafe-inline/unsafe-eval; rate limit đăng nhập in-memory (A11).
-- Không chạy Claude Code và Cowork cùng sửa code một lúc. Deploy: Bước 5 đúng 1 lần, không chạy nền.
+## 7. Rủi Ro / Giới Hạn
+- **Quota:** từ khi hết grace (trước 30/10) tới 16:3x 30/10, mọi ghi file của user kudo bị chặn → có thể đã lỗi tải ảnh giải, log PM2 [Giả định, chưa kiểm tra log ứng dụng]. Hiện 4.069 MB, còn ~1 GB tới soft limit (≈1 lần deploy).
+- business-check.js: kiểm tra nhãn trang chủ dùng `indexOf(tên giải)` → báo FAIL nhầm khi tên giải này là tiền tố tên giải khác (gặp trên local). 4 lỗi lint `require()` có sẵn.
+- Log PM2 có lỗi "Server Reference ID … Received x" từ 25/10 (yêu cầu server action rác từ ngoài) – có trước deploy, chưa điều tra.
+- **Bảo mật:** cảnh báo audit 15–16/10 (mật khẩu mặc định, dependency, CSP, rate limit, HSTS) chưa tái kiểm tra.
+- GitHub: main local đi trước origin 32 commit, chưa push.
+- Giữ .env*, backup/, data/, .local/ ngoài Git; thư mục backup/ bị chặn đọc theo .claude/settings.json.
 
-## 8. Cần anh quyết
-- Mật khẩu admin vẫn admin123 (đang hoãn) – khi nào đổi?
-- Có xóa bản cũ nhất `prev-20261015T175833Z` để giữ đúng 3 bản rollback không?
+## 8. Cần Chủ Dự Án Quyết
+- OLD-DRAFT-EDIT: giữ nguyên hay nới server cho giải cũ thiếu trường (mục 6.3).
+- Có commit docs 01–04 (+ CLAUDE.md) vào Git local không. Gợi ý: `docs(handoff): ket thuc phien 30-10 – deploy FORM-UX`. Có push GitHub không.
+- Có dọn thêm backup/rollback cũ trên VPS và xóa dữ liệu test local không.
 
-## 9. Tín hiệu hướng mới
-- KiotViet_Khao-sat/: 93 ảnh khảo sát → module "Tính tiền giờ bàn / quản lý quán".
-- "Claude outputs/": 6 skill quy trình cho dự án KUDO quản lý quán – chưa tồn tại.
+## 9. Tín Hiệu Hướng Mới
+- Anh An quan tâm trải nghiệm trên điện thoại/iPad thật (xem qua wifi nhà) → ưu tiên UI-2 (trang khán giả điện thoại) sau khi giải hiện tại xong.
+- Khảo sát tính tiền giờ bàn / KiotViet vẫn chưa triển khai.

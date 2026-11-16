@@ -6,6 +6,8 @@
 
 ## 1. Trạng thái giải (`tournaments.status`)
 
+Ghi chú bàn giao 20/10/2026: online là nguồn chuẩn, local chỉ test. Các số dòng cũ bên dưới là tham chiếu lịch sử; tra lại tên hàm trước khi sửa.
+
 | Giá trị trong DB | Tên hiển thị | Nghĩa nghiệp vụ | Bằng chứng |
 |---|---|---|---|
 | `draft` | **Đang ghi danh** | Giải **ĐÃ CÔNG KHAI**, đang nhận cơ thủ, chưa xếp nhánh. Khán giả xem được. **KHÔNG phải giải nháp ẩn.** | tạo giải luôn ghi `'draft'`: src/app/actions.ts:318 · nhãn: src/lib/tournament-status.ts:3-6 |
@@ -13,7 +15,8 @@
 | `completed` | **Đã kết thúc** | Chung kết có người thắng (tự động), hoặc chủ giải bấm "Kết thúc giải" | tự động: src/app/actions-match.ts:161 · nút tay: src/app/tournament/[id]/page.tsx:51-52, src/app/actions.ts:1601 |
 
 - Chuyển trạng thái chỉ đi một chiều: draft → active → completed. Khi đã `active` thì không còn thêm/xóa cơ thủ từ giao diện (trang quản lý chỉ hiện form cơ thủ khi `draft`: src/app/tournament/[id]/page.tsx:76-77).
-- Hạt giống chỉ sửa được khi `draft`: src/app/actions.ts:591.
+- Hạt giống ban đầu chỉ sửa khi `draft`. **Chặng 2 có bộ hạt giống độc lập** trong Danh sách cơ thủ → Hạt giống chặng 2, trước khi chặng này có dữ liệu thi đấu; không ghi đè seed ban đầu. Tối đa 8 hạt giống cho Top 16, 4 cho Top 8; số liên tục từ 1, không trùng cơ thủ/số. Lưu hạt giống không tự đổi vị trí; nút Xáo trộn mới áp dụng vị trí bảo vệ hạt giống (src/app/actions-knockout.ts, src/lib/knockout-draw.ts).
+- **Đổi thể lệ giải ban đầu:** source online hiện cho đổi khi `draft`, hoặc đã có sơ đồ `active` nhưng chưa có trận `playing` và chưa có người thắng ở trận không phải BYE. Nếu đổi thể lệ/suất Wild Card trong trường hợp sau, xóa sơ đồ cũ và tạo lại; kết quả BYE tự động không coi là đã thi đấu. Đây khác với sắp lại riêng chặng 2 sau vòng loại. Các trường nội dung/số cơ thủ vẫn có khóa riêng khi đã có sơ đồ (updateTournamentInfo trong src/app/actions.ts).
 - **Nơi hiển thị trạng thái** (đều dùng 3 nhãn tiếng Việt ở trên):
   - Trang chủ: nhãn trên ảnh thẻ giải (src/app/page.tsx – hàm dùng chung)
   - Trang khán giả: nút góc phải + mục "Trạng thái" (src/app/components/PublicTournamentOverview.tsx:182-186)
@@ -74,11 +77,19 @@
   - Mỗi đợt 2–8 người (src/app/actions.ts:1363-1366).
 - **Cơ sở CLB** (FEAT-1): `users.club_address` = **cơ sở chính**; bảng `club_venues` = các cơ sở khác. Giải có `venue_id` NULL = tổ chức tại cơ sở chính. Địa chỉ hiển thị luôn lấy giá trị hiện tại (JOIN), không chép vào bảng giải (src/lib/public-tournament.ts:8-9). Không xóa được cơ sở đang có giải (src/app/actions.ts:431-443).
 - **Lịch giải:** `starts_at`/`ends_at` bắt buộc khi tạo giải mới, ô nhập hiểu là **giờ Việt Nam** (src/lib/datetime.ts – parseVnLocalInput). Giải cũ chưa có lịch hiện "Chưa cập nhật lịch".
-- **Nội dung thi đấu:** BTC chọn khi tạo/sửa giải đang ghi danh: 9 Bi, 10 Bi, 8 Ball, Carom 3 Băng, Carom Libre hoặc Snooker. Trang khán giả ghép thành một thông tin dễ đọc, ví dụ **“9 Bi · Hạng H, I · 2 mạng đến Top 8”**; luật phá và số ván chạm hiển thị ở dòng phụ. Giải cũ thiếu một trường vẫn hiển thị các phần dữ liệu còn có, không làm mất thông tin thể lệ.
+- **Nội dung thi đấu:** BTC chọn khi tạo/sửa giải đang ghi danh: 9 Bi, 10 Bi, 8 Ball, Carom 3 Băng, Carom Libre hoặc Snooker. Trang khán giả ghép thành một thông tin dễ đọc, ví dụ **“9 Bi · Hạng H–I · 2 mạng đến Top 8”** (từ 30/10: khoảng hạng ghi “Hạng A–K” bằng gạch nối dài, trùng hạng ghi “Hạng H”; A là hạng cao nhất, K thấp nhất); luật phá và số ván chạm hiển thị ở dòng phụ. Giải cũ thiếu một trường vẫn hiển thị các phần dữ liệu còn có, không làm mất thông tin thể lệ.
 - Ghi chú: form tạo giải không còn nút `double_elimination` thuần (src/app/components/CreateTournamentForm.tsx:263-268); chữ "Loại trực tiếp kép" đang dùng ở form (Top 8) và trang khán giả (2 mạng thuần).
 - ✅ **Đã chốt 16/10:** tên và thể lệ **giữ như hiện tại**.
 
 ## 6. Trang → hiển thị gì → cho ai
+
+### Bổ Sung Chặng 2 (Online 19/10)
+- Hai thể thức hybrid Top 8/16: khi đủ người vào knockout, mặc định giữ sơ đồ. Nút Xáo trộn áp dụng ngay, không có popup chọn chế độ; kéo thả trực tiếp đổi đúng hai cơ thủ ở vòng đầu, cùng trận hoặc khác trận.
+- Xáo trộn bảo vệ bộ hạt giống riêng. Kéo thả thủ công có thể cố ý ghép hai hạt giống; hiển thị cảnh báo không chặn, không mở popup xác nhận.
+- Chỉ chủ giải/super admin; server khóa transaction và đối chiếu trạng thái. Chỉ cập nhật player1_id/player2_id của round=1, phase=knockout; giữ kết quả, ID/liên kết chặng 1.
+- Khóa nếu chặng 2 có trận không còn waiting, được gán bàn, có thời gian bắt đầu/kết thúc, điểm/kết quả hoặc có cơ thủ vào vòng sau. Giải kết thúc cũng không được sắp lại.
+- knockout_draw_audits lưu người thao tác, seed, vị trí trước/sau cho quản trị; không cung cấp audit hay bộ seed riêng này ra trang khán giả.
+- Bằng chứng: src/app/actions-knockout.ts, src/lib/knockout-draw.ts, BracketView.tsx, KnockoutSeedFields.tsx; kiểm thử trong docs/STAGE2_DRAW_2026-10-19.md.
 
 | Trang | Ai vào được | Hiển thị | Bằng chứng |
 |---|---|---|---|
@@ -101,5 +112,11 @@
 4. VIP 299.000đ/tháng, hết hạn sau 30 ngày, nhắc gia hạn trước 3 ngày; anna tính 30 ngày từ ngày deploy SAAS-1. **[Chưa làm – SAAS-1]**
 5. Bảng Elo top 50 giữ công khai.
 6. Tên và thể lệ giữ như hiện tại.
+
+## 8. Nguồn Chuẩn Và Môi Trường Test – Chốt 20/10
+- Online là bản chuẩn cả code/data; local chỉ là bản nháp test, không có quyền tự ghi đè production.
+- Đồng bộ một chiều online → local, backup local trước khi thay. Không copy secrets hoặc kết nối database production sang cấu hình chạy local.
+- Local là snapshot có thời điểm; sau đồng bộ hai môi trường có thể khác do vận hành độc lập. Không hứa khớp realtime.
+- Phát triển/deploy phải kiểm tra lại online và được duyệt; không đẩy database test lên VPS, không khôi phục thử nghiệm cũ chỉ vì còn trong backup.
 
 Hiện không còn mục "CẦN ANH AN XÁC NHẬN" nào.

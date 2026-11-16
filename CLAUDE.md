@@ -5,7 +5,7 @@
 Web app SaaS tổ chức giải billiards cho CLB/BTC (Free 3 giải / VIP 299.000đ/tháng).
 Production: https://bicup.kudo.net.vn – có người dùng thật. Chủ dự án: Mr.An (không chuyên kỹ thuật).
 Trạng thái, lộ trình, quyết định (BẢN GỐC, đọc đầu mỗi phiên): `docs/project/01_TRANG-THAI.md` → `02_LO-TRINH-SAAS.md` → `03_NHAT-KY-QUYET-DINH.md`.
-Quy trình: skill `kudo-bat-dau-phien` · `kudo-deploy` · `kudo-ket-thuc-phien` (trong `.claude/skills/`).
+Quy trình: skill `kudo-bat-dau-phien` · `kudo-deploy` · `kudo-ket-thuc-phien` (trong `.claude/skills/`); cách code theo mục 0b (Superpowers).
 Giao tiếp: tiếng Việt, câu ngắn, ít thuật ngữ, kết luận trước, số liệu thật; thay đổi lớn/chạm production phải trình phương án + chờ anh An duyệt.
 
 ## 0. Quy tắc chống sai (BẮT BUỘC – xem quyết định #12 trong 03)
@@ -13,6 +13,27 @@ Giao tiếp: tiếng Việt, câu ngắn, ít thuật ngữ, kết luận trư�
 2. **Đề xuất nào làm ẨN / XÓA / ĐỔI thứ người dùng đang thấy** → tách thành mục riêng và hỏi anh An; KHÔNG gộp vào "sửa lỗi"/"bảo mật"/"dọn dẹp".
 3. **Nhãn bằng chứng trong mọi báo cáo:** số liệu gắn **[Đã đo]** hoặc **[Ước tính]**; kết luận gắn **[Đã kiểm chứng]** hoặc **[Giả định]**.
 4. Trước khi báo xong việc chạm giao diện/dữ liệu công khai: chạy `node scripts/business-check.js <URL>` (chỉ đọc).
+5. **Đã chốt 20/10/2026: online là nguồn chuẩn duy nhất về code và dữ liệu; local chỉ là bản nháp test.** Đồng bộ mặc định online → local, backup local trước khi thay. Không tự ghi database local lên online, không khôi phục bản nháp cũ vào source chuẩn. Khi phát triển tiếp phải kiểm tra chênh lệch online và xin duyệt trước deploy.
+6. Snapshot local không phải dữ liệu live. Luôn ghi thời điểm kiểm chứng; `.env.local`/`.env.development.local` giữ kết nối local và tắt Telegram thật khi test. Đóng phiên chỉ cập nhật tài liệu local, không tự deploy tài liệu hoặc restart VPS.
+
+## 0b. Cách làm việc – Superpowers (chốt 16/11/2026, quyết định #20)
+Chọn chuỗi skill theo cỡ việc. Việc nhỏ KHÔNG chạy đủ bộ.
+| Cỡ việc | Chuỗi skill |
+|---|---|
+| Nhỏ: sửa lỗi, ≤3 file, không đổi nghiệp vụ/schema | `superpowers:systematic-debugging` → sửa → `superpowers:verification-before-completion` |
+| Vừa: đổi logic server, thêm màn hình | `superpowers:brainstorming` (chốt trong chat) → `superpowers:test-driven-development` → verification → `/code-review` |
+| Lớn: đổi nghiệp vụ, schema, tiền, quyền (vd SAAS-1) | brainstorming → `superpowers:writing-plans` → `superpowers:executing-plans` → `superpowers:requesting-code-review` + `security-review` |
+| Chạm VPS | `anthropic-skills:vps-safety-rules`; deploy chỉ qua `kudo-deploy` |
+| Giao diện | `ui-ux-pro-max`; giữ phong cách hiện có, không làm lại trang khi chưa được duyệt |
+
+Điều chỉnh riêng của dự án (ưu tiên hơn mặc định của skill):
+- Hỏi và báo cáo bằng tiếng Việt; mỗi câu hỏi kèm phương án em đề xuất.
+- KHÔNG tạo worktree (database local + `.env.local` gắn thư mục chính). KHÔNG tự commit: gom lại, xin duyệt.
+- Bản thiết kế/kế hoạch chỉ viết cho việc Lớn: `docs/superpowers/specs|plans/`, tiếng Việt, ngắn. Thư mục này không deploy lên VPS.
+- Tiết kiệm: không dùng `subagent-driven-development` / `dispatching-parallel-agents` trừ khi anh An yêu cầu.
+- Test trước (TDD) bắt buộc cho logic thuần và server action (nhánh đấu, giới hạn gói, hạn VIP). Giao diện: kiểm bằng Playwright + business-check.
+- "Xong" = có kết quả lệnh chạy thật trong phiên (build, check-postgres-awaits, test, business-check) kèm nhãn bằng chứng mục 0.3.
+- Không deploy/restart khi có trận đang đánh: `ssh … 'cd /home/kudo/apps/bicup && node -' < .claude/skills/kudo-deploy/live-check.js` phải ra `TRAN_DANG_DANH=0` (hoặc anh An duyệt riêng).
 
 ## 1. Tiết kiệm tài nguyên – KHÔNG quét các thư mục này
 Thư mục 2,7 GB nhưng code chỉ ~600 KB. Bỏ qua: `node_modules/` `.next/` `.local/` (PostgreSQL local)
@@ -22,8 +43,9 @@ Code thật nằm ở: `src/` `scripts/` `public/` + file cấu hình gốc. Kh�
 ## 2. Bản đồ code
 | File | Vai trò |
 |---|---|
-| src/app/actions.ts (~1.460 dòng) | Giải, cơ thủ, seed, sinh nhánh, Wild Card, kết quả – PHỨC TẠP NHẤT |
+| src/app/actions.ts | Giải, cơ thủ, seed, sinh nhánh, Wild Card, kết quả – PHỨC TẠP NHẤT |
 | src/app/actions-match.ts | Bắt đầu trận, nhập điểm, sửa kết quả + audit, đẩy nhánh, Elo |
+| src/app/actions-knockout.ts, src/lib/knockout-draw.ts | Sắp cặp chặng 2, hạt giống riêng, khóa an toàn, kiểm tra phiên bản và audit |
 | src/lib/db.ts | Adapter PostgreSQL (API db.prepare().get/all/run, async) + tạo schema/index |
 | src/lib/auth.ts, session.ts | Đăng nhập, JWT cookie `kudo_auth`, rate limit in-memory |
 | src/proxy.ts | Chặn route (Next 16 dùng proxy.ts thay middleware.ts – không tạo middleware.ts) |
@@ -32,7 +54,7 @@ Code thật nằm ở: `src/` `scripts/` `public/` + file cấu hình gốc. Kh�
 | src/app/page.tsx | Landing marketing |
 | src/app/api/* | VIP request, Telegram webhook, setup/test webhook |
 | next.config.ts | Security headers + CSP |
-9 bảng: users, tournaments, player_profiles, players, tables, wildcard_groups, matches, match_audits, vip_requests.
+11 bảng tại snapshot 20/10/2026: users, tournaments, player_profiles, players, tables, wildcard_groups, matches, match_audits, vip_requests, club_venues, knockout_draw_audits.
 Thể lệ: single, double, hybrid Top 8 (tên nội bộ cũ `double_to_single_top4`), hybrid Top 16.
 
 ## 3. Quy tắc code
@@ -66,6 +88,7 @@ Thể lệ: single, double, hybrid Top 8 (tên nội bộ cũ `double_to_single_
 
 ## 6. Git
 - Không chạy Claude Code và Cowork cùng sửa code một lúc.
-- Commit cuối 10/06/2026; nhiều thay đổi chưa commit – không revert/xóa file khi chưa hỏi.
+- Đóng phiên 30/10/2026: HEAD `601a3f6` (= code online deploy 30/10, trên nền baseline `94e5466` = online 20/10); chưa push. Docs + next.config.ts (dòng allowedDevOrigins chỉ cho dev) chưa commit. Không revert/xóa để làm sạch Git; xem 01_TRANG-THAI.md.
+- SSH từ Claude Code (shell zsh): chạy trong `bash <<'EOF' … EOF` và thêm `ssh -n` khi không gửi stdin (zsh không tách biến $SSHO; ssh nuốt heredoc).
 - git trong thư mục kết nối cần quyền xóa (lock file) → xin quyền trước khi commit.
 - Không commit: `.env.local`, `backup/`, `data/`, `.local/`, `*.zip`, khóa SSH.

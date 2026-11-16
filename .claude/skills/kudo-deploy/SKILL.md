@@ -14,9 +14,17 @@ SSHO="-i $K -o IdentitiesOnly=yes -o BatchMode=yes -o UserKnownHostsFile=/Users/
 R=kudo@103.237.144.234
 NODE='export PATH=/home/kudo/.local/node-v24.15.0/bin:$PATH'
 TS=<tạo 1 lần: date -u +%Y%m%dT%H%M%SZ, dùng xuyên suốt>
+FILES=<danh sách file đổi ở Bước 0, đường dẫn tương đối, cách nhau bằng dấu cách>
 ```
+Shell của Claude Code là zsh: chạy mọi lệnh dưới đây trong `bash <<'EOF' … EOF` (zsh không tách `$SSHO`); thêm `ssh -n` khi lệnh không gửi stdin.
 
 ## Bước 0 – Điều kiện
+- **Không có trận đang đánh + còn quota** (chỉ đọc). `TRAN_DANG_DANH` > 0 → DỪNG, hẹn lúc khác trừ khi anh An duyệt riêng. Quota còn < 1 GB tới mức mềm → dọn trước (mỗi deploy ≈ 770 MB).
+```bash
+ssh $SSHO $R "$NODE; cd /home/kudo/apps/bicup && node -; quota -s | tail -1" < .claude/skills/kudo-deploy/live-check.js
+```
+- Việc đã qua chuỗi skill ở CLAUDE.md mục 0b (test/kiểm chứng/code-review theo cỡ việc); chưa qua → quay lại làm, không deploy.
+- `FILES` KHÔNG được chứa: `next.config.ts` chỉ khác dòng `allowedDevOrigins`, `docs/`, `CLAUDE.md`, `.claude/`, script thử nghiệm chưa duyệt.
 - `npm run build` local pass (cần PostgreSQL local cổng 5436 nếu trang đọc DB lúc build).
 - So `node scripts/source-fingerprint.js` local vs online; giống → "không có gì để deploy", dừng.
 - Liệt kê file thay đổi (so sha256 từng file 2 bên). Đổi schema DB hoặc package-lock.json → ghi rõ rủi ro.
@@ -27,16 +35,14 @@ ssh $SSHO $R "mkdir -p /home/kudo/backups/bicup/business-check && cd /home/kudo/
 ```
   Mục FAIL ngay ở mốc trước = lỗi có sẵn (không do lần deploy này) → ghi rõ trong báo cáo.
 
-## Bước 1 – Đẩy code vào thư mục release (không ảnh hưởng bản chạy)
+## Bước 1 – Tạo thư mục release = bản online + đúng các file đã đổi (không ảnh hưởng bản chạy)
+Theo quyết định #19 và #18: online là chuẩn. KHÔNG rsync cả thư mục làm việc local (sẽ đẩy docs, script nháp, cấu hình dev lên).
 ```bash
-ssh $SSHO $R "mkdir -p /home/kudo/apps/releases/$TS"
-rsync -az --delete -e "ssh $SSHO" \
-  --exclude node_modules --exclude .next --exclude .git --exclude .env.local --exclude .env \
-  --exclude data --exclude backup --exclude .local --exclude output --exclude .playwright-cli \
-  --exclude '*.zip' --exclude 'KiotViet_Khao-sat*' --exclude 'Claude outputs' --exclude .claude \
-  --exclude public/uploads --exclude .DS_Store --exclude tsconfig.tsbuildinfo \
-  ./ $R:/home/kudo/apps/releases/$TS/
+ssh -n $SSHO $R "set -e; mkdir -p /home/kudo/apps/releases/$TS && rsync -a --exclude node_modules --exclude .next --exclude public/uploads --exclude '._*' /home/kudo/apps/bicup/ /home/kudo/apps/releases/$TS/"
+rsync -azR -e "ssh $SSHO" $FILES $R:/home/kudo/apps/releases/$TS/
 ```
+- File bị xóa ở local: xóa tay đúng file đó trong `releases/$TS` và ghi vào báo cáo.
+- Kiểm tra: sha256 từng file trong `releases/$TS` so với local chỉ còn khác ở những file cố ý không deploy.
 
 ## Bước 2 – Ghép cấu hình production + thư viện
 ```bash
@@ -99,7 +105,7 @@ node scripts/source-fingerprint.js"
 ssh $SSHO $R "cd /home/kudo/apps/bicup && $NODE && node - http://127.0.0.1:3005 --json /home/kudo/backups/bicup/business-check/$TS-sau.json" < scripts/business-check.js | tail -15
 ssh $SSHO $R "cd /home/kudo/apps/bicup && $NODE && node - --compare /home/kudo/backups/bicup/business-check/$TS-truoc.json /home/kudo/backups/bicup/business-check/$TS-sau.json" < scripts/business-check.js
 ```
-Đạt: 3 trang 200 · 401 · 405 · có CSP · không X-Powered-By · bicup online · dữ liệu không giảm · fingerprint = local · **business-check "không mục nào xấu đi"**.
+Đạt: 3 trang 200 · 401 · 405 · có CSP · không X-Powered-By · bicup online · dữ liệu không giảm · sha256 từng file = local (trừ file cố ý không deploy ở Bước 0) · **business-check "không mục nào xấu đi"**.
 - Có mục **PASS→FAIL** → ROLLBACK ngay (trừ khi đúng thay đổi anh An đã duyệt trong bảng "NGƯỜI DÙNG SẼ THẤY GÌ KHÁC" – khi đó ghi rõ lý do).
 
 ## Rollback (Bước 6 không đạt)

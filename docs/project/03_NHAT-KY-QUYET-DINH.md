@@ -2,6 +2,64 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #20 · 2026-11-16 · Dùng Superpowers làm quy trình code chính; chưa dùng Spec Kit – Đã chấp nhận
+- Bối cảnh: anh An muốn dự án tốt hơn, nhanh hơn, ít lỗi, ít tốn tài nguyên; hỏi về github/spec-kit (v1.4.0) và obra/superpowers (v7.0.2, đã cài sẵn dạng plugin).
+- Quyết định: Superpowers + 3 skill kudo-* là bộ chính. Chọn chuỗi skill theo cỡ việc Nhỏ/Vừa/Lớn (CLAUDE.md mục 0b). Spec Kit chưa cài – trùng bước lên kế hoạch, sinh nhiều tài liệu tiếng Anh, tạo thêm nguồn quy tắc thứ hai; xem lại khi làm module mới hoàn toàn.
+- Điều chỉnh riêng so với mặc định Superpowers: tiếng Việt; không worktree; không tự commit; không dùng subagent trừ khi anh An yêu cầu; bản thiết kế/kế hoạch chỉ cho việc Lớn (docs/superpowers/); TDD bắt buộc cho logic và server action, giao diện kiểm bằng Playwright + business-check.
+- Sửa quy trình kèm theo (chỉ file local, không chạm production):
+  - kudo-deploy Bước 1 đang rsync cả thư mục local, **trái quyết định #19** → đổi thành "chép bản online + ghi đè đúng file đã đổi". Thêm Bước 0: không deploy khi có trận đang đánh, kiểm tra quota, chặn đưa dòng allowedDevOrigins/docs lên online.
+  - kudo-bat-dau-phien: lệnh cũ lấy backup "mới nhất" theo tên nên trả sai (ra pre-tournament-meta-20261016 thay vì pre-deploy-20261030) → sắp theo thời gian; thêm quota, thời điểm VPS khởi động, số trận đang đánh.
+  - Thêm .claude/skills/kudo-deploy/live-check.js (chỉ đọc, giao dịch READ ONLY). [Đã kiểm chứng 16/11] chạy trên VPS ra TRAN_DANG_DANH=7, giải Lần 45 Đang diễn ra.
+- Lộ trình: thứ tự làm tiếp ở 02 mục 7. Quay lại: bỏ mục 0b trong CLAUDE.md và hoàn tác 2 file skill bằng git diff (chưa commit).
+
+## #19 · 2026-10-30 · Deploy FORM-UX + Hạng A–K + danh sách cơ thủ mobile; dọn quota – Đã chấp nhận, đã deploy
+- Bối cảnh: form tạo giải tô đỏ nhầm 3 ô và **tự xóa toàn bộ dữ liệu khi báo lỗi** (React 19 `<form action>`); "Hạng H, I" dễ hiểu nhầm; danh sách cơ thủ 20/trang khó xem trên điện thoại. Có giải thật đang ghi danh (86dfef48, 19 cơ thủ).
+- Quyết định (anh An duyệt): form dùng onSubmit + kiểm tra theo từng ô ({field, message}), báo mọi lỗi cùng lúc, bỏ kiểm tra của trình duyệt; hiển thị "Hạng A–K" (trùng hạng "Hạng H"); <1024px hiện toàn bộ danh sách, ≥1024px phân trang (CSS, không đo màn hình). Không sửa luồng ghi danh/PlayerManager, actions.ts, database.
+- Cách deploy: chép bản online đang chạy rồi chỉ ghi đè 8 file đã đổi (sau khi kiểm chứng baseline khớp 100% online) — không rsync cả thư mục làm việc, để không đẩy docs/script/cấu hình local lên.
+- Quota hết grace chặn ghi file → anh An duyệt xóa 3 bản rollback cũ 16–17/10 (~2 GB). Giữ prev-20261017T090402Z, 2 bản 19/10 và prev-20261030T093451Z.
+- Kết quả: gián đoạn ≈1,4 giây; business-check 102/102; số cơ thủ không đổi. Git: `94e5466` (baseline = online 20/10), `601a3f6` (thay đổi 30/10), chưa push. Quay lại: lệnh rollback trong 01 mục "Deploy 30/10/2026".
+- Còn mở: giải cũ "Đang ghi danh" thiếu trường FEAT-2 không lưu được nếu chỉ đổi tên (có từ 16/10) – anh An chọn giữ nguyên hay nới server; form "Thêm cơ thủ" cũng tự xóa khi báo lỗi – để sau khi giải hiện tại hết ghi danh.
+
+## #18 · 2026-10-20 · Online là nguồn chuẩn; local chỉ test – Đã chấp nhận, đã đồng bộ
+- Chủ dự án xác nhận: bản online tại https://bicup.kudo.net.vn mới là bản chuẩn về **code và data**; local chỉ là bản nháp thử nghiệm. Không tự ghi database local lên production.
+- Thực hiện một chiều online → local: backup source/dữ liệu local trước, đọc snapshot PostgreSQL nhất quán từ VPS, khôi phục thử trong database tạm local, đối chiếu đủ bảng/cột/dữ liệu rồi mới chuyển sang dùng.
+- [Đã kiểm chứng] Source ứng dụng/script/asset/config khớp 103 file từng byte (không tính metadata macOS); 11 bảng khớp snapshot lúc **00:11:34 ngày 20/10, giờ Việt Nam**. Build PASS, business-check localhost 93/93 PASS lúc 00:15.
+- Giữ kết nối database/phiên đăng nhập local riêng; tắt Telegram thật trong môi trường dev. Tài khoản và mật khẩu người dùng lấy nguyên theo database online, không reset.
+- Bản nháp cũ (giữ dữ liệu form khi lỗi, điều chỉnh số bàn, demo và công cụ test/overlay chưa có trên online) được bảo toàn trong backup, không trộn vào nguồn chuẩn. Không tự coi các chức năng này đã deploy.
+- Backup và quay lại: backup/sync-from-online-20261020T0009/ có local-source-before.tar.gz, local-before.dump, online-source.tar.gz, online.dump, checksum và SYNC-REPORT.md; database local cũ giữ dưới tên kudobilliards_pre_sync_20261020_local. Chỉ hoàn tác local khi có yêu cầu, tuyệt đối không restore bản nháp vào production.
+- Đóng phiên: chỉ sửa ghi chép local; không deploy thêm, không sửa code/data hoặc restart VPS. Dữ liệu snapshot không phải dữ liệu realtime; đo lại trước phiên vận hành tiếp.
+
+## #17 · 2026-10-19 · Sắp cặp độc lập chặng 2; thao tác ngay trên sơ đồ – Đã chấp nhận, đã deploy
+- Yêu cầu: sau khi xác định Top 16 (và hỗ trợ Top 8), BTC giữ nguyên cách sắp cặp, xáo lại với hạt giống riêng, hoặc đổi vị trí thủ công. Người dùng sau đó yêu cầu bỏ popup chọn chế độ.
+- Quyết định giao diện cuối: không thao tác thì giữ nguyên; một nút Xáo trộn áp dụng ngay; kéo thả một cơ thủ lên người khác đổi đúng hai vị trí trên nhánh hiện tại. Hạt giống riêng nằm trong Danh sách cơ thủ, không ghi đè seed ban đầu.
+- Bảo toàn: chỉ đổi vòng đầu phase=knockout, giữ kết quả/ID/liên kết chặng 1. Server kiểm tra quyền, khóa transaction, đối chiếu vị trí/revision, ghi knockout_draw_audits. Khóa khi chặng 2 có dữ liệu thi đấu; giải hoàn tất không được sắp lại.
+- Xáo trộn bảo vệ hạt giống; BTC kéo thả có thể cố ý ghép hai hạt giống với cảnh báo không chặn, không popup xác nhận.
+- [Đã kiểm chứng trước deploy] Top 16 (32 người, 0/4 Wild Card), Top 8 (24 người), 300 preview mỗi lượt bộ test, hai BTC đồng thời, khóa sau start và thi đấu hết giải; Playwright desktop/mobile. Touch vật lý chưa test.
+- Online build EH32L94vXrPbpLgwVsPnk; business-check VPS 93/93. Khi deploy, fingerprint các trận giải thật trước/sau trùng khớp, không tự đổi cặp đấu thật. Không nhầm trạng thái lúc deploy với snapshot đã kết thúc giải đầu ngày 20/10.
+- Quay lại code: /home/kudo/apps/bicup-prev-inline-draw-20261019T1626; backup bổ sung: /home/kudo/backups/bicup/pre-inline-draw-20261019T1626; full trước đó: pre-stage2-20261019T1540. Không rollback database production theo code vì có thể mất kết quả mới.
+- Chi tiết: docs/STAGE2_DRAW_2026-10-19.md. Các công cụ test/overlay trước sync nằm trong archive local theo #18, không tự đưa lại vào source chuẩn.
+
+## #16 · 2026-10-17 · Deploy MATCH-SAFETY + RESPONSIVE + TOURNAMENT-EDITOR – Đã triển khai
+- Chủ CLB được sửa tên, ảnh đại diện, lịch, địa điểm và thông tin thi đấu; đợt triển khai đầu khóa thể lệ sau khi có sơ đồ.
+- **Bổ sung theo source online đồng bộ 20/10:** updateTournamentInfo hiện cho đổi thể lệ/suất Wild Card khi đã có sơ đồ nhưng chưa có trận playing hoặc người thắng ở trận không phải BYE; khi thay đổi sẽ tạo lại sơ đồ. Đã có trận thật thì khóa. Xem điều kiện chính xác ở 04_NGHIEP-VU.md mục 1; không dùng mô tả khóa cũ để sửa ngược code.
+- Bổ sung chặn tỉ số hòa/chọn sai người thắng, thiếu cơ thủ, sửa vòng loại sau khi đã sinh nhánh; dọn nhánh phụ thuộc tuần tự và đồng bộ Elo/bàn. Chưa coi toàn bộ audit FIX-2 đã đóng nếu chưa test đủ S1–S17.
+- Deploy 20261017T090402Z: build VPS PASS, PM2 online, dữ liệu không giảm, business-check 93/93; backup pre-deploy-20261017T090402Z checksum OK. Đây là lịch sử 17/10, không phải bản deploy gần nhất.
+
+## #15 · 2026-10-17 · Quản lý mật khẩu CLB, Super Admin Reset MK & Tối ưu bố cục chi tiết giải – Đã chấp nhận (Online 20261017T080532Z)
+- Bối cảnh:
+  1. CLB chưa có chỗ tự đổi mật khẩu trên giao diện; Super Admin chưa có nút reset mật khẩu trực quan cho user CLB trong `/admin`.
+  2. Trang chi tiết giải (`/tournament/[id]/view`): cột Thông tin chi tiết và Danh sách cơ thủ bị lệch chiều cao đáy khi danh sách dài; độ rộng label không cố định khiến các giá trị không thẳng hàng dọc; màu chữ lịch/địa điểm bị mờ khó đọc.
+  3. Lỗi runtime `cookieStore.delete` trong `getCurrentUser()` do Next.js 16 cấm sửa cookie trong Server Component rendering.
+  4. Quota ổ cứng của user `kudo` trên VPS chạm trần 5.5GB (100%) do 4 thư mục `prev-*` cũ (~678MB/bản).
+- Quyết định:
+  1. Bổ sung `ChangePasswordForm.tsx` ở `/dashboard/profile#doi-mat-khau` và nút "Đổi Mật Khẩu" trên topbar `/dashboard`.
+  2. Bổ sung `ResetPasswordButton.tsx` trong `/admin` với chức năng tạo mật khẩu ngẫu nhiên (`Kudo@...`), sao chép 1-click, có guard bảo vệ không reset nhầm tài khoản Super Admin.
+  3. Xóa lệnh `cookieStore.delete` trong Server Component `getCurrentUser()`.
+  4. Sửa `PublicTournamentOverview.tsx`: dùng CSS Grid `170px 1fr` cho các dòng info để giá trị thẳng hàng tuyệt đối; `alignItems: 'stretch'` ở parent grid để 2 cột luôn bằng chiều cao đáy; đổi màu chữ lịch/địa điểm sang `#94a3b8` đồng bộ.
+  5. Xóa 2 thư mục `prev-*` cũ nhất theo sự đồng ý của anh An, giải phóng ~2.3GB Disk Quota trên VPS.
+- Kết quả kiểm chứng: Deploy thành công bản `20261017T080532Z`, PM2 online, fingerprint 97/97 file khớp 100%, business-check 93/93 PASS (0 FAIL, sửa được cả lỗi thiếu nhãn hạng cũ).
+- Quay lại: Rollback 1 lệnh về `prev-20261017T080532Z`.
+
 ## #14 · 2026-10-16 · Giao diện điện thoại gọn: thẻ giãn gần sát mép – Đã chấp nhận (Cowork duyệt ảnh)
 - Bối cảnh: ở 375px, khung trang 32px + thẻ 24px → chữ chỉ dùng 63–83% bề ngang. Yêu cầu "lề 12px" và "≥ 90%" không thể cùng đạt nếu thẻ vẫn nằm trong lề 12px (chữ cách mép 25px = 87%).
 - Quyết định: chỉ dưới 640px – chữ trên trang cách mép 12px; thẻ giãn ra cách mép 4px, lề trong 12px, viền vẽ bằng box-shadow (không chiếm chỗ) → chữ trong thẻ cách mép 16px; khung lồng khung bỏ lề/viền bên trong. iPad/PC/TV không đổi (28/30 ảnh giống 0%).

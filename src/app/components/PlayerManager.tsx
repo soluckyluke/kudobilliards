@@ -17,7 +17,12 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
   const [editRank, setEditRank] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
 
-  async function handleAddPlayer(formData: FormData) {
+  // Dùng onSubmit + preventDefault (không dùng <form action>): React 19 tự xóa trắng form sau mỗi lần
+  // chạy action, kể cả khi server báo lỗi. Chỉ xóa form khi thêm thành công.
+  async function handleAddPlayer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Đọc dữ liệu TRƯỚC khi khóa các ô (ô disabled không nằm trong FormData).
+    const formData = new FormData(event.currentTarget);
     setIsPending(true);
     const res = await addPlayer(tournamentId, formData);
     if (res?.error) {
@@ -111,7 +116,7 @@ export function PlayerManager({ tournamentId, initialPlayers, maxPlayers = null 
     <div className="kudo-two-col">
       <div className="glass-panel">
         <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', fontWeight: 600 }}>Thêm cơ thủ</h2>
-        <form action={handleAddPlayer} ref={formRef} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <form onSubmit={handleAddPlayer} ref={formRef} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="input-group" style={{ marginBottom: 0 }}>
             <label htmlFor="playerName" className="input-label">Tên cơ thủ</label>
             <input 

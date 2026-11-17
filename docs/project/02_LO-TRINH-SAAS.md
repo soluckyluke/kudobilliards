@@ -1,6 +1,6 @@
 # 02 · LỘ TRÌNH SẢN PHẨM SaaS – KudoBilliards / BiCup
 
-> Cập nhật 16/11/2026 (rà soát lộ trình + áp dụng Superpowers, xem mục 7); trạng thái từng việc theo đóng phiên 30/10. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng. Số liệu lịch sử không phải trạng thái online hiện tại.
+> Cập nhật 17/11/2026 (PLAYER-FORM ✅, P0-6a ✅; rà soát lộ trình + Superpowers 16/11, xem mục 7); các việc khác giữ trạng thái đóng phiên 30/10. ✅ xong · 🟡 một phần · ⬜ chưa làm. Chỉ đổi trạng thái khi có bằng chứng kiểm chứng. Số liệu lịch sử không phải trạng thái online hiện tại.
 
 ## 1. Định vị
 - Khách trả tiền: chủ CLB / BTC giải billiards tại Việt Nam. Người dùng phụ: khán giả, cơ thủ.
@@ -32,7 +32,7 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 | P0-3 | Header HSTS | ⬜ | Có Strict-Transport-Security |
 | P0-4 | HTTPS + domain riêng | ✅ 15/10 | bicup.kudo.net.vn 200 |
 | P0-5 | Backup production tự chứa | ✅ 15/10 | checksum pass |
-| P0-6 | Backup tự động hằng ngày + bản sao ngoài VPS | ⬜ | Bản ≤ 24h ở 2 nơi |
+| P0-6 | Backup tự động hằng ngày + bản sao ngoài VPS | 🟡 (16/11: mới có backup tay P0-6a) | Bản ≤ 24h ở 2 nơi |
 
 ### P1 – Ổn định codebase
 | Mã | Việc | TT | Tiêu chí đạt |
@@ -59,7 +59,7 @@ An toàn dữ liệu > Ổn định > Doanh thu (chuyển đổi VIP) > Tính n�
 | TOURNAMENT-EDITOR | Sửa thông tin giải, đổi thể lệ trước trận đầu và tái tạo nhánh khi cần | ✅ theo source online đồng bộ 20/10 | updateTournamentInfo phân biệt chưa thi đấu / đã có trận; không hiểu nhầm việc đã tạo sơ đồ là luôn khóa thể lệ. Chưa chạy lại mọi tình huống trong bước đóng phiên |
 | STAGE2-DRAW | Xáo trộn / kéo thả trực tiếp chặng 2 Top 8/16, hạt giống riêng, audit và khóa sau start | ✅ 19/10 (online) | Build EH32L94vXrPbpLgwVsPnk; 3 kịch bản Top/Wild Card, 300 preview mỗi lượt test, desktop/mobile; business-check VPS 93/93. Touch thật chưa kiểm thử |
 | FORM-UX | Form tạo/sửa giải báo lỗi đúng ô, giữ dữ liệu khi lỗi; "Hạng A–K"; danh sách cơ thủ khán giả <1024px hiện toàn bộ | ✅ 30/10 (online) | Deploy 20261030T093451Z (commit 601a3f6); business-check VPS 102/102; gián đoạn ≈1,4 giây; local Playwright T1–T5 + 4 độ rộng đạt. Form tạo giải chưa test trên production (cần tài khoản CLB) |
-| PLAYER-FORM | Form "Thêm cơ thủ" giữ dữ liệu khi server báo lỗi | ⬜ | Giải Lần 44 (86dfef48) đã kết thúc [Đã đo 16/11] → làm được ở local; chỉ deploy khi không có giải Đang ghi danh và không có trận đang đánh |
+| PLAYER-FORM | Form "Thêm cơ thủ" giữ dữ liệu khi server báo lỗi | ✅ 17/11 | Online 12:40 ngày 17/11 (deploy 20261117T050638Z, commit `a597486`); business-check 120/120 trước và sau [Đã đo]. Còn: anh An bấm thử trên production |
 | SYNC-ONLINE-LOCAL | Online làm chuẩn; sao lưu rồi đồng bộ code + database về local | ✅ 20/10 | 103 file khớp byte, đủ 11 bảng/cột/dữ liệu khớp snapshot 00:11:34; build PASS, business-check local 93/93; không sửa VPS |
 | SAAS-1 | CLB xóa giải Đang ghi danh · Free 5 giải trọn đời · VIP 30 ngày + nhắc 3 ngày | ⬜ | Theo 04_NGHIEP-VU mục 7 |
 | UI-2 | Trang khán giả điện thoại: R05 + bảng xếp hạng chung cuộc, R07, R08 (đếm LIVE đã sửa ở HOTFIX-GHIDANH) | ⬜ | Tab Top không tràn, cột HẠNG 100% trong màn hình |
@@ -88,8 +88,8 @@ Thứ tự (theo "An toàn dữ liệu > Ổn định > Doanh thu > Tính năng 
 
 | # | Mã | Việc | Cỡ | Cách làm | Điều kiện / tiêu chí đạt |
 |---|---|---|---|---|---|
-| 1 | P0-6a | Backup production ngay (170 trận mới chưa có backup) | Nhỏ | vps-safety-rules + script backup sẵn có | Chờ anh An duyệt. Có bản hôm nay, checksum OK |
-| 2 | PLAYER-FORM | Form Thêm cơ thủ giữ dữ liệu khi lỗi | Nhỏ | systematic-debugging → sửa → verification (Playwright local) | Deploy khi không có giải Đang ghi danh + 0 trận đang đánh |
+| 1 | P0-6a | Backup production ngay (170 trận mới chưa có backup) | Nhỏ | vps-safety-rules + script backup sẵn có | ✅ 16/11: `20261116T085712Z`, 67 MB, checksum 3/3 OK [Đã đo] |
+| 2 | PLAYER-FORM | Form Thêm cơ thủ giữ dữ liệu khi lỗi | Nhỏ | systematic-debugging → sửa → verification (Playwright local) | ✅ 17/11: đã deploy lúc 0 trận đang đánh, 0 giải Đang ghi danh [Đã đo] |
 | 3 | P0-6b + QUOTA | Backup tự động hằng ngày, bản sao ngoài VPS, tự dọn bản cũ | Vừa | brainstorming (chọn nơi lưu bản sao) → vps-safety-rules | Luôn có bản ≤ 24h ở 2 nơi; quota không vượt 80% mức mềm |
 | 4 | P1-3 | Nền test nhanh cho logic thuần | Vừa | test-driven-development | Chạy được 1 lệnh, < 10 giây, không cần database |
 | 5 | SAAS-1 + FIX-3 | CLB xóa giải Đang ghi danh · Free 5 giải · VIP 30 ngày + nhắc | Lớn | brainstorming → writing-plans → executing-plans → requesting-code-review + security-review | Theo 04 mục 7; cần P0-2 (Telegram webhook) trước khi bật nhắc gia hạn |

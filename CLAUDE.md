@@ -88,7 +88,7 @@ Thể lệ: single, double, hybrid Top 8 (tên nội bộ cũ `double_to_single_
 
 ## 6. Git
 - Không chạy Claude Code và Cowork cùng sửa code một lúc.
-- Đóng phiên 30/10/2026: HEAD `601a3f6` (= code online deploy 30/10, trên nền baseline `94e5466` = online 20/10); chưa push. Docs + next.config.ts (dòng allowedDevOrigins chỉ cho dev) chưa commit. Không revert/xóa để làm sạch Git; xem 01_TRANG-THAI.md.
+- Đóng phiên 17/11/2026: code online = commit `a597486` (deploy 17/11; trước đó `601a3f6` = online 30/10, `94e5466` = online 20/10); HEAD `2bce9f1` (docs/quy trình); chưa push. Docs đóng phiên + next.config.ts (dòng allowedDevOrigins chỉ cho dev) chưa commit. Không revert/xóa để làm sạch Git; xem 01_TRANG-THAI.md.
 - SSH từ Claude Code (shell zsh): chạy trong `bash <<'EOF' … EOF` và thêm `ssh -n` khi không gửi stdin (zsh không tách biến $SSHO; ssh nuốt heredoc).
 - git trong thư mục kết nối cần quyền xóa (lock file) → xin quyền trước khi commit.
 - Không commit: `.env.local`, `backup/`, `data/`, `.local/`, `*.zip`, khóa SSH.

@@ -2,6 +2,13 @@
 
 > BẢN GỐC. Mới nhất ở trên. Ghi: bối cảnh (số liệu) · quyết định · lý do · cách quay lại. Trạng thái: Đề xuất / Đã chấp nhận / Thay thế bởi #n.
 
+## #21 · 2026-11-17 · Deploy PLAYER-FORM; backup tay trước khi có backup tự động – Đã chấp nhận, đã deploy
+- Bối cảnh: form "Thêm cơ thủ" tự xóa tên/SĐT/hạng khi server báo lỗi (cùng nguyên nhân React 19 `<form action>` như #19). Backup mới nhất đã 17 ngày, +170 trận chưa có backup.
+- Quyết định (anh An duyệt "OK backup", "OK PLAYER-FORM", "OK deploy"): backup tay 16/11 (`20261116T085712Z`); sửa 1 file `PlayerManager.tsx` sang `onSubmit` + `preventDefault`, chỉ xóa form khi thành công, giữ `alert()` (không đổi giao diện); deploy 17/11 lúc 0 trận đang đánh.
+- Cách deploy: lần đầu dùng Bước 1 mới của kudo-deploy (#20) – release = bản online + đúng 1 file. [Đã đo] release chỉ khác bản online 1 file.
+- Kết quả: hoán đổi 12:40 ngày 17/11, gián đoạn ≈10 giây; business-check 120/120 trước và sau; dữ liệu không đổi. Git `a597486`. Quay lại: lệnh rollback trong 01 mục 2 (prev-20261117T050638Z), không đụng database.
+- Còn mở: đổi `alert()` thành lỗi hiện trong form (cần duyệt riêng); P0-6b backup tự động + bản sao ngoài VPS.
+
 ## #20 · 2026-11-16 · Dùng Superpowers làm quy trình code chính; chưa dùng Spec Kit – Đã chấp nhận
 - Bối cảnh: anh An muốn dự án tốt hơn, nhanh hơn, ít lỗi, ít tốn tài nguyên; hỏi về github/spec-kit (v1.4.0) và obra/superpowers (v7.0.2, đã cài sẵn dạng plugin).
 - Quyết định: Superpowers + 3 skill kudo-* là bộ chính. Chọn chuỗi skill theo cỡ việc Nhỏ/Vừa/Lớn (CLAUDE.md mục 0b). Spec Kit chưa cài – trùng bước lên kế hoạch, sinh nhiều tài liệu tiếng Anh, tạo thêm nguồn quy tắc thứ hai; xem lại khi làm module mới hoàn toàn.
